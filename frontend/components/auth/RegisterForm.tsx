@@ -9,12 +9,13 @@
 // Email OTP and Mobile OTP are each shown only when switched on (backend .env
 // OTP_EMAIL_ENABLED / OTP_MOBILE_ENABLED, read via GET /api/registration/options);
 // when off, the plain field is shown and the form goes ahead without the OTP.
-import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import PolicyModal, { type PolicySlug } from "@/components/auth/PolicyModal";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import CaptchaField, { useCaptcha } from "@/components/auth/Captcha";
 import OtpField from "@/components/auth/OtpField";
+import { SOCIAL_FIELDS, socialError } from "@/lib/social";
 
 type AccountType = "artist" | "group" | "organisation" | "partner";
 export type RegisterPath = "artist" | "partner";
@@ -25,6 +26,16 @@ type Values = {
   organisation_type: string;
   partner_type: string;
   address: string;
+  // Engagement Partner organisation profile (captured at sign-up, edited later in Update Profile).
+  description: string;
+  official_email: string;
+  contact_number: string;
+  website: string;
+  document_name: string;
+  facebook: string;
+  instagram: string;
+  twitter: string;
+  youtube: string;
   first_name: string;
   last_name: string;
   designation: string;
@@ -41,7 +52,10 @@ type Values = {
   terms: boolean;
   captcha: string;
 };
-type Field = keyof Values | "email_otp" | "mobile_otp";
+type Field = keyof Values | "email_otp" | "mobile_otp" | "logo" | "document";
+/** Optional partner uploads. */
+type Files = { logo: File | null; document: File | null };
+const NO_FILES: Files = { logo: null, document: null };
 
 /** Which OTPs are on, and the verified tokens. */
 type Otp = { emailOn: boolean; mobileOn: boolean; emailToken: string; mobileToken: string };
@@ -58,7 +72,8 @@ type Options = {
 };
 
 const EMPTY: Values = {
-  group_name: "", organisation_name: "", organisation_type: "", partner_type: "", address: "", first_name: "", last_name: "", designation: "",
+  group_name: "", organisation_name: "", organisation_type: "", partner_type: "", address: "",
+  description: "", official_email: "", contact_number: "", website: "", document_name: "", facebook: "", instagram: "", twitter: "", youtube: "", first_name: "", last_name: "", designation: "",
   mobile: "", email: "", password: "", password_confirmation: "", state_id: "", district_id: "", city: "", pincode: "", terms: false, captcha: "",
 };
 
@@ -94,7 +109,7 @@ const PERSON = /^[\p{L}\p{M}\s.'-]+$/u;
 const ORG = /^[\p{L}\p{M}\p{N}\s&.,'()/-]+$/u;
 const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
-function validate(type: AccountType, v: Values, otp: Otp): Errors {
+function validate(type: AccountType, v: Values, otp: Otp, files: Files = NO_FILES): Errors {
   const e: Errors = {};
   const L = LABELS[type];
   const person = (field: "first_name" | "last_name", label: string) => {
@@ -125,7 +140,30 @@ function validate(type: AccountType, v: Values, otp: Otp): Errors {
     if (!s && type === "organisation") e.designation = "Please enter the designation.";
     else if (s && (s.length > 100 || !ORG.test(s))) e.designation = "Please enter a valid designation (max 100 characters).";
   }
-  if (type === "partner" && squash(v.address).length > 500) e.address = "Address may not be greater than 500 characters.";
+  if (type === "partner") {
+    // Organisation profile: same rules as Update Profile (EngagementPartnerProfile::organisationRules).
+    const desc = v.description.trim();
+    if (!desc) e.description = "Please enter the organisation description.";
+    else if (desc.length > 3000) e.description = "Description may not be greater than 3000 characters.";
+    const addr = squash(v.address);
+    if (!addr) e.address = "Please enter the registered address.";
+    else if (addr.length > 500) e.address = "Address may not be greater than 500 characters.";
+    const oe = v.official_email.trim();
+    if (oe && (oe.length > 191 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(oe))) e.official_email = "Please enter a valid official email.";
+    const cn = v.contact_number.trim();
+    if (cn && !/^[6-9][0-9]{9}$/.test(cn)) e.contact_number = "Enter a valid 10-digit Indian mobile number.";
+    const web = v.website.trim();
+    if (web && (web.length > 255 || !/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(web))) e.website = "Enter a valid website address starting with http:// or https://.";
+    if (squash(v.document_name).length > 150) e.document_name = "Document name may not be greater than 150 characters.";
+    for (const s of SOCIAL_FIELDS) {
+      const m = socialError(s.key, v[s.key]);
+      if (m) e[s.key] = m;
+    }
+    if (files.logo && (!["image/jpeg", "image/png", "image/webp"].includes(files.logo.type) || files.logo.size > 2 * 1024 * 1024))
+      e.logo = "The logo must be a JPG, PNG or WebP image of up to 2 MB.";
+    if (files.document && (!["application/pdf", "image/jpeg", "image/png"].includes(files.document.type) || files.document.size > 5 * 1024 * 1024))
+      e.document = "The document must be a PDF, JPG or PNG file of up to 5 MB.";
+  }
 
   if (!v.mobile.trim()) e.mobile = "Please enter the mobile number.";
   else if (!/^[6-9][0-9]{9}$/.test(v.mobile.trim())) e.mobile = "Please enter a valid 10-digit Indian mobile number.";
@@ -151,7 +189,7 @@ function validate(type: AccountType, v: Values, otp: Otp): Errors {
   if (!v.password_confirmation) e.password_confirmation = "Please confirm the password.";
   else if (v.password_confirmation !== v.password) e.password_confirmation = "Password and Confirm Password must match.";
 
-  if (!v.terms) e.terms = "Please accept the Terms & Conditions and acknowledge the Privacy Policy.";
+  if (!v.terms) e.terms = "Please accept the Terms & Conditions and acknowledge the Privacy Policy and Disclaimer.";
 
   if (!v.captcha.trim()) e.captcha = "Please enter the CAPTCHA code.";
   return e;
@@ -163,8 +201,27 @@ const ORDER: Record<AccountType, Field[]> = {
   artist: ["first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
   group: ["group_name", "first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
   organisation: ["organisation_name", "organisation_type", "first_name", "last_name", "designation", "email", "email_otp", "mobile", "mobile_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
-  partner: ["organisation_name", "partner_type", "first_name", "last_name", "designation", "mobile", "mobile_otp", "email", "email_otp", "address", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
+  // Follows the grouped sections: Organisation, Contact Person, Login Details, Address, Social Media, Document.
+  partner: ["organisation_name", "partner_type", "description", "website", "logo", "first_name", "last_name", "designation", "contact_number", "official_email",
+    "mobile", "mobile_otp", "email", "email_otp", "password", "password_confirmation", "address", ...LOCATION,
+    "facebook", "instagram", "twitter", "youtube", "document_name", "document", "captcha", "terms"],
 };
+
+/** A titled group of fields (same sections as the partner Update Profile page). */
+function RegSection({ icon, title, note, children }: { icon: string; title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="reg-section">
+      <legend className="reg-section-head">
+        <i className={`bi ${icon}`} aria-hidden="true" />
+        <span>
+          <span className="reg-section-title">{title}</span>
+          {note && <span className="reg-section-note">{note}</span>}
+        </span>
+      </legend>
+      <div className="form-grid">{children}</div>
+    </fieldset>
+  );
+}
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -188,6 +245,10 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Errors>({});
   const [showSuccess, setShowSuccess] = useState(false);
+  const [files, setFiles] = useState<Files>(NO_FILES);
+  const [policy, setPolicy] = useState<PolicySlug | null>(null);
+  const closePolicy = useCallback(() => setPolicy(null), []);
+  const [fileKey, setFileKey] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -212,18 +273,24 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
   const change = <K extends keyof Values>(field: K, value: Values[K]) => {
     const next = { ...values, [field]: value };
     setValues(next);
-    if (submitted) setFieldErrors(validate(accountType, next, otp));
+    if (submitted) setFieldErrors(validate(accountType, next, otp, files));
+  };
+
+  const changeFile = (field: keyof Files, file: File | null) => {
+    const next = { ...files, [field]: file };
+    setFiles(next);
+    if (submitted) setFieldErrors(validate(accountType, values, otp, next));
   };
 
   const switchType = (t: AccountType) => {
     setAccountType(t);
-    setFieldErrors(submitted ? validate(t, values, otp) : {});
+    setFieldErrors(submitted ? validate(t, values, otp, files) : {});
   };
 
   const setToken = (channel: "email" | "mobile", token: string) => {
     if (channel === "email") setEmailToken(token);
     else setMobileToken(token);
-    if (submitted) setFieldErrors(validate(accountType, values, { ...otp, [channel === "email" ? "emailToken" : "mobileToken"]: token }));
+    if (submitted) setFieldErrors(validate(accountType, values, { ...otp, [channel === "email" ? "emailToken" : "mobileToken"]: token }, files));
   };
 
   const focusFirst = (errs: Errors) => {
@@ -236,7 +303,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
     setSubmitted(true);
     setError(null);
 
-    const errs = validate(accountType, values, otp);
+    const errs = validate(accountType, values, otp, files);
     setFieldErrors(errs);
     if (Object.keys(errs).length) {
       setError("Please correct the highlighted fields.");
@@ -272,9 +339,30 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
           : accountType === "organisation"
             ? { organisation_name: squash(values.organisation_name), organisation_type: values.organisation_type, designation: squash(values.designation) }
             : accountType === "partner"
-              ? { organisation_name: squash(values.organisation_name), partner_type: values.partner_type, designation: squash(values.designation) || undefined, address: squash(values.address) || undefined }
+              ? {
+                  organisation_name: squash(values.organisation_name), partner_type: values.partner_type, designation: squash(values.designation) || undefined,
+                  description: values.description.trim(), address: squash(values.address),
+                  official_email: values.official_email.trim() || undefined, contact_number: values.contact_number.trim() || undefined,
+                  website: values.website.trim() || undefined, document_name: squash(values.document_name) || undefined,
+                  ...Object.fromEntries(SOCIAL_FIELDS.map((s) => [s.key, values[s.key].trim() || undefined])),
+                }
               : {};
-      await api.post("/auth/register", { ...common, ...extra });
+      const payload: Record<string, string | boolean | undefined | null> = { ...common, ...extra };
+      if (accountType === "partner" && (files.logo || files.document)) {
+        // Multipart only when a file is attached (the BFF route forwards both forms).
+        const fd = new FormData();
+        for (const [k, v] of Object.entries(payload)) {
+          if (v === undefined || v === null) continue;
+          fd.append(k, typeof v === "boolean" ? (v ? "1" : "0") : v);
+        }
+        if (files.logo) fd.append("logo", files.logo);
+        if (files.document) fd.append("document", files.document);
+        await api.post("/auth/register", fd);
+      } else {
+        await api.post("/auth/register", payload);
+      }
+      setFiles(NO_FILES);
+      setFileKey((k) => k + 1);
       setValues(EMPTY);
       setEmailToken("");
       setMobileToken("");
@@ -312,7 +400,8 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
     "aria-describedby": err[f] ? `${f}-error` : undefined,
   });
 
-  const textField = (f: "group_name" | "organisation_name" | "first_name" | "last_name" | "designation" | "address", label: string, opts: { max: number; placeholder: string; autoComplete?: string; full?: boolean; optional?: boolean }) => (
+  type TextKey = "group_name" | "organisation_name" | "first_name" | "last_name" | "designation" | "address" | "official_email" | "contact_number" | "website" | "document_name" | (typeof SOCIAL_FIELDS)[number]["key"];
+  const textField = (f: TextKey, label: string, opts: { max: number; placeholder: string; autoComplete?: string; full?: boolean; optional?: boolean; type?: string; numeric?: boolean; hint?: string }) => (
     <div className={`field${opts.full ? " full-row" : ""}`} key={f}>
       <label htmlFor={f}>
         {label} {opts.optional ? <span className="opt">(optional)</span> : <span className="req">*</span>}
@@ -320,14 +409,27 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
       <input
         id={f}
         name={f}
-        type="text"
+        type={opts.type ?? "text"}
+        inputMode={opts.numeric ? "numeric" : undefined}
         maxLength={opts.max}
         autoComplete={opts.autoComplete ?? "off"}
         placeholder={opts.placeholder}
         value={values[f]}
-        onChange={(e) => change(f, e.target.value)}
+        onChange={(e) => change(f, opts.numeric ? e.target.value.replace(/\D/g, "").slice(0, opts.max) : e.target.value)}
         {...inputProps(f)}
       />
+      {opts.hint && !err[f] && <div className="small text-muted mt-1">{opts.hint}</div>}
+      <FieldError id={f} message={err[f]} />
+    </div>
+  );
+
+  const fileField = (f: keyof Files, label: string, accept: string, hint: string) => (
+    <div className="field" key={`${f}-${fileKey}`}>
+      <label htmlFor={f}>
+        {label} <span className="opt">(optional)</span>
+      </label>
+      <input id={f} name={f} type="file" accept={accept} onChange={(e) => changeFile(f, e.target.files?.[0] ?? null)} {...inputProps(f)} />
+      {!err[f] && <div className="small text-muted mt-1">{hint}</div>}
       <FieldError id={f} message={err[f]} />
     </div>
   );
@@ -485,6 +587,23 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
 
   const isPartner = path === "partner";
 
+  // Terms & Conditions / Privacy Policy / Disclaimer open in a popup (one by one);
+  // Ctrl / middle click still opens the page in a new tab.
+  const policyLink = (slug: PolicySlug, label: string) => (
+    <a
+      href={`/content/${slug}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        setPolicy(slug);
+      }}
+    >
+      {label}
+    </a>
+  );
+
   return (
     <>
       <div className="intro">
@@ -499,7 +618,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
         <h1>{isPartner ? "Register as an Engagement Partner" : "Create your Opportunity Hub account"}</h1>
         <div className="subtitle">
           {isPartner
-            ? "For hotels, wedding / event / festival organisers, corporates, cultural institutions and government departments that want to discover artists and manage performance opportunities. Complete your organisation profile after login."
+            ? "For hotels, wedding / event / festival organisers, corporates, cultural institutions and government departments that want to discover artists and manage performance opportunities. Enter your organisation details below; you can update them any time from Update Profile."
             : "Start with only your basic contact and login details. Your detailed Artist, Group or Organisation / Institute profile will be completed after login from the respective dashboard."}
         </div>
         {!isPartner && (
@@ -532,10 +651,15 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
 
       <div className="form-area">
         <div className="notice">
-          <strong>Only basic registration is required now.</strong>{" "}
-          {isPartner
-            ? "Your organisation profile and supporting documents are completed after login from your dashboard."
-            : "Detailed profile information, documents, experience and portfolio are completed after login from your dashboard."}{" "}
+          {isPartner ? (
+            <>
+              <strong>Your organisation profile is captured at registration.</strong> Once registered you can post opportunities straight away and edit these details later from Update Profile.
+            </>
+          ) : (
+            <>
+              <strong>Only basic registration is required now.</strong> Detailed profile information, documents, experience and portfolio are completed after login from your dashboard.
+            </>
+          )}{" "}
           Registration on Opportunity Hub is free; there is no fee or payment.
         </div>
         {error && (
@@ -595,8 +719,19 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
               </>
             )}
 
-            {accountType === "partner" && (
+            {accountType !== "partner" && (
               <>
+                {locationFields}
+                {passwordFields}
+                <CaptchaField captcha={captcha} value={values.captcha} onChange={(v) => change("captcha", v)} error={err.captcha} />
+              </>
+            )}
+          </div>
+
+          {/* Engagement Partner: grouped in the same sections as Update Profile. */}
+          {accountType === "partner" && (
+            <>
+              <RegSection icon="bi-building" title="Organisation">
                 {textField("organisation_name", "Organisation / Business Name", { max: 200, placeholder: "Registered or commonly used name", autoComplete: "organization" })}
                 <div className="field">
                   <label htmlFor="partner_type">
@@ -612,32 +747,72 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
                   </select>
                   <FieldError id="partner_type" message={err.partner_type} />
                 </div>
+                <div className="field full-row">
+                  <label htmlFor="description">
+                    Organisation Description <span className="req">*</span>
+                  </label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    rows={4}
+                    maxLength={3000}
+                    placeholder="What your organisation does and the kind of events you host"
+                    value={values.description}
+                    onChange={(e) => change("description", e.target.value)}
+                    {...inputProps("description")}
+                  />
+                  <FieldError id="description" message={err.description} />
+                </div>
+                {textField("website", "Website", { max: 255, placeholder: "https://", type: "url", autoComplete: "url", optional: true })}
+                {fileField("logo", "Organisation Logo", "image/jpeg,image/png,image/webp", "JPG, PNG or WebP, up to 2 MB.")}
+              </RegSection>
+
+              <RegSection icon="bi-person-lines-fill" title="Contact Person" note="The account holder and contact person for the organisation.">
                 {textField("first_name", L.first, { max: 100, placeholder: "Contact person's first name", autoComplete: "given-name" })}
                 {textField("last_name", L.last, { max: 100, placeholder: "Contact person's last name", autoComplete: "family-name" })}
-                {textField("designation", "Designation", { max: 100, placeholder: "e.g. Events Manager", autoComplete: "organization-title", optional: true })}
+                {textField("designation", "Designation", { max: 100, placeholder: "e.g. Events Manager", autoComplete: "organization-title", optional: true, full: true })}
+                {textField("contact_number", "Contact Number", { max: 10, placeholder: "10-digit contact number", type: "tel", numeric: true, optional: true, hint: "Leave blank to use your login mobile number." })}
+                {textField("official_email", "Official Email", { max: 191, placeholder: "events@organisation.com", type: "email", optional: true, hint: "Leave blank to use your login email." })}
+              </RegSection>
+
+              <RegSection icon="bi-shield-lock" title="Login Details" note="Used to sign in and for account messages.">
                 {mobileField}
                 {emailFields}
-                {textField("address", "Address", { max: 500, placeholder: "Office / registered address", autoComplete: "street-address", full: true, optional: true })}
-              </>
-            )}
+                {passwordFields}
+              </RegSection>
 
-            {locationFields}
-            {passwordFields}
-            <CaptchaField captcha={captcha} value={values.captcha} onChange={(v) => change("captcha", v)} error={err.captcha} />
-          </div>
+              <RegSection icon="bi-geo-alt" title="Registered Address">
+                {textField("address", "Address", { max: 500, placeholder: "Office / registered address", autoComplete: "street-address", full: true })}
+                {locationFields}
+              </RegSection>
 
-          {/* One checkbox for every account type: Terms & Conditions + Privacy Policy. */}
+              <RegSection icon="bi-share" title="Social Media" note="Optional: a handle (e.g. @name) or the full link to your page.">
+                {SOCIAL_FIELDS.map((s) => textField(s.key, s.label, { max: 255, placeholder: s.placeholder, optional: true }))}
+              </RegSection>
+
+              <RegSection icon="bi-file-earmark-text" title="Supporting Document" note="Optional: registration certificate, GST / trade licence or an authorisation letter.">
+                {textField("document_name", "Document Name", { max: 150, placeholder: "e.g. Registration Certificate", optional: true })}
+                {fileField("document", "Upload Document", "application/pdf,image/jpeg,image/png", "PDF, JPG or PNG, up to 5 MB.")}
+              </RegSection>
+
+              <div className="form-grid">
+                <CaptchaField captcha={captcha} value={values.captcha} onChange={(v) => change("captcha", v)} error={err.captcha} />
+              </div>
+            </>
+          )}
+
+          {/* One checkbox for every account type: Terms & Conditions + Privacy Policy + Disclaimer. */}
           <label className="terms">
             <input id="terms" name="terms" type="checkbox" checked={values.terms} onChange={(e) => change("terms", e.target.checked)} {...inputProps("terms")} />
             <span>
-              I accept the <Link href="/content/terms-conditions" target="_blank">Terms &amp; Conditions</Link> and acknowledge the{" "}
-              <Link href="/content/privacy-policy" target="_blank">Privacy Policy</Link>. <span className="req">*</span>
+              I accept the {policyLink("terms-conditions", "Terms & Conditions")} and acknowledge the {policyLink("privacy-policy", "Privacy Policy")} and{" "}
+              {policyLink("disclaimer", "Disclaimer")}. <span className="req">*</span>
             </span>
           </label>
           <FieldError id="terms" message={err.terms} />
 
           <div className="bottom">
-            <div className="helper">Detailed information will be requested after login.</div>
+            <div className="helper">{isPartner ? "You can update these details later from Update Profile." : "Detailed information will be requested after login."}</div>
             <button className="create" type="submit" disabled={submitting || !captcha.key || !options} aria-busy={submitting}>
               {submitting ? "Creating…" : "Create Account"}
             </button>
@@ -669,6 +844,8 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
           </div>
         </div>
       </div>
+
+      <PolicyModal slug={policy} onChange={setPolicy} onClose={closePolicy} />
     </>
   );
 }

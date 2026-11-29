@@ -13,6 +13,16 @@ const FIELDS = [
   "partner_type",
   "address",
   "designation",
+  // Engagement Partner organisation profile (captured at sign-up).
+  "description",
+  "official_email",
+  "contact_number",
+  "website",
+  "document_name",
+  "facebook",
+  "instagram",
+  "twitter",
+  "youtube",
   "state_id",
   "district_id",
   "city",
@@ -29,10 +39,32 @@ const FIELDS = [
   "captcha_key",
 ] as const;
 
-/** POST /api/auth/register - passes the registration through to Laravel. */
+/** Engagement Partner uploads (multipart only). */
+const FILES = ["logo", "document"] as const;
+
+/**
+ * POST /api/auth/register - passes the registration through to Laravel.
+ * JSON, or multipart/form-data when a partner attaches a logo / document.
+ */
 export async function POST(request: Request) {
-  const input = await request.json().catch(() => ({}));
-  const body = Object.fromEntries(FIELDS.filter((f) => input[f] !== undefined).map((f) => [f, input[f]]));
+  let body: Record<string, unknown> | FormData;
+
+  if ((request.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+    const input = await request.formData().catch(() => new FormData());
+    const fd = new FormData();
+    for (const f of FIELDS) {
+      const v = input.get(f);
+      if (typeof v === "string") fd.append(f, v);
+    }
+    for (const f of FILES) {
+      const v = input.get(f);
+      if (v instanceof File && v.size > 0) fd.append(f, v, v.name);
+    }
+    body = fd;
+  } else {
+    const input = await request.json().catch(() => ({}));
+    body = Object.fromEntries(FIELDS.filter((f) => input[f] !== undefined).map((f) => [f, input[f]]));
+  }
 
   const result = await backendFetch("/auth/register", { method: "POST", body, clientIp: clientIp(request.headers) });
 

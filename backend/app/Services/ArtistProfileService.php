@@ -321,10 +321,23 @@ class ArtistProfileService
             && ! DB::table('art_forms')->where('parent_id', (int) $v['art_form_id'])->where('status', 1)->exists()) {
             $keys = array_values(array_diff($keys, ['subgenre_id']));
         }
+        // Performance languages are asked of individual artists only for a vocal art form.
+        if ($snapshot['type'] === 'individual' && ! self::isVocalSub($v['subgenre_id'] ?? null)) {
+            $keys = array_values(array_diff($keys, ['language_ids']));
+        }
         $filled = count(array_filter($keys, fn ($k) => ! empty($v[$k])));
         $photo = $snapshot['files']['profile_photo'] ?? $snapshot['files']['institution_logo'] ?? null;
 
         return (int) round(100 * ($filled + ($photo ? 1 : 0)) / (count($keys) + 1));
+    }
+
+    /** True for a vocal sub category (BookingService::VOCAL_SUB_ART_FORMS): Hindustani / Carnatic Vocal. */
+    public static function isVocalSub(mixed $subgenreId): bool
+    {
+        $id = (int) $subgenreId;
+
+        return $id > 0 && DB::table('art_forms')->where('id', $id)->where('parent_id', '>', 0)
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), BookingService::VOCAL_SUB_ART_FORMS)->exists();
     }
 
     // =================================================================== comparison
@@ -858,7 +871,8 @@ class ArtistProfileService
                 'other_subgenre'    => $other ? $blank($v['other_subgenre']) : null,
                 'art_tradition'     => $blank($v['art_tradition']),
                 'years_of_practice' => $v['years_of_practice'] !== '' ? (int) $v['years_of_practice'] : null,
-                'language_id'       => $csv($v['language_ids']),
+                // Only a vocal art form (Hindustani / Carnatic Vocal) records performance languages.
+                'language_id'       => self::isVocalSub($v['subgenre_id'] ?? null) ? $csv($v['language_ids']) : null,
                 'biography'         => $v['biography'],
                 'institutional_affiliation' => $blank($v['institutional_affiliation']),
                 'consent'           => true,

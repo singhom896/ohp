@@ -22,7 +22,6 @@ export default function LoginForm() {
   const { login } = useAuth();
   const captcha = useCaptcha();
   const [values, setValues] = useState<Values>({ login: "", password: "", captcha: "" });
-  const [remember, setRemember] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +62,8 @@ export default function LoginForm() {
 
     setSubmitting(true);
     try {
-      await login(values.login.trim(), values.password, remember, { captcha: values.captcha.trim(), captcha_key: captcha.key });
+      // No "Remember me": the session cookie ends when the browser is closed.
+      await login(values.login.trim(), values.password, false, { captcha: values.captcha.trim(), captcha_key: captcha.key });
       // AuthProvider redirects to ?next= or the role's dashboard.
     } catch (err) {
       if (err instanceof ApiError) {
@@ -144,12 +144,6 @@ export default function LoginForm() {
           error={fieldErrors.captcha}
         />
 
-        <div className="field">
-          <label className="check">
-            <input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{" "}
-            Remember me
-          </label>
-        </div>
         <div className="field">
           <button className="submit" type="submit" disabled={submitting || !captcha.key} aria-busy={submitting}>
             {submitting ? "Signing in…" : "Login Securely"}

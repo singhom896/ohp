@@ -132,9 +132,11 @@ Route::prefix('v1')->group(function () {
         Route::prefix('partner')->group(function () {
             Route::get('dashboard', [\App\Http\Controllers\Api\V1\Partner\EngagementController::class, 'dashboard'])->middleware('api.permission:/dashboard,view');
 
+            // Update Profile (organisation + account): open to every partner account,
+            // like /console/profile; the controller allows role 11 only.
             Route::controller(\App\Http\Controllers\Api\V1\Partner\ProfileController::class)->prefix('profile')->group(function () {
-                Route::get('/', 'show')->middleware('api.permission:/partner-profile,view');
-                Route::post('/', 'update')->middleware(['api.permission:/partner-profile,edit', 'throttle:30,1']);
+                Route::get('/', 'show');
+                Route::post('/', 'update')->middleware('throttle:30,1');
             });
 
             // Opportunities: post, manage, engagement requests, bookings, feedback, event media.
@@ -142,6 +144,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', 'index')->middleware('api.permission:/requirements,view');
                 Route::get('options', 'options')->middleware('api.permission:/requirements,view');
                 Route::get('match-count', 'matchCount')->middleware(['api.permission:/requirements,view', 'throttle:60,1']);
+                // OTP for the contact email / mobile (required to publish).
+                Route::post('otp/{channel}/send', 'sendOtp')->whereIn('channel', ['email', 'mobile'])->middleware(['api.permission:/requirements,create', 'throttle:6,1']);
+                Route::post('otp/{channel}/verify', 'verifyOtp')->whereIn('channel', ['email', 'mobile'])->middleware(['api.permission:/requirements,create', 'throttle:20,1']);
                 Route::get('{id}', 'show')->whereNumber('id')->middleware('api.permission:/requirements,view');
                 Route::post('/', 'store')->middleware(['api.permission:/requirements,create', 'throttle:20,1']);
                 Route::put('{id}', 'update')->whereNumber('id')->middleware(['api.permission:/requirements,edit', 'throttle:30,1']);
@@ -155,18 +160,20 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{id}/media/{mediaId}', 'deleteMedia')->whereNumber(['id', 'mediaId'])->middleware('api.permission:/requirements,edit');
             });
 
+            // Search Artists is a tab of My Opportunities, so it uses the /requirements module.
             Route::controller(\App\Http\Controllers\Api\V1\Partner\ArtistSearchController::class)->group(function () {
-                Route::get('artists', 'index')->middleware('api.permission:/find-artists,view');
-                Route::get('artists/{id}', 'show')->whereNumber('id')->middleware('api.permission:/find-artists,view');
+                Route::get('artists', 'index')->middleware('api.permission:/requirements,view');
+                Route::get('artists/{id}', 'show')->whereNumber('id')->middleware('api.permission:/requirements,view');
                 Route::get('shortlist', 'shortlist')->middleware('api.permission:/shortlist,view');
-                Route::post('shortlist', 'addToShortlist')->middleware(['api.permission:/find-artists,edit', 'throttle:60,1']);
-                Route::delete('shortlist/{artistId}', 'removeFromShortlist')->whereNumber('artistId')->middleware('api.permission:/find-artists,edit');
+                Route::post('shortlist', 'addToShortlist')->middleware(['api.permission:/requirements,edit', 'throttle:60,1']);
+                Route::delete('shortlist/{artistId}', 'removeFromShortlist')->whereNumber('artistId')->middleware('api.permission:/requirements,edit');
             });
 
             Route::controller(\App\Http\Controllers\Api\V1\Partner\EngagementController::class)->group(function () {
                 Route::get('engagements', 'engagements')->middleware('api.permission:/engagements,view');
                 Route::get('bookings', 'bookings')->middleware('api.permission:/partner-bookings,view');
-                Route::get('reports', 'reports')->middleware('api.permission:/partner-reports,view');
+                // Engagement Reports are part of the partner dashboard (no separate Reports module).
+                Route::get('reports', 'reports')->middleware('api.permission:/dashboard,view');
             });
         });
 

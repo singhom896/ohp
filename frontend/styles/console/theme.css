@@ -807,6 +807,17 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 .bk-match-preview { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--oh-gold); background: #fffaf0; color: var(--oh-ink); }
 .bk-match-preview > .bi { color: var(--oh-wine); font-size: 20px; }
 .bk-match-preview b { color: var(--oh-wine); font-size: 18px; }
+/* MultiSelect (ui/fields.tsx): chosen values as removable chips. */
+.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ms-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #fdf8f1; border: 1px solid var(--oh-gold); color: var(--oh-ink); font-size: 13px; font-weight: 600; }
+.ms-chip button { border: 0; background: transparent; color: var(--oh-wine); padding: 0 4px; line-height: 1; border-radius: 50%; }
+.ms-chip button:hover, .ms-chip button:focus-visible { background: var(--oh-wine); color: #fff; }
+/* Post an Opportunity: one card per artist / group required ("+ Add Artist / Group"). */
+.bk-slot { border: 1px solid #e6e2e8; border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 14px; background: #fff; }
+.bk-slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.bk-slot-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--oh-wine); }
+.bk-slot-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.bk-slot-list li { border: 1px solid #eee9f0; border-radius: 8px; padding: 10px 12px; background: #fffdf9; }
 .bk-match-preview.none { border-color: #e3c9c4; background: #fff8f7; }
 
 .bk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }

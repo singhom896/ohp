@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { PartnerProfile } from "@/components/console/modules/partner";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Organisation Profile" };
-
+// The old "Organisation Profile" page is now part of Update Profile; keep old links working.
 export default function Page() {
-  return <PartnerProfile />;
+  redirect("/partner/profile");
 }

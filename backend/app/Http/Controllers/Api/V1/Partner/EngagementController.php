@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
  *   GET /partner/dashboard          figures, upcoming bookings, latest responses, profile state
  *   GET /partner/engagements        engagement requests / responses across my opportunities (module /engagements)
  *   GET /partner/bookings           confirmed, completed, cancelled bookings (module /partner-bookings)
- *   GET /partner/reports            totals, by status, by art form, monthly trend (module /partner-reports)
+ *   GET /partner/reports            totals, by status, by art form, monthly trend (shown on the partner dashboard)
  */
 class EngagementController extends Controller
 {
@@ -160,8 +160,13 @@ class EngagementController extends Controller
                 'average_rating' => ($a = (clone $matches)->avg('booking_matches.rating')) ? round((float) $a, 1) : null,
             ],
             'by_status' => (clone $reqs)->select('booking_requirements.status', DB::raw('COUNT(*) as c'))->groupBy('booking_requirements.status')->pluck('c', 'status'),
-            'by_art_form' => (clone $reqs)->leftJoin('art_forms as a', 'a.id', '=', 'booking_requirements.art_form_id')
-                ->select('a.name', DB::raw('COUNT(*) as c'))->groupBy('a.name')->orderByDesc('c')->get(),
+            // Every art form asked for in any artist / group row; an opportunity counts once per art form.
+            'by_art_form' => DB::table('booking_requirements as r')
+                ->join('booking_requirement_slots as bs', 'bs.requirement_id', '=', 'r.id')
+                ->crossJoin(DB::raw('LATERAL jsonb_array_elements_text(bs.art_form_ids) as af(id)'))
+                ->leftJoin('art_forms as a', 'a.id', '=', DB::raw('af.id::bigint'))
+                ->where('r.organisation_id', $partner->id)->where('r.status', '!=', 'draft')
+                ->select('a.name', DB::raw('COUNT(DISTINCT r.id) as c'))->groupBy('a.name')->orderByDesc('c')->get(),
             'by_category' => (clone $reqs)->select('programme_type as name', DB::raw('COUNT(*) as c'))->groupBy('programme_type')->orderByDesc('c')->get(),
             'trend' => $months->map(fn ($m) => ['month' => $m, 'bookings' => (int) ($byMonth[$m] ?? 0)])->values(),
             'opportunities' => (clone $reqs)->orderByDesc('event_date')->limit(500)->get()->map(fn ($r) => $this->bookings->present($r))->values(),

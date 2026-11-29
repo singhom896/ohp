@@ -29,7 +29,7 @@ class BookingRequirement extends Model
 
     protected $fillable = [
         'reference', 'organisation_id', 'title', 'programme_type', 'art_form_id', 'sub_art_form_id', 'artist_type',
-        'language_id', 'performers_needed', 'event_date', 'event_end_date', 'event_time', 'end_time', 'duration', 'venue', 'city',
+        'language_id', 'performers_needed', 'event_date', 'event_end_date', 'event_time', 'end_time', 'duration', 'venue', 'venue_map_url', 'city',
         'state_id', 'district_id', 'match_scope', 'visibility', 'audience_size', 'budget', 'description', 'technical_requirements',
         'artist_requirements', 'additional_instructions',
         'respond_by', 'contact_name', 'contact_mobile', 'contact_email', 'status', 'published_at', 'closed_at',
@@ -52,6 +52,19 @@ class BookingRequirement extends Model
     public function matches(): HasMany
     {
         return $this->hasMany(BookingMatch::class, 'requirement_id');
+    }
+
+    /** Artists / groups asked for (one or more rows, each with one or more art forms). */
+    public function slots(): HasMany
+    {
+        return $this->hasMany(BookingRequirementSlot::class, 'requirement_id')->orderBy('position')->orderBy('id');
+    }
+
+    /** Opportunities that ask for this art form in any row. */
+    public function scopeWithArtForm($q, int $artFormId, string $column = 'booking_requirements.id')
+    {
+        return $q->whereExists(fn ($s) => $s->from('booking_requirement_slots as bs')->whereColumn('bs.requirement_id', $column)
+            ->whereRaw('bs.art_form_ids @> ?::jsonb', [json_encode([$artFormId])]));
     }
 
     /** Open or booked (more artists can still be booked) and the event has not passed. */

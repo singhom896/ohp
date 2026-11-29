@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRules;
 use Jenssegers\Agent\Agent;
@@ -104,6 +105,11 @@ class AuthController extends Controller
      *   group:        group_name, first_name, last_name          (leader)
      *   organisation: organisation_name, organisation_type,
      *                 first_name, last_name, designation          (authorised contact)
+     *   partner:      organisation_name, partner_type, designation?, description,
+     *                 address, official_email?, contact_number?, website?,
+     *                 facebook?, instagram?, twitter?, youtube?,
+     *                 logo?, document?, document_name?   (full organisation profile;
+     *                 multipart when a file is attached)
      * Common: mobile, email, email_otp_token (when email OTP is on, see
      * config/otp.php), password + confirmation, terms, privacy, captcha.
      * Detailed profiles are completed after login.
@@ -146,12 +152,17 @@ class AuthController extends Controller
             $rules['organisation_name'] = ['required', 'string', 'max:200', self::ORG_NAME];
             $rules['partner_type'] = ['required', 'in:' . implode(',', EngagementPartnerProfile::TYPES)];
             $rules['designation'] = ['nullable', 'string', 'max:100', self::ORG_NAME];
-            $rules['address'] = ['nullable', 'string', 'max:500'];
+            // The full organisation profile is captured at sign-up (same rules as
+            // Update Profile). Official email / contact number default to the
+            // login email / mobile when left blank.
+            $rules += EngagementPartnerProfile::organisationRules();
+            $rules['official_email'][0] = 'nullable';
+            $rules['contact_number'][0] = 'nullable';
         }
 
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
 
-        $data = $request->validate($rules + CaptchaController::rules(), CaptchaController::messages() + [
+        $data = $request->validate($rules + CaptchaController::rules(), CaptchaController::messages() + EngagementPartnerProfile::MESSAGES + [
             'first_name.required'        => 'Please enter the first name.',
             'last_name.required'         => 'Please enter the last name.',
             'first_name.regex'           => 'First name can only contain letters, spaces, dots, hyphens and apostrophes.',
@@ -214,7 +225,37 @@ class AuthController extends Controller
         $first = $clean($data['first_name']);
         $last = $clean($data['last_name']);
 
-        $user = DB::transaction(function () use ($data, $type, $first, $last, $clean, $otpOn, $mobileOtpOn) {
+        // Partner logo / supporting document: stored before the transaction and
+        // removed again if the account could not be created.
+        $uploads = [];
+        if ($type === 'partner') {
+            foreach (['logo', 'document'] as $f) {
+                if ($request->hasFile($f)) {
+                    $uploads[$f] = EngagementPartnerProfile::storeUpload($request->file($f));
+                }
+            }
+        }
+
+        try {
+            $user = $this->createAccount($data, $type, $first, $last, $clean, $otpOn, $mobileOtpOn, $uploads);
+        } catch (\Throwable $e) {
+            foreach ($uploads as $path) {
+                Storage::disk('public_uploads')->delete($path);
+            }
+            throw $e;
+        }
+
+        return $this->success(
+            ['user' => $this->userPayload($user->load('role'))],
+            'Your Opportunity Hub account has been created successfully.',
+            201
+        );
+    }
+
+    /** @param array<string, string> $uploads stored partner files (logo, document) */
+    private function createAccount(array $data, string $type, string $first, string $last, \Closure $clean, bool $otpOn, bool $mobileOtpOn, array $uploads): User
+    {
+        return DB::transaction(function () use ($data, $type, $first, $last, $clean, $otpOn, $mobileOtpOn, $uploads) {
             $user = new User();
             $user->forceFill([
                 'role_id'             => self::ACCOUNT_TYPE_ROLES[$type],
@@ -261,31 +302,35 @@ class AuthController extends Controller
 
             if ($type === 'partner') {
                 // Engagement Partners get their own profile record (never an
-                // artist_institution_details row): completed after login.
-                EngagementPartnerProfile::query()->create([
+                // artist_institution_details row), filled from the sign-up form.
+                $profile = EngagementPartnerProfile::query()->create([
                     'user_id'           => $user->id,
                     'organisation_name' => $clean($data['organisation_name']),
                     'partner_type'      => $data['partner_type'],
                     'contact_person'    => trim("$first $last"),
                     'designation'       => $clean($data['designation'] ?? null) ?: null,
+                    'description'       => trim((string) ($data['description'] ?? '')) ?: null,
                     'address'           => $clean($data['address'] ?? null) ?: null,
                     'state_id'          => (int) $data['state_id'],
                     'district_id'       => (int) $data['district_id'],
                     'city'              => $clean($data['city'] ?? null) ?: null,
                     'pincode'           => $data['pincode'] ?? null,
-                    'official_email'    => $data['email'],
-                    'contact_number'    => $data['mobile'],
+                    'official_email'    => mb_strtolower(trim((string) ($data['official_email'] ?? ''))) ?: $data['email'],
+                    'contact_number'    => trim((string) ($data['contact_number'] ?? '')) ?: $data['mobile'],
+                    'website'           => trim((string) ($data['website'] ?? '')) ?: null,
+                    ...EngagementPartnerProfile::socialValues($data),
+                    'logo_path'         => $uploads['logo'] ?? null,
+                    'document_path'     => $uploads['document'] ?? null,
+                    'document_name'     => $clean($data['document_name'] ?? null) ?: null,
                 ]);
+                if ($profile->isComplete()) {
+                    $profile->forceFill(['completed_at' => now()])->save();
+                    $user->forceFill(['profile_completed' => 1])->save();
+                }
             }
 
             return $user;
         });
-
-        return $this->success(
-            ['user' => $this->userPayload($user->load('role'))],
-            'Your Opportunity Hub account has been created successfully.',
-            201
-        );
     }
 
     public function me(Request $request): JsonResponse

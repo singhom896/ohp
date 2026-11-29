@@ -8,7 +8,8 @@
 //                     pasted / SMS autofill) is verified automatically.
 //   3. Verified     : value locked with a green check; `token` handed to the parent.
 //
-// Laravel: POST /registration/otp/{email|mobile}/send | /verify
+// Laravel: POST {endpoint}/{email|mobile}/send | /verify (default /registration/otp;
+// Post an Opportunity uses /partner/requirements/otp)
 // (Api\V1\RegistrationController). The token is single use and spent by
 // /auth/register. When a channel is switched off (backend config/otp.php) the
 // parent renders a plain input instead of this component.
@@ -45,6 +46,12 @@ type Props = {
   valueError?: string;
   otpError?: string;
   label?: string;
+  /** OTP API base (default: registration). Signed-in flows pass their own, e.g. "/partner/requirements/otp". */
+  endpoint?: string;
+  /** Input id (default: the channel); the OTP input is `${name}_otp`. */
+  name?: string;
+  /** Shown after a successful verification. */
+  doneText?: string;
 };
 
 /** ab•••••@gmail.com / ••••••3210 */
@@ -57,10 +64,10 @@ function mask(channel: Channel, v: string): string {
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
-export default function OtpField({ channel, value, onValueChange, token, onToken, valueError, otpError, label }: Props) {
+export default function OtpField({ channel, value, onValueChange, token, onToken, valueError, otpError, label, endpoint = "/registration/otp", name, doneText = "You can now submit the registration." }: Props) {
   const cfg = CHANNEL[channel];
-  const id = channel; // input ids: "email" / "mobile", OTP: "email_otp" / "mobile_otp"
-  const otpId = `${channel}_otp`;
+  const id = name ?? channel; // input ids: "email" / "mobile" (or `name`), OTP: "email_otp" / "mobile_otp"
+  const otpId = `${id}_otp`;
   const inputRef = useRef<HTMLInputElement>(null);
   const otpRef = useRef<HTMLInputElement>(null);
 
@@ -95,7 +102,7 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
     setBusy("send");
     setMessage(null);
     try {
-      const res = await api.post<{ resend_after: number; expires_in?: number; debug_otp?: string }>(`/registration/otp/${channel}/send`, { [channel]: value.trim() });
+      const res = await api.post<{ resend_after: number; expires_in?: number; debug_otp?: string }>(`${endpoint}/${channel}/send`, { [channel]: value.trim() });
       setSent(true);
       setOtp("");
       setCooldown(res.data.resend_after ?? 60);
@@ -125,13 +132,13 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
     setBusy("verify");
     setMessage(null);
     try {
-      const res = await api.post<{ otp_token: string }>(`/registration/otp/${channel}/verify`, { [channel]: value.trim(), otp: code });
+      const res = await api.post<{ otp_token: string }>(`${endpoint}/${channel}/verify`, { [channel]: value.trim(), otp: code });
       onToken(res.data.otp_token);
       setSent(false);
       setDevOtp(null);
       setCooldown(0);
       setExpiresIn(0);
-      setMessage({ text: `${res.message} You can now submit the registration.`, error: false });
+      setMessage({ text: `${res.message} ${doneText}`, error: false });
     } catch (e) {
       setMessage({ text: e instanceof ApiError ? e.field("otp") ?? e.message : "Unable to verify OTP. Please try again.", error: true });
       setOtp("");

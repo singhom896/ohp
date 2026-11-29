@@ -129,6 +129,63 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
   );
 }
 
+type MultiSelectProps = Base & {
+  icon?: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  options: Option[];
+  placeholder?: string;
+  max?: number;
+};
+
+/** Dropdown multi-select: pick from the list; each choice shows as a removable chip. */
+export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options, placeholder = "Select", max }: MultiSelectProps) {
+  const remaining = options.filter((o) => !value.includes(String(o.value)));
+  const full = max !== undefined && value.length >= max;
+  const labelOf = (v: string) => options.find((o) => String(o.value) === v)?.label ?? v;
+  return (
+    <>
+      <Label name={name} label={label} required={required} />
+      <div className="input-group rounded-1">
+        {icon && (
+          <span className="input-group-text text-blue bg-white">
+            <i className={`bi ${icon}`} />
+          </span>
+        )}
+        <select
+          className={`form-select${error ? " is-invalid" : ""}`}
+          id={name}
+          name={name}
+          aria-label={label}
+          value=""
+          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+          disabled={full || !remaining.length}
+        >
+          <option value="">{full ? `Maximum ${max} selected` : value.length ? "Add another…" : placeholder}</option>
+          {remaining.map((o) => (
+            <option key={String(o.value)} value={String(o.value)}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {value.length > 0 && (
+        <div className="ms-chips" aria-label={`${label}: selected`}>
+          {value.map((v) => (
+            <span key={v} className="ms-chip">
+              {labelOf(v)}
+              <button type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+                <i className="bi bi-x" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <Feedback error={error} help={help} />
+    </>
+  );
+}
+
 type TextAreaProps = Base & {
   value: string | null | undefined;
   onChange: (value: string) => void;

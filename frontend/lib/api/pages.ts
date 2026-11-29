@@ -76,7 +76,7 @@ export type OpportunityCard = {
 };
 export type OpportunitiesData = { items: OpportunityCard[]; meta: PageMeta; art_forms: Option[]; states: Option[] };
 export type OpportunityDetail = {
-  item: OpportunityCard & { description: string; artist_requirements: string | null; performers_needed: number | null; language: string | null; audience_size: string | null; duration: string | null };
+  item: OpportunityCard & { description: string; artist_requirements: string | null; performers_needed: number | null; language: string | null; audience_size: string | null; duration: string | null; artists_required?: string | null; venue_map_url?: string | null };
 };
 async function getLive<T>(path: string, query: Record<string, string | undefined> = {}): Promise<T | null> {
   const qs = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1])).toString();

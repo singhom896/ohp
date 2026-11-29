@@ -10,12 +10,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
+import { useAuth } from "@/context/AuthContext";
 import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { failure, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
+import { SOCIAL_FIELDS } from "@/lib/social";
 import { FileInput, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
 import {
   BOOKING_BADGE, INTEREST_BADGE, Kpi, Panel, Stars, StatusTabs, dateRange,
@@ -66,7 +68,7 @@ export function PartnerDashboard() {
         <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-building-gear" aria-hidden="true" />
           <span className="flex-grow-1">Your organisation profile is {data.profile.completion}% complete. Complete it to post opportunities and send engagement requests.</span>
-          <Link href="/partner/partner-profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
+          <Link href="/partner/profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
         </div>
       )}
 
@@ -81,10 +83,11 @@ export function PartnerDashboard() {
 
       <div className="pt-quick">
         <Link href="/partner/requirements/create" className="pt-quick-item"><i className="bi bi-plus-circle" aria-hidden="true" /><span>Post Opportunity</span></Link>
-        <Link href="/partner/find-artists" className="pt-quick-item"><i className="bi bi-search" aria-hidden="true" /><span>Search Artists</span></Link>
+        <Link href="/partner/requirements?tab=artists" className="pt-quick-item"><i className="bi bi-search" aria-hidden="true" /><span>Search Artists</span></Link>
         <Link href="/partner/engagements" className="pt-quick-item"><i className="bi bi-send-check" aria-hidden="true" /><span>Engagement Requests</span></Link>
         <Link href="/partner/partner-bookings" className="pt-quick-item"><i className="bi bi-calendar2-check" aria-hidden="true" /><span>Bookings &amp; History</span></Link>
         <Link href="/partner/notifications" className="pt-quick-item"><i className="bi bi-bell" aria-hidden="true" /><span>Notifications{data.unread_notifications ? ` (${data.unread_notifications})` : ""}</span></Link>
+        <a href="#reports" className="pt-quick-item"><i className="bi bi-bar-chart-line" aria-hidden="true" /><span>Reports</span></a>
       </div>
 
       <div className="oh-row-2">
@@ -113,6 +116,8 @@ export function PartnerDashboard() {
           )}
         </Panel>
       </div>
+
+      <PartnerReports embedded />
     </div>
   );
 }
@@ -122,20 +127,21 @@ export function PartnerDashboard() {
 type ProfileData = {
   profile: Record<string, string | null>;
   completion: number; complete: boolean; verified: boolean; missing: string[];
-  options: { partner_types: string[]; states: IdName[]; districts: (IdName & { state_id: number })[] };
-  account: { regno: string | null; email: string; mobile: string };
+  options: { partner_types: string[]; genders: { value: string; label: string }[]; states: IdName[]; districts: (IdName & { state_id: number })[] };
+  account: { regno: string | null; role: string | null; email_verified: boolean; mobile_verified: boolean };
 };
-const PROFILE_FIELDS = ["organisation_name", "partner_type", "contact_person", "designation", "description", "address", "state_id", "district_id",
-  "city", "pincode", "official_email", "contact_number", "website", "document_name"] as const;
+const PROFILE_FIELDS = ["first_name", "last_name", "gender", "email", "mobile",
+  "organisation_name", "partner_type", "designation", "description", "address", "state_id", "district_id",
+  "city", "pincode", "official_email", "contact_number", "website", "document_name", ...SOCIAL_FIELDS.map((s) => s.key)] as const;
 type ProfileForm = Record<(typeof PROFILE_FIELDS)[number], string>;
 
 const FIELD_LABELS: Record<string, string> = {
-  organisation_name: "Organisation Name", partner_type: "Organisation Type", contact_person: "Contact Person", description: "Organisation Description",
+  organisation_name: "Organisation Name", partner_type: "Organisation Type", contact_person: "Contact Person (first / last name)", description: "Organisation Description",
   address: "Registered Address", state_id: "State / UT", district_id: "District", city: "City", pincode: "PIN Code",
   official_email: "Official Email", contact_number: "Contact Number",
 };
 
-/** /partner/partner-profile */
+/** /partner/profile: Update Profile (organisation + account / login details in one form). */
 export function PartnerProfile() {
   const { data, error, loading, setData } = useApiData<ProfileData>("/partner/profile");
   if (loading && !data) return <Loader />;
@@ -154,6 +160,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
   const set = (k: keyof ProfileForm) => (v: string) => setF((c) => ({ ...c, [k]: v }));
   const err = (k: string) => errors[k]?.[0];
   const districts = data.options.districts.filter((d) => String(d.state_id) === f.state_id);
+  const { verify } = useAuth();
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -162,9 +169,10 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
     setBusy(true);
     setErrors({});
     try {
-      const res = await http.post<Omit<ProfileData, "options" | "account">>("/partner/profile", toFormData({ ...f, action, logo: logo ?? undefined, document: doc ?? undefined }));
+      const res = await http.post<Omit<ProfileData, "options">>("/partner/profile", toFormData({ ...f, action, logo: logo ?? undefined, document: doc ?? undefined }));
       onSaved({ ...data, ...res.data });
       setLogo(null); setDoc(null); setFileKey((k) => k + 1);
+      verify(); // refresh the name shown in the top bar
       await success(res.message, "Saved");
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) {
@@ -178,7 +186,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
 
   return (
     <div className="container-fluid ap-page">
-      <PageHeader title="Organisation Profile" />
+      <PageHeader title="Update Profile" />
       <section className="oh-card ar-hero compact">
         <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
           <span className="pt-logo">{data.profile.logo ? <img src={data.profile.logo} alt="Organisation logo" /> : <i className="bi bi-building" aria-hidden="true" />}</span>
@@ -204,22 +212,42 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-building" aria-hidden="true" /><div><h2>Organisation</h2></div></header>
           <div className="row g-3">
-            <div className="col-lg-6"><TextInput name="organisation_name" label="Organisation / Business Name" icon="bi-building" required maxLength={200} value={f.organisation_name} onChange={set("organisation_name")} error={err("organisation_name")} /></div>
-            <div className="col-lg-6"><SelectInput name="partner_type" label="Organisation Type" icon="bi-tags" required value={f.partner_type} onChange={set("partner_type")} options={data.options.partner_types.map((t) => ({ value: t, label: t }))} error={err("partner_type")} /></div>
+            <div className="col-md-6"><TextInput name="organisation_name" label="Organisation / Business Name" icon="bi-building" required maxLength={200} value={f.organisation_name} onChange={set("organisation_name")} error={err("organisation_name")} /></div>
+            <div className="col-md-6"><SelectInput name="partner_type" label="Organisation Type" icon="bi-tags" required value={f.partner_type} onChange={set("partner_type")} options={data.options.partner_types.map((t) => ({ value: t, label: t }))} error={err("partner_type")} /></div>
             <div className="col-12"><TextArea name="description" label="Organisation Description" required rows={4} maxLength={3000} placeholder="What your organisation does and the kind of events you host" value={f.description} onChange={set("description")} error={err("description")} /></div>
-            <div className="col-lg-6"><TextInput name="website" label="Website" icon="bi-globe" type="url" maxLength={255} placeholder="https://" value={f.website} onChange={set("website")} error={err("website")} /></div>
-            <div className="col-lg-6"><FileInput key={`logo-${fileKey}`} name="logo" label="Organisation Logo" icon="bi-image" accept="image/jpeg,image/png,image/webp" onChange={(fs) => setLogo(fs[0] ?? null)} error={err("logo")} help="JPG, PNG or WebP, up to 2 MB." currentUrl={data.profile.logo} currentLabel="View current logo" /></div>
+            <div className="col-md-6"><TextInput name="website" label="Website" icon="bi-globe" type="url" maxLength={255} placeholder="https://" value={f.website} onChange={set("website")} error={err("website")} /></div>
+            <div className="col-md-6"><FileInput key={`logo-${fileKey}`} name="logo" label="Organisation Logo" icon="bi-image" accept="image/jpeg,image/png,image/webp" onChange={(fs) => setLogo(fs[0] ?? null)} error={err("logo")} help="JPG, PNG or WebP, up to 2 MB." currentUrl={data.profile.logo} currentLabel="View current logo" /></div>
           </div>
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-person-lines-fill" aria-hidden="true" /><div><h2>Contact Person</h2></div></header>
+          <header className="ap-section-head"><i className="bi bi-person-lines-fill" aria-hidden="true" /><div><h2>Contact Person</h2><p>The account holder and contact person for the organisation.</p></div></header>
           <div className="row g-3">
-            <div className="col-lg-4"><TextInput name="contact_person" label="Contact Person Name" icon="bi-person" required maxLength={150} value={f.contact_person} onChange={set("contact_person")} error={err("contact_person")} /></div>
-            <div className="col-lg-4"><TextInput name="designation" label="Designation" icon="bi-briefcase" maxLength={100} value={f.designation} onChange={set("designation")} error={err("designation")} /></div>
-            <div className="col-lg-4"><TextInput name="contact_number" label="Contact Number" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_number} onChange={(v) => set("contact_number")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_number")} /></div>
-            <div className="col-lg-6"><TextInput name="official_email" label="Official Email" icon="bi-envelope" type="email" required maxLength={191} value={f.official_email} onChange={set("official_email")} error={err("official_email")} /></div>
-            <div className="col-lg-6"><TextInput name="login_email" label="Login Email (account)" icon="bi-shield-lock" value={data.account.email} onChange={() => {}} readOnly help="Change your login details from Update Profile in the top menu." /></div>
+            <div className="col-md-6"><TextInput name="first_name" label="First Name" icon="bi-person" required maxLength={100} value={f.first_name} onChange={set("first_name")} error={err("first_name")} /></div>
+            <div className="col-md-6"><TextInput name="last_name" label="Last Name" icon="bi-person" required maxLength={100} value={f.last_name} onChange={set("last_name")} error={err("last_name")} /></div>
+            <div className="col-md-6"><SelectInput name="gender" label="Gender" icon="bi-gender-ambiguous" value={f.gender} onChange={set("gender")} options={data.options.genders} placeholder="Select Gender" error={err("gender")} /></div>
+            <div className="col-md-6"><TextInput name="designation" label="Designation" icon="bi-briefcase" maxLength={100} value={f.designation} onChange={set("designation")} error={err("designation")} /></div>
+            <div className="col-md-6"><TextInput name="contact_number" label="Contact Number" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_number} onChange={(v) => set("contact_number")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_number")} /></div>
+            <div className="col-md-6"><TextInput name="official_email" label="Official Email" icon="bi-envelope" type="email" required maxLength={191} value={f.official_email} onChange={set("official_email")} error={err("official_email")} /></div>
+          </div>
+        </section>
+
+        <section className="ap-section">
+          <header className="ap-section-head"><i className="bi bi-shield-lock" aria-hidden="true" /><div><h2>Login Details</h2><p>Used to sign in and for account messages.</p></div></header>
+          <div className="row g-3">
+            <div className="col-md-6"><TextInput name="regno" label="Registration No." icon="bi-hash" value={dash(data.account.regno)} onChange={() => undefined} disabled className="bg-input-disabled" /></div>
+            <div className="col-md-6"><TextInput name="role" label="Role" icon="bi-person-gear" value={dash(data.account.role)} onChange={() => undefined} disabled className="bg-input-disabled" /></div>
+            <div className="col-md-6">
+              {/* Verified email / mobile are read-only (the API rejects a change as well). */}
+              {data.account.email_verified
+                ? <TextInput name="email" label="Login Email" type="email" icon="bi-envelope-check" required value={f.email} onChange={() => undefined} disabled className="bg-input-disabled" error={err("email")} help="Verified — cannot be changed." />
+                : <TextInput name="email" label="Login Email" type="email" icon="bi-envelope" required maxLength={255} value={f.email} onChange={set("email")} error={err("email")} />}
+            </div>
+            <div className="col-md-6">
+              {data.account.mobile_verified
+                ? <TextInput name="mobile" label="Login Mobile" icon="bi-telephone" required value={f.mobile} onChange={() => undefined} disabled className="bg-input-disabled" error={err("mobile")} help="Verified — cannot be changed." />
+                : <TextInput name="mobile" label="Login Mobile" icon="bi-telephone" required inputMode="numeric" maxLength={10} value={f.mobile} onChange={(v) => set("mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("mobile")} />}
+            </div>
           </div>
         </section>
 
@@ -227,18 +255,29 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           <header className="ap-section-head"><i className="bi bi-geo-alt" aria-hidden="true" /><div><h2>Registered Address</h2></div></header>
           <div className="row g-3">
             <div className="col-12"><TextArea name="address" label="Address" required rows={2} maxLength={500} value={f.address} onChange={set("address")} error={err("address")} /></div>
-            <div className="col-lg-3 col-md-6"><SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(data.options.states)} placeholder="Select State / UT" error={err("state_id")} /></div>
-            <div className="col-lg-3 col-md-6"><SelectInput name="district_id" label="District" icon="bi-geo" required value={f.district_id} onChange={set("district_id")} options={toOptions(districts)} placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={!f.state_id} error={err("district_id")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="city" label="City" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="pincode" label="PIN Code" icon="bi-mailbox" required inputMode="numeric" maxLength={6} value={f.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} error={err("pincode")} /></div>
+            <div className="col-md-6"><SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(data.options.states)} placeholder="Select State / UT" error={err("state_id")} /></div>
+            <div className="col-md-6"><SelectInput name="district_id" label="District" icon="bi-geo" required value={f.district_id} onChange={set("district_id")} options={toOptions(districts)} placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={!f.state_id} error={err("district_id")} /></div>
+            <div className="col-md-6"><TextInput name="city" label="City" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
+            <div className="col-md-6"><TextInput name="pincode" label="PIN Code" icon="bi-mailbox" required inputMode="numeric" maxLength={6} value={f.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} error={err("pincode")} /></div>
+          </div>
+        </section>
+
+        <section className="ap-section">
+          <header className="ap-section-head"><i className="bi bi-share" aria-hidden="true" /><div><h2>Social Media</h2><p>Optional: a handle (e.g. @name) or the full link to your page.</p></div></header>
+          <div className="row g-3">
+            {SOCIAL_FIELDS.map((s) => (
+              <div key={s.key} className="col-md-6">
+                <TextInput name={s.key} label={s.label} icon={s.icon} maxLength={255} placeholder={s.placeholder} value={f[s.key]} onChange={set(s.key)} error={err(s.key)} />
+              </div>
+            ))}
           </div>
         </section>
 
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-file-earmark-text" aria-hidden="true" /><div><h2>Supporting Document</h2><p>Optional: registration certificate, GST / trade licence or an authorisation letter.</p></div></header>
           <div className="row g-3">
-            <div className="col-lg-6"><TextInput name="document_name" label="Document Name" icon="bi-card-heading" maxLength={150} placeholder="e.g. Registration Certificate" value={f.document_name} onChange={set("document_name")} error={err("document_name")} /></div>
-            <div className="col-lg-6"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB." currentUrl={data.profile.document} currentLabel="View current document" /></div>
+            <div className="col-md-6"><TextInput name="document_name" label="Document Name" icon="bi-card-heading" maxLength={150} placeholder="e.g. Registration Certificate" value={f.document_name} onChange={set("document_name")} error={err("document_name")} /></div>
+            <div className="col-md-6"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB." currentUrl={data.profile.document} currentLabel="View current document" /></div>
           </div>
         </section>
 
@@ -348,8 +387,8 @@ type SearchOptions = {
 type SearchFilters = { search: string; type: string; art_form: string; sub_art_form: string; state_id: string; district_id: string; location: string; accreditation: string };
 const NO_SEARCH: SearchFilters = { search: "", type: "", art_form: "", sub_art_form: "", state_id: "", district_id: "", location: "", accreditation: "accredited" };
 
-/** /partner/find-artists (?requirement= preselects the opportunity for requests) */
-export function ArtistSearch() {
+/** Search Artists tab of My Opportunities: /partner/requirements?tab=artists (&requirement= preselects the opportunity for requests) */
+export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) {
   const requirement = useSearchParams().get("requirement");
   const [draft, setDraft] = useState<SearchFilters>(NO_SEARCH);
   const [filters, setFilters] = useState<SearchFilters>(NO_SEARCH);
@@ -371,7 +410,7 @@ export function ArtistSearch() {
 
   return (
     <div className="container-fluid ar-page">
-      <PageHeader title="Search Artists" />
+      {!embedded && <PageHeader title="Search Artists" />}
       {requirement && <div className="alert alert-info"><i className="bi bi-send-plus me-2" />Select artists and use <b>Send Request</b> to invite them to your opportunity.</div>}
       <div className="bg-light border rounded-3 shadow-sm p-3 mb-3">
         <form className="row align-items-end g-3" onSubmit={(e) => { e.preventDefault(); setFilters(draft); setPage(1); }}>
@@ -456,7 +495,7 @@ export function ArtistSearch() {
                 <div className="d-flex gap-2 align-items-center">
                   <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
                   <div className="min-w-0">
-                    <h3><Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
+                    <h3><Link href={`/partner/requirements/artist?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
                     <small className="text-muted">{a.type}</small>
                   </div>
                 </div>
@@ -466,7 +505,7 @@ export function ArtistSearch() {
                   <li>{a.accredited ? <span className="text-success"><i className="bi bi-patch-check-fill" aria-hidden="true" /> Accredited</span> : <span className="text-muted"><i className="bi bi-hourglass-split" aria-hidden="true" /> Under review</span>}</li>
                 </ul>
                 <div className="d-flex gap-2 mt-auto">
-                  <Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
+                  <Link href={`/partner/requirements/artist?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
                   <button type="button" className={`btn btn-sm ${a.shortlisted ? "btn-warning" : "btn-outline-warning"}`} onClick={() => shortlist(a)} aria-pressed={!!a.shortlisted} title={a.shortlisted ? "Remove from shortlist" : "Shortlist"}>
                     <i className={`bi ${a.shortlisted ? "bi-star-fill" : "bi-star"}`} /><span className="visually-hidden">Shortlist</span>
                   </button>
@@ -495,14 +534,14 @@ type ArtistProfileData = {
   engagements: (MatchState & { requirement_id: number; title: string; reference: string; event_date: string })[];
 };
 
-/** /partner/find-artists/view?id= */
+/** /partner/requirements/artist?id= */
 export function PartnerArtistView() {
   const params = useSearchParams();
   const id = params.get("id");
   const requirement = params.get("requirement");
   const { data, error, loading, setData } = useApiData<ArtistProfileData>(id ? `/partner/artists/${encodeURIComponent(id)}` : null);
   const [invite, setInvite] = useState(false);
-  const back = `/partner/find-artists${requirement ? `?requirement=${requirement}` : ""}`;
+  const back = `/partner/requirements?tab=artists${requirement ? `&requirement=${requirement}` : ""}`;
 
   if (!id) return <div className="container-fluid"><PageHeader title="Artist Profile" backHref={back} /><ErrorBox message="No artist selected." /></div>;
   const a = data?.artist;
@@ -610,7 +649,7 @@ export function Shortlist() {
       <div className="d-flex flex-wrap justify-content-between gap-2 mb-3">
         <p className="mb-0 text-muted">Artists you shortlisted from Search Artists. Select several to send them an engagement request together.</p>
         <div className="d-flex gap-2">
-          <Link href="/partner/find-artists" className="border-btn rounded-2 py-2 px-3"><i className="bi bi-search me-1" />Search Artists</Link>
+          <Link href="/partner/requirements?tab=artists" className="border-btn rounded-2 py-2 px-3"><i className="bi bi-search me-1" />Search Artists</Link>
           <button type="button" className="cms-btn rounded-2 py-2 px-3" disabled={!picked.length}
             onClick={() => setInvite((data?.items ?? []).filter((a) => picked.includes(a.id)))}><i className="bi bi-send-plus me-1" />Send Request ({picked.length})</button>
         </div>
@@ -629,7 +668,7 @@ export function Shortlist() {
                   <td>
                     <div className="d-flex align-items-center gap-2">
                       <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
-                      <div><Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
+                      <div><Link href={`/partner/requirements/artist?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
                     </div>
                   </td>
                   <td className="small">{a.art_forms.join(", ") || "—"}</td>
@@ -663,7 +702,7 @@ function ArtistCell({ a }: { a: EngRow["artist"] }) {
     <div className="d-flex align-items-center gap-2">
       <Avatar src={a.photo} />
       <div className="min-w-0">
-        <Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link>
+        <Link href={`/partner/requirements/artist?id=${a.id}`}><b>{a.name}</b></Link>
         <small className="d-block text-muted">{a.type}</small>
         {a.mobile && <a href={`tel:+91${a.mobile}`} className="small d-block"><i className="bi bi-telephone me-1" />{a.mobile}</a>}
       </div>
@@ -792,8 +831,8 @@ export function BarList({ rows, total }: { rows: { name: string | null; value: n
   );
 }
 
-/** /partner/partner-reports */
-export function PartnerReports() {
+/** Engagement Reports: shown on the partner dashboard (`embedded`); there is no separate Reports menu. */
+export function PartnerReports({ embedded = false }: { embedded?: boolean } = {}) {
   const { data, error, loading } = useApiData<ReportData>("/partner/reports");
   if (loading && !data) return <Loader />;
   if (!data) return <ErrorBox message={error ?? "Unable to load the report."} />;
@@ -807,12 +846,21 @@ export function PartnerReports() {
         r.stats?.matched ?? 0, r.stats?.invited ?? 0, r.stats?.interested ?? 0, r.stats?.declined ?? 0, r.stats?.booked ?? 0]));
   }
 
+  const exportButton = <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={exportCsv}><i className="bi bi-download me-1" />Export CSV</button>;
+
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Engagement Reports" />
-      <div className="d-flex justify-content-end mb-2">
-        <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={exportCsv}><i className="bi bi-download me-1" />Export CSV</button>
-      </div>
+    <div className={embedded ? "pt-reports" : "container-fluid ar-page"} id={embedded ? "reports" : undefined}>
+      {embedded ? (
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-2">
+          <h2 className="h4 fw-bold mb-0"><i className="bi bi-bar-chart-line me-2" aria-hidden="true" />Engagement Reports</h2>
+          {exportButton}
+        </div>
+      ) : (
+        <>
+          <PageHeader title="Engagement Reports" />
+          <div className="d-flex justify-content-end mb-2">{exportButton}</div>
+        </>
+      )}
       <div className="ar-kpis">
         <Kpi icon="bi-megaphone" label="Opportunities" value={t.opportunities} />
         <Kpi icon="bi-people" label="Artists Reached" value={t.artists_reached} />

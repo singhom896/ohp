@@ -1,15 +1,21 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { Loader } from "@/components/console/ui/PageHeader";
-import { ArtistSearch } from "@/components/console/modules/partner";
 
-export const metadata: Metadata = { title: "Search Artists" };
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// Reads search params, so it renders inside <Suspense>.
-export default function Page() {
+// Search Artists is now a tab of My Opportunities; keep old links (and ?requirement=) working.
+// searchParams is runtime data, so it is read inside <Suspense> (cacheComponents).
+async function Redirect({ searchParams }: { searchParams: SearchParams }): Promise<null> {
+  const requirement = (await searchParams).requirement;
+  const id = typeof requirement === "string" && /^\d+$/.test(requirement) ? requirement : null;
+  redirect(`/partner/requirements?tab=artists${id ? `&requirement=${id}` : ""}`);
+}
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<Loader />}>
-      <ArtistSearch />
+      <Redirect searchParams={searchParams} />
     </Suspense>
   );
 }

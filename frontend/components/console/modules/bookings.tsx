@@ -13,6 +13,7 @@
 // There is no payment on the platform. Backend: BookingService.
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
+import OtpField from "@/components/auth/OtpField";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
@@ -23,7 +24,7 @@ import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, confirmDelete, failure, promptText, success } from "../ui/alerts";
-import { FileInput, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { FileInput, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
 
 // ------------------------------------------------------------------ types
 
@@ -43,7 +44,16 @@ export type Requirement = {
   artist_requirements: string | null; additional_instructions: string | null; respond_by: string | null;
   contact_name: string; contact_mobile: string; contact_email: string; published_at: string | null; closed_at: string | null;
   close_reason: string | null; created_at: string | null;
+  /** Artists / groups asked for ("+ Add Artist / Group"); each row has one or more art forms. */
+  slots?: ReqSlot[];
+  venue_map_url?: string | null;
   stats?: { matched: number; notified: number; invited: number; interested: number; declined: number; booked: number };
+};
+
+export type ReqSlot = {
+  art_form_ids: number[]; art_forms: string[]; artist_type: number | null; artist_type_label: string;
+  sub_art_form_ids?: number[]; sub_art_forms?: string[];
+  sub_art_form_id: number | null; sub_art_form: string | null; language_id: number | null; language: string | null; performers_needed: number | null;
 };
 
 export type MatchState = {
@@ -102,6 +112,9 @@ export function Stars({ value }: { value: number }) {
   );
 }
 
+/** Only http(s) links are rendered as links (never javascript: etc.). */
+const isWebUrl = (u: string | null | undefined): u is string => !!u && /^https?:\/\/\S+$/i.test(u.trim());
+
 /** All the opportunity fields, grouped. */
 function RequirementDetails({ r, showContact = true }: { r: Requirement; showContact?: boolean }) {
   return (
@@ -112,24 +125,50 @@ function RequirementDetails({ r, showContact = true }: { r: Requirement; showCon
           <div><dt>Time</dt><dd>{timeRange(r) || "—"}</dd></div>
           <div><dt>Event Category</dt><dd>{dash(r.programme_type)}</dd></div>
           <div><dt>Performance Duration</dt><dd>{dash(r.duration)}</dd></div>
-          <div><dt>Venue</dt><dd>{place(r)}</dd></div>
+          <div>
+            <dt>Venue</dt>
+            <dd>
+              {place(r)}
+              {isWebUrl(r.venue_map_url) && (
+                <a className="d-block small" href={r.venue_map_url} target="_blank" rel="noopener noreferrer"><i className="bi bi-geo-alt-fill me-1" aria-hidden="true" />View on Google Maps</a>
+              )}
+            </dd>
+          </div>
           <div><dt>Audience Size</dt><dd>{dash(r.audience_size)}</dd></div>
-          <div><dt>Honorarium / Budget</dt><dd>{dash(r.budget)}</dd></div>
+          <div><dt>Honorarium (Mutually agreed amount)</dt><dd>{dash(r.budget)}</dd></div>
           <div><dt>Last Date to Respond</dt><dd>{formatDate(r.respond_by)}</dd></div>
           <div><dt>Posted by</dt><dd>{r.organisation}{r.organisation_verified && <i className="bi bi-patch-check-fill text-success ms-1" title="Verified partner" aria-label="Verified partner" />}{r.organisation_type ? <small className="d-block text-muted">{r.organisation_type}</small> : null}</dd></div>
         </dl>
       </Panel>
       <Panel icon="bi-palette" title="Artist Requirement">
-        <dl className="ar-dl">
-          <div><dt>Art Form</dt><dd>{[r.art_form, r.sub_art_form].filter(Boolean).join(" – ") || "—"}</dd></div>
-          <div><dt>Artist Type</dt><dd>{r.artist_type_label}</dd></div>
-          <div><dt>Language</dt><dd>{r.language ?? "Any"}</dd></div>
-          <div><dt>Number of Artists</dt><dd>{dash(r.performers_needed)}</dd></div>
-          {r.visibility === "public" && <div><dt>Artists From</dt><dd>{r.match_scope === "india" ? "All India" : r.match_scope === "district" ? `${dash(r.district)} district` : dash(r.state)}</dd></div>}
-        </dl>
-        {r.artist_requirements && (<><h3 className="bk-subhead">Artist / Group Requirements</h3><p className="mb-0 bk-pre">{r.artist_requirements}</p></>)}
+        {r.slots && r.slots.length > 0 ? (
+          <ul className="bk-slot-list mb-3">
+            {r.slots.map((s, i) => (
+              <li key={i}>
+                <dl className="ar-dl mb-0">
+                  <div><dt>Art Forms</dt><dd>{s.art_forms.join(", ") || "—"}</dd></div>
+                  <div><dt>Sub Category</dt><dd>{(s.sub_art_forms ?? (s.sub_art_form ? [s.sub_art_form] : [])).join(", ") || "Any"}</dd></div>
+                  <div><dt>Artist Type</dt><dd>{s.artist_type_label}</dd></div>
+                  {s.language && <div><dt>Language</dt><dd>{s.language}</dd></div>}
+                  <div><dt>Number of Artists</dt><dd>{dash(s.performers_needed)}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <dl className="ar-dl">
+            <div><dt>Art Form</dt><dd>{[r.art_form, r.sub_art_form].filter(Boolean).join(" – ") || "—"}</dd></div>
+            <div><dt>Artist Type</dt><dd>{r.artist_type_label}</dd></div>
+            <div><dt>Language</dt><dd>{r.language ?? "Any"}</dd></div>
+            <div><dt>Number of Artists</dt><dd>{dash(r.performers_needed)}</dd></div>
+          </dl>
+        )}
+        {r.visibility === "public" && (
+          <dl className="ar-dl"><div><dt>Artists From</dt><dd>{r.match_scope === "india" ? "All India" : r.match_scope === "district" ? `${dash(r.district)} district` : dash(r.state)}</dd></div></dl>
+        )}
+        {r.artist_requirements && (<><h3 className="bk-subhead">Any Specific Instructions</h3><p className="mb-0 bk-pre">{r.artist_requirements}</p></>)}
       </Panel>
-      <Panel icon="bi-card-text" title="Description">
+      <Panel icon="bi-card-text" title="About the Event">
         <p className="mb-0 bk-pre">{r.description}</p>
         {r.technical_requirements && (<><h3 className="bk-subhead">Technical Requirements</h3><p className="mb-0 bk-pre">{r.technical_requirements}</p></>)}
         {r.additional_instructions && (<><h3 className="bk-subhead">Additional Instructions</h3><p className="mb-0 bk-pre">{r.additional_instructions}</p></>)}
@@ -236,7 +275,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                     <div className="d-flex align-items-center gap-2">
                       <span className="bk-avatar">{m.photo ? <img src={m.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
                       <div className="min-w-0">
-                        <b className="d-block">{mode === "partner" ? <Link href={`/partner/find-artists/view?id=${m.id}`}>{m.name}</Link> : m.name}</b>
+                        <b className="d-block">{mode === "partner" ? <Link href={`/partner/requirements/artist?id=${m.id}`}>{m.name}</Link> : m.name}</b>
                         <small className="text-muted">{m.type}{m.regno ? ` · ${m.regno}` : ""}</small>
                         <small className="d-block">{m.invited ? <span className="badge bg-info text-dark">Request sent {formatDate(m.invited_at)}</span> : <span className="badge bg-light text-muted border">Matched</span>}</small>
                       </div>
@@ -503,14 +542,14 @@ function ProfileNeeded() {
   return (
     <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
       <i className="bi bi-info-circle" aria-hidden="true" />
-      <span className="flex-grow-1">Complete your Organisation Profile to post opportunities and send engagement requests.</span>
-      <Link href="/partner/partner-profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
+      <span className="flex-grow-1">Complete your organisation details in Update Profile to post opportunities and send engagement requests.</span>
+      <Link href="/partner/profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
     </div>
   );
 }
 
 /** /partner/requirements */
-export function RequirementList() {
+export function RequirementList({ embedded = false }: { embedded?: boolean } = {}) {
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const [applied, setApplied] = useState("");
@@ -532,7 +571,7 @@ export function RequirementList() {
 
   return (
     <div className="container-fluid ar-page">
-      <PageHeader title="My Opportunities" />
+      {!embedded && <PageHeader title="My Opportunities" />}
       {data && !data.can_post && <ProfileNeeded />}
       <div className="bk-intro">
         <i className="bi bi-megaphone" aria-hidden="true" />
@@ -540,7 +579,8 @@ export function RequirementList() {
           <b>Need artists for an event?</b>
           <p>Post an opportunity. Public opportunities are emailed to approved artists, groups and institutes whose art form and location fit; invite-only ones reach only the artists you send engagement requests to. Track responses, confirm bookings on call or email and keep the event record here.</p>
         </div>
-        {data?.can_post && (
+        {/* Shown at once (not after the list loads); hidden only when the profile is incomplete. */}
+        {data?.can_post !== false && (
           <Link href="/partner/requirements/create" className="cms-btn rounded-2 py-2 px-3 text-nowrap"><i className="bi bi-plus-lg me-1" />Post Opportunity</Link>
         )}
       </div>
@@ -612,20 +652,57 @@ type Options = {
   art_forms: IdName[]; sub_art_forms: (IdName & { parent_id: number })[]; states: IdName[]; districts: (IdName & { state_id: number })[];
   languages: IdName[]; programme_types: string[]; audience_sizes: string[]; artist_types: Option[]; scopes: Option[]; visibility: Option[];
 };
-type OptionsData = { options: Options; defaults: Record<string, string>; can_post: boolean };
+type OptionsData = { options: Options; defaults: Record<string, string>; can_post: boolean; otp?: { email: boolean; mobile: boolean } };
 
 const EMPTY_FORM = {
-  title: "", programme_type: "", art_form_id: "", sub_art_form_id: "", artist_type: "", language_id: "", performers_needed: "",
-  event_date: "", event_end_date: "", event_time: "", end_time: "", duration: "", venue: "", city: "", state_id: "", district_id: "",
+  title: "", programme_type: "",
+  event_date: "", event_end_date: "", event_time: "", end_time: "", duration: "", venue: "", venue_map_url: "", city: "", state_id: "", district_id: "",
   match_scope: "state", visibility: "public", audience_size: "", budget: "", description: "", technical_requirements: "",
   artist_requirements: "", additional_instructions: "", respond_by: "", contact_name: "", contact_mobile: "", contact_email: "",
 };
 type FormState = typeof EMPTY_FORM;
 
+/** One artist / group asked for ("+ Add Artist / Group"). `key` is only for React. */
+type SlotForm = { key: number; art_form_ids: string[]; sub_art_form_ids: string[]; artist_type: string; language_id: string; performers_needed: string };
+const MAX_SLOTS = 10;
+let slotKey = 0;
+const newSlot = (): SlotForm => ({ key: ++slotKey, art_form_ids: [], sub_art_form_ids: [], artist_type: "", language_id: "", performers_needed: "" });
+
 function fromRequirement(r: Requirement): FormState {
   const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   return Object.fromEntries(Object.keys(EMPTY_FORM).map((k) => [k, s((r as unknown as Record<string, unknown>)[k])])) as FormState;
 }
+
+/**
+ * Form rows from a saved opportunity. One art form per row: an older row with
+ * several art forms becomes one row per art form (its sub categories go to
+ * their own art form; the number of artists stays on the first).
+ */
+function slotsFrom(r: Requirement | null, subParent: (id: string) => string | undefined): SlotForm[] {
+  const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+  if (r?.slots?.length) {
+    return r.slots.flatMap((x) => {
+      const subs = (x.sub_art_form_ids ?? (x.sub_art_form_id ? [x.sub_art_form_id] : [])).map(String);
+      return x.art_form_ids.map(String).map((af, j) => ({
+        key: ++slotKey, art_form_ids: [af], sub_art_form_ids: subs.filter((id) => subParent(id) === af),
+        artist_type: s(x.artist_type), language_id: s(x.language_id), performers_needed: j === 0 ? s(x.performers_needed) : "",
+      }));
+    });
+  }
+  if (r?.art_form_id) {
+    return [{ key: ++slotKey, art_form_ids: [String(r.art_form_id)], sub_art_form_ids: r.sub_art_form_id ? [String(r.sub_art_form_id)] : [], artist_type: s(r.artist_type), language_id: s(r.language_id), performers_needed: s(r.performers_needed) }];
+  }
+  return [newSlot()];
+}
+
+/** Performance Language is asked only for vocal sub categories (same list as BookingService::VOCAL_SUB_ART_FORMS). */
+const VOCAL_SUBS = ["hindustani vocal", "carnatic vocal"];
+const isVocalSub = (name: string) => VOCAL_SUBS.includes(name.trim().toLowerCase());
+
+const slotPayload = (s: SlotForm) => ({
+  art_form_ids: s.art_form_ids.map(Number), sub_art_form_ids: s.sub_art_form_ids.map(Number), artist_type: s.artist_type || null,
+  language_id: s.language_id || null, performers_needed: s.performers_needed || null,
+});
 
 /** /partner/requirements/create and /partner/requirements/edit?id= */
 export function RequirementForm() {
@@ -644,34 +721,51 @@ export function RequirementForm() {
   if (!id && !opts.data.can_post) {
     return <div className="container-fluid"><PageHeader title="Post Opportunity" backHref="/partner/requirements" /><ProfileNeeded /></div>;
   }
-  return <RequirementFormBody options={opts.data.options} defaults={opts.data.defaults} existing={existing.data?.requirement ?? null} />;
+  return <RequirementFormBody options={opts.data.options} defaults={opts.data.defaults} existing={existing.data?.requirement ?? null} otpOn={opts.data.otp ?? { email: false, mobile: false }} />;
 }
 
-function RequirementFormBody({ options: o, defaults, existing }: { options: Options; defaults: Record<string, string>; existing: Requirement | null }) {
+/** Token placeholder: the saved contact of a published opportunity (verified when it was posted). */
+const VERIFIED_BEFORE = "verified-before";
+
+function RequirementFormBody({ options: o, defaults, existing, otpOn }: { options: Options; defaults: Record<string, string>; existing: Requirement | null; otpOn: { email: boolean; mobile: boolean } }) {
   const router = useRouter();
   const initial = useMemo<FormState>(() => (existing ? fromRequirement(existing) : { ...EMPTY_FORM, ...defaults }), [existing, defaults]);
   const [f, setF] = useState<FormState>(initial);
+  const initialSlots = useMemo(
+    () => slotsFrom(existing, (id) => { const p = o.sub_art_forms.find((x) => String(x.id) === id)?.parent_id; return p === undefined ? undefined : String(p); }),
+    [existing, o.sub_art_forms],
+  );
+  const [slots, setSlots] = useState<SlotForm[]>(initialSlots);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const isDraft = !existing || existing.status === "draft";
+  // Contact email / mobile OTP: needed to publish; a published opportunity's saved contacts count as verified.
+  const initialToken = (on: boolean) => (on && !isDraft ? VERIFIED_BEFORE : "");
+  const [emailToken, setEmailToken] = useState(() => initialToken(otpOn.email));
+  const [mobileToken, setMobileToken] = useState(() => initialToken(otpOn.mobile));
+  const resetOtp = () => { setEmailToken(initialToken(otpOn.email)); setMobileToken(initialToken(otpOn.mobile)); };
+  const clearOtpError = (k: string) => setErrors((c) => { if (!c[k]) return c; const n = { ...c }; delete n[k]; return n; });
   const isPublic = f.visibility === "public";
   const set = (k: keyof FormState) => (v: string) => setF((c) => ({ ...c, [k]: v }));
   const err = (k: string) => errors[k]?.[0];
   const today = new Date().toISOString().slice(0, 10);
 
-  const subs = o.sub_art_forms.filter((s) => String(s.parent_id) === f.art_form_id);
   const districts = o.districts.filter((d) => String(d.state_id) === f.state_id);
-  const individualsOnly = f.artist_type === "5";
+  const setSlot = (key: number, patch: Partial<SlotForm>) => setSlots((cur) => cur.map((s) => (s.key === key ? { ...s, ...patch } : s)));
+  /** First error of a slot field, incl. per-item errors (slots.0.art_form_ids.1). */
+  const slotErr = (i: number, field: string) =>
+    errors[`slots.${i}.${field}`]?.[0] ?? Object.entries(errors).find(([k]) => k.startsWith(`slots.${i}.${field}.`))?.[1]?.[0];
 
-  // Live "N artists match" preview (public opportunities).
+  // Live "N artists match" preview (public opportunities): an artist matches if they fit any row.
+  const filledSlots = slots.filter((s) => s.art_form_ids.length);
+  const slotsKey = JSON.stringify(filledSlots.map((s) => ({ ...slotPayload(s), performers_needed: undefined })));
   const criteria = useMemo(() => {
-    if (!isPublic || !f.art_form_id || (f.match_scope !== "india" && !f.state_id) || (f.match_scope === "district" && !f.district_id)) return null;
+    if (!isPublic || slotsKey === "[]" || (f.match_scope !== "india" && !f.state_id) || (f.match_scope === "district" && !f.district_id)) return null;
     return new URLSearchParams(Object.entries({
-      art_form_id: f.art_form_id, sub_art_form_id: individualsOnly ? f.sub_art_form_id : "", artist_type: f.artist_type,
-      language_id: f.language_id, match_scope: f.match_scope, state_id: f.state_id, district_id: f.district_id,
+      slots: slotsKey, match_scope: f.match_scope, state_id: f.state_id, district_id: f.district_id,
     }).filter(([, v]) => v)).toString();
-  }, [isPublic, f.art_form_id, f.sub_art_form_id, f.artist_type, f.language_id, f.match_scope, f.state_id, f.district_id, individualsOnly]);
+  }, [isPublic, slotsKey, f.match_scope, f.state_id, f.district_id]);
 
   useEffect(() => {
     let off = false;
@@ -691,6 +785,17 @@ function RequirementFormBody({ options: o, defaults, existing }: { options: Opti
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = submitter?.value === "draft" ? "draft" : "publish";
+    // Posting (or saving a published opportunity) needs the contact email / mobile OTP-verified.
+    if (action === "publish") {
+      const missing: Record<string, string[]> = {};
+      if (otpOn.email && !emailToken) missing.contact_email_otp = ["Please verify the contact email with the OTP before publishing."];
+      if (otpOn.mobile && !mobileToken) missing.contact_mobile_otp = ["Please verify the contact mobile number with the OTP before publishing."];
+      if (Object.keys(missing).length) {
+        setErrors(missing);
+        window.setTimeout(() => document.getElementById(missing.contact_mobile_otp ? "contact_mobile" : "contact_email")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+        return;
+      }
+    }
     if (action === "publish" && isDraft) {
       const ok = await confirmAction("Publish this opportunity?", isPublic
         ? `${count ?? "Matching"} artist(s) will be emailed about it. You can still edit it afterwards; newly matching artists are emailed too.`
@@ -699,7 +804,11 @@ function RequirementFormBody({ options: o, defaults, existing }: { options: Opti
     }
     setBusy(true);
     setErrors({});
-    const body = { ...f, sub_art_form_id: individualsOnly ? f.sub_art_form_id : "", action };
+    const realToken = (t: string) => (t && t !== VERIFIED_BEFORE ? t : undefined);
+    const body = {
+      ...f, slots: slots.map(slotPayload), action,
+      contact_email_otp_token: realToken(emailToken), contact_mobile_otp_token: realToken(mobileToken),
+    };
     try {
       const res = existing
         ? await http.put<Requirement>(`/partner/requirements/${existing.id}`, body)
@@ -728,57 +837,96 @@ function RequirementFormBody({ options: o, defaults, existing }: { options: Opti
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-calendar-event" aria-hidden="true" /><div><h2>Event Details</h2></div></header>
           <div className="row g-3">
-            <div className="col-lg-8"><TextInput name="title" label="Event / Opportunity Title" icon="bi-megaphone" required maxLength={200} placeholder="e.g. Folk evening for hotel guests" value={f.title} onChange={set("title")} error={err("title")} /></div>
-            <div className="col-lg-4"><SelectInput name="programme_type" label="Event Category" icon="bi-tags" required value={f.programme_type} onChange={set("programme_type")} options={strings(o.programme_types)} placeholder="Select" error={err("programme_type")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="event_date" label="Event Date" type="date" icon="bi-calendar" required min={today} value={f.event_date} onChange={set("event_date")} error={err("event_date")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="event_end_date" label="End Date" type="date" icon="bi-calendar-range" min={f.event_date || today} value={f.event_end_date} onChange={set("event_end_date")} error={err("event_end_date")} help="For multi-day events." /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="event_time" label="Start Time" type="time" icon="bi-clock" required value={f.event_time} onChange={set("event_time")} error={err("event_time")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="end_time" label="End Time" type="time" icon="bi-clock-history" value={f.end_time} onChange={set("end_time")} error={err("end_time")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="duration" label="Performance Duration" icon="bi-hourglass-split" maxLength={100} placeholder="e.g. 45 minutes" value={f.duration} onChange={set("duration")} error={err("duration")} /></div>
-            <div className="col-lg-3 col-md-6"><SelectInput name="audience_size" label="Expected Audience" icon="bi-people" value={f.audience_size} onChange={set("audience_size")} options={strings(o.audience_sizes)} placeholder="Select" error={err("audience_size")} /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="budget" label="Honorarium Offered" icon="bi-currency-rupee" maxLength={150} placeholder="e.g. Rs 25,000 + travel" value={f.budget} onChange={set("budget")} error={err("budget")} help="Settled directly with the artist." /></div>
-            <div className="col-lg-3 col-md-6"><TextInput name="respond_by" label="Last Date to Respond" type="date" icon="bi-calendar-check" min={today} max={f.event_date || undefined} value={f.respond_by} onChange={set("respond_by")} error={err("respond_by")} /></div>
+            <div className="col-md-6"><TextInput name="title" label="Event / Opportunity Title" icon="bi-megaphone" required maxLength={200} placeholder="e.g. Folk evening for hotel guests" value={f.title} onChange={set("title")} error={err("title")} /></div>
+            <div className="col-md-6"><SelectInput name="programme_type" label="Event Category" icon="bi-tags" required value={f.programme_type} onChange={set("programme_type")} options={strings(o.programme_types)} placeholder="Select" error={err("programme_type")} /></div>
+            <div className="col-md-6"><TextInput name="event_date" label="Event Start Date" type="date" icon="bi-calendar" required min={today} value={f.event_date} onChange={set("event_date")} error={err("event_date")} /></div>
+            <div className="col-md-6"><TextInput name="event_end_date" label="End Date" type="date" icon="bi-calendar-range" min={f.event_date || today} value={f.event_end_date} onChange={set("event_end_date")} error={err("event_end_date")} help="For multi-day events." /></div>
+            <div className="col-md-6"><TextInput name="event_time" label="Start Time" type="time" icon="bi-clock" required value={f.event_time} onChange={set("event_time")} error={err("event_time")} /></div>
+            <div className="col-md-6"><TextInput name="end_time" label="End Time" type="time" icon="bi-clock-history" value={f.end_time} onChange={set("end_time")} error={err("end_time")} /></div>
+            <div className="col-md-6"><TextInput name="duration" label="Performance Duration" icon="bi-hourglass-split" maxLength={100} placeholder="e.g. 45 minutes" value={f.duration} onChange={set("duration")} error={err("duration")} /></div>
+            <div className="col-md-6"><SelectInput name="audience_size" label="Expected Audience" icon="bi-people" value={f.audience_size} onChange={set("audience_size")} options={strings(o.audience_sizes)} placeholder="Select" error={err("audience_size")} /></div>
+            <div className="col-md-6"><TextInput name="budget" label="Honorarium Offered (Mutually agreed amount)" icon="bi-currency-rupee" maxLength={150} placeholder="e.g. Rs 25,000 + travel" value={f.budget} onChange={set("budget")} error={err("budget")} help="Settled directly with the artist." /></div>
+            <div className="col-md-6"><TextInput name="respond_by" label="Last Date to Respond" type="date" icon="bi-calendar-check" min={today} max={f.event_date || undefined} value={f.respond_by} onChange={set("respond_by")} error={err("respond_by")} /></div>
           </div>
         </section>
 
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-geo-alt" aria-hidden="true" /><div><h2>Venue</h2></div></header>
           <div className="row g-3">
-            <div className="col-lg-6"><TextInput name="venue" label="Venue" icon="bi-building" required maxLength={255} value={f.venue} onChange={set("venue")} error={err("venue")} /></div>
-            <div className="col-lg-6"><TextInput name="city" label="City / Town" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
-            <div className="col-lg-6 col-md-6">
+            <div className="col-md-6"><TextInput name="venue" label="Venue" icon="bi-building" required maxLength={255} value={f.venue} onChange={set("venue")} error={err("venue")} /></div>
+            <div className="col-md-6">
+              <TextInput name="venue_map_url" label="Venue Google Location" icon="bi-pin-map" type="url" maxLength={500} placeholder="https://maps.app.goo.gl/…" value={f.venue_map_url} onChange={set("venue_map_url")} error={err("venue_map_url")}
+                help={<>In Google Maps open the venue, tap <b>Share</b> and paste the link here.{isWebUrl(f.venue_map_url) && !err("venue_map_url") && <> <a href={f.venue_map_url} target="_blank" rel="noopener noreferrer">Open link</a></>}</>} />
+            </div>
+            <div className="col-md-6">
               <SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(o.states)} placeholder="Select State / UT" error={err("state_id")} />
             </div>
-            <div className="col-lg-6 col-md-6">
+            <div className="col-md-6">
               <SelectInput name="district_id" label="District" icon="bi-geo" required={isPublic && f.match_scope === "district"} value={f.district_id} onChange={set("district_id")} options={toOptions(districts)}
                 placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={!f.state_id} error={err("district_id")} />
             </div>
+            <div className="col-md-6"><TextInput name="city" label="City / Town" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
           </div>
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-palette" aria-hidden="true" /><div><h2>Artist Requirement</h2><p>Only approved Artist / Group accounts are notified or can be invited.</p></div></header>
+          <header className="ap-section-head"><i className="bi bi-palette" aria-hidden="true" /><div><h2>Artist Requirement</h2><p>Add one entry per artist / group you need for this event. Only approved Artist / Group accounts are notified or can be invited.</p></div></header>
+          {err("slots") && <div className="alert alert-danger py-2">{err("slots")}</div>}
+          {slots.map((s, i) => {
+            // Sub categories of the selected art forms, in the order the art forms were picked.
+            const artForm = s.art_form_ids[0] ?? "";
+            const subOptions: Option[] = toOptions(o.sub_art_forms.filter((x) => String(x.parent_id) === artForm));
+            const vocalOf = (ids: string[]) => o.sub_art_forms.some((x) => ids.includes(String(x.id)) && isVocalSub(x.name));
+            const vocal = vocalOf(s.sub_art_form_ids);
+            const id = (field: string) => `slots_${i}_${field}`;
+            return (
+              <div key={s.key} className="bk-slot" role="group" aria-label={`Artist / Group ${i + 1}`}>
+                <div className="bk-slot-head">
+                  <h3>Artist / Group {i + 1}</h3>
+                  {slots.length > 1 && (
+                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setSlots((cur) => cur.filter((x) => x.key !== s.key))} aria-label={`Remove Artist / Group ${i + 1}`}>
+                      <i className="bi bi-trash me-1" aria-hidden="true" />Remove
+                    </button>
+                  )}
+                </div>
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <SelectInput name={id("art_form_ids")} label="Art Form Required" icon="bi-grid" required value={artForm}
+                      onChange={(v) => setSlot(s.key, v === artForm ? { art_form_ids: v ? [v] : [] } : { art_form_ids: v ? [v] : [], sub_art_form_ids: [], language_id: "" })}
+                      options={toOptions(o.art_forms)} placeholder="Select art form" error={slotErr(i, "art_form_ids")} />
+                  </div>
+                  <div className="col-md-6">
+                    <MultiSelect name={id("sub_art_form_ids")} label="Sub Category" icon="bi-music-note-beamed" value={s.sub_art_form_ids}
+                      onChange={(v) => setSlot(s.key, vocalOf(v) ? { sub_art_form_ids: v } : { sub_art_form_ids: v, language_id: "" })} options={subOptions}
+                      placeholder={!s.art_form_ids.length ? "Select art form first" : subOptions.length ? "Any sub category" : "No sub categories"}
+                      error={slotErr(i, "sub_art_form_ids")} />
+                  </div>
+                  <div className="col-md-6">
+                    <SelectInput name={id("artist_type")} label="Artist Type" icon="bi-person-badge" value={s.artist_type} onChange={(v) => setSlot(s.key, { artist_type: v })}
+                      options={o.artist_types} placeholder="Any – artist, group or institute" error={slotErr(i, "artist_type")} />
+                  </div>
+                  {vocal && (
+                    <div className="col-md-6">
+                      <SelectInput name={id("language_id")} label="Performance Language" icon="bi-translate" value={s.language_id} onChange={(v) => setSlot(s.key, { language_id: v })}
+                        options={toOptions(o.languages)} placeholder="Any language" error={slotErr(i, "language_id")} help="For Hindustani / Carnatic Vocal." />
+                    </div>
+                  )}
+                  <div className="col-md-6">
+                    <TextInput name={id("performers_needed")} label="Number of Artists Required" icon="bi-person-plus" inputMode="numeric" value={s.performers_needed}
+                      onChange={(v) => setSlot(s.key, { performers_needed: v.replace(/\D/g, "").slice(0, 3) })} error={slotErr(i, "performers_needed")} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="mb-3">
+            <button type="button" className="border-btn rounded-2" onClick={() => setSlots((cur) => [...cur, newSlot()])} disabled={slots.length >= MAX_SLOTS}>
+              <i className="bi bi-plus-circle me-2" aria-hidden="true" />Add Artist / Group
+            </button>
+            {slots.length >= MAX_SLOTS && <small className="text-muted ms-2">Up to {MAX_SLOTS} per event.</small>}
+          </div>
           <div className="row g-3">
-            <div className="col-lg-4 col-md-6">
-              <SelectInput name="art_form_id" label="Art Form Required" icon="bi-grid" required value={f.art_form_id} onChange={(v) => setF((c) => ({ ...c, art_form_id: v, sub_art_form_id: "" }))}
-                options={toOptions(o.art_forms)} placeholder="Select art form" error={err("art_form_id")} />
-            </div>
-            <div className="col-lg-4 col-md-6">
-              <SelectInput name="artist_type" label="Artist Type" icon="bi-person-badge" value={f.artist_type} onChange={set("artist_type")} options={o.artist_types} placeholder="Any – artist, group or institute" error={err("artist_type")} />
-            </div>
-            <div className="col-lg-4 col-md-6">
-              <SelectInput name="sub_art_form_id" label="Specialisation" icon="bi-music-note-beamed" value={f.sub_art_form_id} onChange={set("sub_art_form_id")}
-                options={toOptions(subs)} placeholder={f.art_form_id ? "Any" : "Select art form first"} disabled={!f.art_form_id || !subs.length || !individualsOnly}
-                error={err("sub_art_form_id")} help={individualsOnly ? "Optional: narrows individual artists." : "Choose Individual Artist to filter by specialisation."} />
-            </div>
-            <div className="col-lg-4 col-md-6">
-              <SelectInput name="language_id" label="Performance Language" icon="bi-translate" value={f.language_id} onChange={set("language_id")} options={toOptions(o.languages)} placeholder="Any language" error={err("language_id")} />
-            </div>
-            <div className="col-lg-4 col-md-6">
-              <TextInput name="performers_needed" label="Number of Artists Required" icon="bi-person-plus" inputMode="numeric" value={f.performers_needed}
-                onChange={(v) => set("performers_needed")(v.replace(/\D/g, "").slice(0, 3))} error={err("performers_needed")} />
-            </div>
-            <div className="col-12"><TextArea name="artist_requirements" label="Artist / Group Requirements" rows={3} maxLength={3000} placeholder="Experience, team size, costumes, instruments…" value={f.artist_requirements} onChange={set("artist_requirements")} error={err("artist_requirements")} /></div>
+            <div className="col-12"><TextArea name="artist_requirements" label="Any Specific Instructions" rows={3} maxLength={3000} placeholder="Experience, team size, costumes, instruments…" value={f.artist_requirements} onChange={set("artist_requirements")} error={err("artist_requirements")} /></div>
           </div>
         </section>
 
@@ -831,25 +979,46 @@ function RequirementFormBody({ options: o, defaults, existing }: { options: Opti
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-card-text" aria-hidden="true" /><div><h2>Description &amp; Instructions</h2></div></header>
+          <header className="ap-section-head"><i className="bi bi-card-text" aria-hidden="true" /><div><h2>About the Event &amp; Instructions</h2></div></header>
           <div className="row g-3">
-            <div className="col-12"><TextArea name="description" label="Event Description" required rows={5} maxLength={5000} value={f.description} onChange={set("description")} error={err("description")} /></div>
-            <div className="col-lg-6"><TextArea name="technical_requirements" label="Technical Requirements" rows={3} maxLength={3000} placeholder="Stage size, sound, lighting…" value={f.technical_requirements} onChange={set("technical_requirements")} error={err("technical_requirements")} /></div>
-            <div className="col-lg-6"><TextArea name="additional_instructions" label="Additional Instructions" rows={3} maxLength={3000} placeholder="Reporting time, dress code, travel and stay…" value={f.additional_instructions} onChange={set("additional_instructions")} error={err("additional_instructions")} /></div>
+            <div className="col-12"><TextArea name="description" label="About the Event" required rows={5} maxLength={5000} value={f.description} onChange={set("description")} error={err("description")} /></div>
+            <div className="col-md-6"><TextArea name="technical_requirements" label="Technical Requirements" rows={3} maxLength={3000} placeholder="Stage size, sound, lighting…" value={f.technical_requirements} onChange={set("technical_requirements")} error={err("technical_requirements")} /></div>
+            <div className="col-md-6"><TextArea name="additional_instructions" label="Additional Instructions" rows={3} maxLength={3000} placeholder="Reporting time, dress code, travel and stay…" value={f.additional_instructions} onChange={set("additional_instructions")} error={err("additional_instructions")} /></div>
           </div>
         </section>
 
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-telephone" aria-hidden="true" /><div><h2>Contact Details</h2><p>Shown to the artists who receive this opportunity.</p></div></header>
           <div className="row g-3">
-            <div className="col-lg-4"><TextInput name="contact_name" label="Contact Person" icon="bi-person" required maxLength={150} value={f.contact_name} onChange={set("contact_name")} error={err("contact_name")} /></div>
-            <div className="col-lg-4"><TextInput name="contact_mobile" label="Mobile" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_mobile} onChange={(v) => set("contact_mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_mobile")} /></div>
-            <div className="col-lg-4"><TextInput name="contact_email" label="Email" icon="bi-envelope" type="email" required maxLength={191} value={f.contact_email} onChange={set("contact_email")} error={err("contact_email")} /></div>
+            <div className="col-md-6"><TextInput name="contact_name" label="Contact Person" icon="bi-person" required maxLength={150} value={f.contact_name} onChange={set("contact_name")} error={err("contact_name")} /></div>
+            <div className="col-md-6 otp-console">
+              {otpOn.mobile ? (
+                <OtpField channel="mobile" name="contact_mobile" label="Mobile" endpoint="/partner/requirements/otp" doneText="You can now publish the opportunity."
+                  value={f.contact_mobile} onValueChange={(v) => { set("contact_mobile")(v); if (mobileToken) setMobileToken(""); }}
+                  token={mobileToken} onToken={(t) => { setMobileToken(t); clearOtpError("contact_mobile_otp"); }}
+                  valueError={err("contact_mobile")} otpError={err("contact_mobile_otp")} />
+              ) : (
+                <TextInput name="contact_mobile" label="Mobile" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_mobile} onChange={(v) => set("contact_mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_mobile")} />
+              )}
+            </div>
+            <div className="col-md-6 otp-console">
+              {otpOn.email ? (
+                <OtpField channel="email" name="contact_email" label="Email" endpoint="/partner/requirements/otp" doneText="You can now publish the opportunity."
+                  value={f.contact_email} onValueChange={(v) => { set("contact_email")(v); if (emailToken) setEmailToken(""); }}
+                  token={emailToken} onToken={(t) => { setEmailToken(t); clearOtpError("contact_email_otp"); }}
+                  valueError={err("contact_email")} otpError={err("contact_email_otp")} />
+              ) : (
+                <TextInput name="contact_email" label="Email" icon="bi-envelope" type="email" required maxLength={191} value={f.contact_email} onChange={set("contact_email")} error={err("contact_email")} />
+              )}
+            </div>
+            {(otpOn.email || otpOn.mobile) && (
+              <div className="col-12"><small className="text-muted"><i className="bi bi-shield-check me-1" aria-hidden="true" />The contact {otpOn.email && otpOn.mobile ? "mobile and email are" : otpOn.mobile ? "mobile is" : "email is"} verified with an OTP before the opportunity is published. Saving a draft does not need it.</small></div>
+            )}
           </div>
         </section>
 
         <div className="ap-actions">
-          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setErrors({}); }}>Reset</button>
+          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSlots(initialSlots); resetOtp(); setErrors({}); }}>Reset</button>
           {isDraft && <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save Draft</button>}
           <button type="submit" value="publish" className="cms-btn rounded-2" disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className={`bi ${isDraft ? "bi-send" : "bi-check2"} me-2`} />}
@@ -926,7 +1095,7 @@ export function RequirementView() {
               {r.close_reason && <div className="small mt-1 text-muted">Note: {r.close_reason}</div>}
             </div>
             <div className="d-flex flex-wrap gap-2">
-              {r.live && <Link href={`/partner/find-artists?requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
+              {r.live && <Link href={`/partner/requirements?tab=artists&requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
               {data.editable && <Link href={`/partner/requirements/edit?id=${r.id}`} className="border-btn rounded-2 py-2 px-3"><i className="bi bi-pencil-square me-1" />Edit</Link>}
               {r.live && <button type="button" className="btn btn-outline-secondary rounded-2" onClick={() => status("close")}><i className="bi bi-lock me-1" />Close</button>}
               {r.status === "closed" && <button type="button" className="btn btn-outline-success rounded-2" onClick={() => status("reopen")}><i className="bi bi-unlock me-1" />Reopen</button>}

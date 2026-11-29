@@ -11,6 +11,7 @@ import "@/styles/console/style.css";
 import "@/styles/console/responsive.css";
 import "@/styles/console/console.css";
 import "@/styles/console/theme.css";
+import "@/styles/console/otp.css";
 import BootstrapClient from "@/components/BootstrapClient";
 import { AuthProvider } from "@/context/AuthContext";
 import { ConsoleProvider } from "@/context/ConsoleContext";

@@ -1,0 +1,46 @@
+/* OTP field (components/auth/OtpField.tsx) inside the console, e.g. Post an Opportunity.
+   Same rules as styles/frontend.css (registration), scoped to .otp-console. */
+.otp-console .field{margin-bottom:0}
+.otp-console .field > label{display:block;line-height:24px;font-size:14px;color:#102b55;font-weight:800;margin-bottom:7px}
+.otp-console .req{color:#8d1d45}
+.otp-console .field input{width:100%;height:44px;border:1px solid #d6d3db;border-radius:9px;padding:0 12px;color:#102b55;font-size:16px;outline:none;background:#fff}
+.otp-console .field input[aria-invalid="true"]{border-color:#dc3545}
+.otp-console .otp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-bottom:7px}
+.otp-console .otp-field .otp-head label{margin-bottom:0;line-height:24px}
+.otp-badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid;white-space:nowrap;line-height:1}
+.otp-badge--no{color:#c0392b;background:#fdecea;border-color:#f3b8b3}
+.otp-badge--sent{color:#9a5b00;background:#fff4e0;border-color:#f3d39b}
+.otp-badge--ok{color:#1e7b3c;background:#e7f5ec;border-color:#a9dcb9}
+.otp-row{display:flex;gap:8px;align-items:stretch}
+.otp-box{position:relative;flex:1;min-width:0;display:flex}
+.otp-console .otp-field input{height:44px}
+.otp-console .otp-field input:focus{border-color:#8d1d45;box-shadow:0 0 0 2px rgba(141,29,69,.08)}
+.otp-box input{flex:1;min-width:0}
+.otp-console .otp-field .otp-box input[readonly]{background:#f5ecdc;color:#4d4a47;padding-right:44px;cursor:default}
+.otp-box.has-prefix input{padding-left:50px}
+.otp-prefix{position:absolute;left:0;top:0;bottom:0;width:44px;display:grid;place-items:center;color:#6b5a45;font-weight:700;font-size:14.5px;border-right:1px solid #d6d3db;pointer-events:none}
+.otp-icon-btn,.otp-icon-ok{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;font-size:18px}
+.otp-icon-btn{color:#3b3a39;cursor:pointer}
+.otp-icon-btn:hover,.otp-icon-btn:focus-visible{background:rgba(0,0,0,.06);outline:none}
+.otp-icon-ok{color:#1e9e4a;font-size:20px}
+.otp-btn{
+  flex:0 0 auto;min-width:112px;height:44px;border:0;border-radius:9px;padding:0 16px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(135deg,#e2752d 0%,#c2451c 100%);box-shadow:0 4px 10px rgba(194,69,28,.25);transition:filter .15s,transform .05s;
+}
+.otp-btn:hover:not(:disabled){filter:brightness(1.06)}
+.otp-btn:active:not(:disabled){transform:translateY(1px)}
+.otp-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.otp-step{margin-top:10px}
+.otp-console .otp-field input.otp-code{flex:0 1 170px;text-align:center;font-weight:800;font-size:18px;letter-spacing:.35em;border:2px solid #e2752d;background:#fff}
+.otp-console .otp-field input.otp-code::placeholder{letter-spacing:normal;font-weight:500;font-size:15px}
+.otp-help{margin-top:7px;font-size:13px;color:#5d5a57;line-height:1.5}
+.otp-link{border:0;background:none;padding:0;color:#c2451c;font-weight:800;text-decoration:underline;cursor:pointer;font-size:13px}
+.otp-link:disabled{opacity:.5;cursor:not-allowed}
+.otp-msg{display:flex;align-items:flex-start;gap:6px;margin-top:7px;padding:0;background:none;border:0;font-size:13.5px;font-weight:700;line-height:1.45}
+.otp-msg .bi{flex:0 0 auto;margin-top:2px;font-size:14px}
+.otp-msg--ok{color:#1e7b3c}
+.otp-msg--ok .otp-link{color:#1e7b3c}
+.otp-msg--err{color:#c0392b}
+.otp-dev{margin-top:4px;font-size:12.5px;color:#6c757d}
+.otp-field.is-verified .otp-box input[readonly]{color:#3d3a36}
+@media (max-width:575px){.otp-btn{min-width:0;padding:0 12px;font-size:14px}.otp-console .otp-field input.otp-code{flex:1 1 auto}}

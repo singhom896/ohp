@@ -96,14 +96,49 @@ class BookingService
             }
         };
 
+        // Older clients sent one art form; treat it as a single artist / group row.
+        if (! $request->has('slots') && $request->filled('art_form_id')) {
+            $request->merge(['slots' => [[
+                'art_form_ids' => [$request->input('art_form_id')], 'artist_type' => $request->input('artist_type'),
+                'sub_art_form_id' => $request->input('sub_art_form_id'), 'language_id' => $request->input('language_id'),
+                'performers_needed' => $request->input('performers_needed'),
+            ]]]);
+        }
+        // Older clients sent one specialisation per row; treat it as a one-item sub category list.
+        $slots = collect((array) $request->input('slots', []))->map(function ($s) {
+            if (is_array($s) && ! array_key_exists('sub_art_form_ids', $s) && ! empty($s['sub_art_form_id'])) {
+                $s['sub_art_form_ids'] = [$s['sub_art_form_id']];
+            }
+
+            return $s;
+        })->all();
+        $request->merge(['slots' => $slots]);
+        // A sub category must belong to one of the art forms selected in that row.
+        $subRule = function ($attr, $value, $fail) use ($slots) {
+            $i = (int) explode('.', $attr)[1];
+            $parents = array_map('intval', (array) ($slots[$i]['art_form_ids'] ?? []));
+            $ok = $parents && DB::table('art_forms')->where('id', (int) $value)->where('status', 1)->whereIn('parent_id', $parents)->exists();
+            if (! $ok) {
+                $fail('Choose sub categories of the selected art forms.');
+            }
+        };
+
         return $request->validate([
             'title'                   => ['required', 'string', 'max:200'],
             'programme_type'          => ['required', Rule::in(ArtistProfileService::PROGRAMME_TYPES)],
-            'art_form_id'             => ['required', 'integer', $topArtForm],
-            'sub_art_form_id'         => ['nullable', 'integer', Rule::exists('art_forms', 'id')->where('parent_id', $request->integer('art_form_id'))->where('status', 1)],
-            'artist_type'             => ['nullable', Rule::in(array_map('strval', array_keys(self::ARTIST_TYPES)))],
-            'language_id'             => ['nullable', 'integer', Rule::exists('art_languages', 'id')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)],
-            'performers_needed'       => ['nullable', 'integer', 'min:1', 'max:500'],
+            'slots'                   => ['required', 'array', 'min:1', 'max:'.self::MAX_SLOTS],
+            'slots.*.art_form_ids'    => ['required', 'array', 'min:1', 'max:1'],
+            'slots.*.art_form_ids.*'  => ['integer', 'distinct', $topArtForm],
+            'slots.*.artist_type'     => ['nullable', Rule::in(array_map('strval', array_keys(self::ARTIST_TYPES)))],
+            'slots.*.sub_art_form_ids'   => ['nullable', 'array', 'max:30'],
+            'slots.*.sub_art_form_ids.*' => ['integer', 'distinct', $subRule],
+            'slots.*.language_id'     => ['nullable', 'integer', Rule::exists('art_languages', 'id')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)],
+            'slots.*.performers_needed' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'venue_map_url'           => ['nullable', 'string', 'max:500', function ($attr, $value, $fail) {
+                if (! self::isGoogleMapsUrl((string) $value)) {
+                    $fail('Paste the Google Maps link of the venue (Share → Copy link in Google Maps).');
+                }
+            }],
             'event_date'              => ['required', 'date', 'after_or_equal:'.$today],
             'event_end_date'          => ['nullable', 'date', $notBefore('event_date', 'The end date cannot be before the event date.')],
             'event_time'              => ['required', 'string', 'max:50'],
@@ -126,15 +161,110 @@ class BookingService
             'contact_mobile'          => ['required', 'regex:/^[6-9]\d{9}$/'],
             'contact_email'           => ['required', 'email:rfc', 'max:191'],
         ], [
-            'event_date.after_or_equal'  => 'The event date cannot be in the past.',
+            'event_date.after_or_equal'  => 'The event start date cannot be in the past.',
+            'slots.required'             => 'Add at least one artist / group requirement.',
+            'slots.max'                  => 'You can add up to '.self::MAX_SLOTS.' artist / group requirements.',
+            'slots.*.art_form_ids.required' => 'Select the art form.',
+            'slots.*.art_form_ids.min'   => 'Select the art form.',
+            'slots.*.art_form_ids.max'   => 'Select one art form per artist / group; use "+ Add Artist / Group" for more.',
+            'slots.*.art_form_ids.*.distinct' => 'Each art form can be selected once.',
+            'slots.*.art_form_ids.*.exists' => 'Select a valid art form.',
+            'slots.*.sub_art_form_ids.*.distinct' => 'Each sub category can be selected once.',
+            'slots.*.performers_needed.min' => 'Enter at least 1.',
             'district_id.required_if'    => 'Select the district to match artists from the same district.',
             'district_id.exists'         => 'Select a district of the selected State / UT.',
             'contact_mobile.regex'       => 'Enter a valid 10-digit Indian mobile number.',
         ], [
-            'art_form_id' => 'art form', 'sub_art_form_id' => 'specific art form', 'state_id' => 'State / UT',
+            'slots.*.art_form_ids' => 'art forms', 'slots.*.sub_art_form_ids' => 'sub categories', 'slots.*.artist_type' => 'artist type',
+            'slots.*.language_id' => 'language', 'slots.*.performers_needed' => 'number of artists', 'state_id' => 'State / UT',
             'district_id' => 'district', 'respond_by' => 'last date to respond', 'match_scope' => 'artist location',
-            'programme_type' => 'event category', 'event_time' => 'start time', 'end_time' => 'end time',
+            'programme_type' => 'event category', 'event_date' => 'event start date', 'event_time' => 'start time', 'end_time' => 'end time',
+            'budget' => 'honorarium', 'description' => 'about the event', 'artist_requirements' => 'specific instructions',
+            'venue_map_url' => 'venue Google location',
         ]);
+    }
+
+    /** Artist / group rows per opportunity ("+ Add Artist / Group"). */
+    public const MAX_SLOTS = 10;
+
+    /** Google Maps share / place links (maps.app.goo.gl, goo.gl/maps, google.*\/maps, maps.google.*). */
+    public static function isGoogleMapsUrl(string $url): bool
+    {
+        $p = parse_url(trim($url));
+        if (! $p || ! in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true)) {
+            return false;
+        }
+        $host = strtolower($p['host'] ?? '');
+        $path = strtolower($p['path'] ?? '');
+
+        return $host === 'maps.app.goo.gl'
+            || ($host === 'goo.gl' && str_starts_with($path, '/maps'))
+            || preg_match('/^(www\.)?google\.[a-z.]{2,6}$/', $host) && str_starts_with($path, '/maps')
+            || preg_match('/^maps\.google\.[a-z.]{2,6}$/', $host) === 1;
+    }
+
+    /**
+     * Normalised artist / group rows: from the validated form (slots[]), from a
+     * saved opportunity, or from the old single-art-form columns.
+     *
+     * sub_art_form_ids keeps only sub categories of the row's art forms;
+     * sub_art_form_id is the first of them (older screens and columns).
+     *
+     * @return array<int, array{art_form_ids:int[], sub_art_form_ids:int[], artist_type:?int, sub_art_form_id:?int, language_id:?int, performers_needed:?int}>
+     */
+    public function slotsOf(array|Requirement $source): array
+    {
+        $cols = ['art_form_ids', 'sub_art_form_ids', 'artist_type', 'sub_art_form_id', 'language_id', 'performers_needed'];
+        if ($source instanceof Requirement) {
+            $rows = $source->slots()->get()->map->only($cols)->all();
+            $source = $rows ? ['slots' => $rows] : $source->only(['art_form_id', 'artist_type', 'sub_art_form_id', 'language_id', 'performers_needed']);
+        }
+        $rows = $source['slots'] ?? (! empty($source['art_form_id']) ? [[
+            'art_form_ids' => [$source['art_form_id']], 'artist_type' => $source['artist_type'] ?? null,
+            'sub_art_form_id' => $source['sub_art_form_id'] ?? null, 'language_id' => $source['language_id'] ?? null,
+            'performers_needed' => $source['performers_needed'] ?? null,
+        ]] : []);
+        $int = fn ($v) => ($v === null || $v === '' || (int) $v === 0) ? null : (int) $v;
+        $ids = fn ($v) => array_values(array_unique(array_filter(array_map('intval', (array) $v))));
+
+        $subsIn = collect($rows)->flatMap(fn ($s) => $ids(($s['sub_art_form_ids'] ?? null) ?: ($s['sub_art_form_id'] ?? [])));
+        $parents = $this->subParents($subsIn->unique()->values()->all());
+
+        $vocal = $this->vocalSubIds();
+
+        return collect($rows)->map(function ($s) use ($int, $ids, $parents, $vocal) {
+            $afs = $ids($s['art_form_ids'] ?? []);
+            $subs = array_values(array_filter(
+                $ids(($s['sub_art_form_ids'] ?? null) ?: ($s['sub_art_form_id'] ?? [])),
+                fn ($id) => in_array($parents[$id] ?? 0, $afs, true),
+            ));
+
+            return [
+                'art_form_ids' => $afs, 'sub_art_form_ids' => $subs, 'artist_type' => $int($s['artist_type'] ?? null),
+                'sub_art_form_id' => $subs[0] ?? null,
+                // Performance language is asked only for vocal sub categories (Hindustani / Carnatic Vocal).
+                'language_id' => array_intersect($subs, $vocal) ? $int($s['language_id'] ?? null) : null,
+                'performers_needed' => $int($s['performers_needed'] ?? null),
+            ];
+        })->filter(fn ($s) => $s['art_form_ids'])->values()->all();
+    }
+
+    /** Sub categories that ask for a performance language (matched by name, see VOCAL_SUB_ART_FORMS). */
+    public const VOCAL_SUB_ART_FORMS = ['hindustani vocal', 'carnatic vocal'];
+
+    /** @return int[] */
+    private function vocalSubIds(): array
+    {
+        return $this->vocalSubIds ??= DB::table('art_forms')->where('parent_id', '>', 0)
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), self::VOCAL_SUB_ART_FORMS)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    private ?array $vocalSubIds = null;
+
+    /** @return array<int, int> sub category id => parent art form id */
+    private function subParents(array $ids): array
+    {
+        return $ids ? DB::table('art_forms')->whereIn('id', $ids)->where('parent_id', '>', 0)->pluck('parent_id', 'id')->map(fn ($p) => (int) $p)->all() : [];
     }
 
     // ------------------------------------------------------------ matching
@@ -146,47 +276,76 @@ class BookingService
             ->where('u.active', 1)->where('u.verified_status', 1);
     }
 
-    /** Users who fit the criteria (array of requirement columns). */
+    /**
+     * Users who fit the criteria: location (match_scope, state_id, district_id)
+     * plus ANY of the artist / group rows (slots, see slotsOf()). Within a row
+     * the artist must fit the type, ANY of its art forms and the language.
+     */
     public function matchQuery(array $c): Builder
     {
-        $af = (int) ($c['art_form_id'] ?? 0);
-        $sub = (int) ($c['sub_art_form_id'] ?? 0);
-        $lang = (int) ($c['language_id'] ?? 0);
-        $types = ! empty($c['artist_type']) ? [(int) $c['artist_type']] : array_keys(self::ARTIST_TYPES);
+        $slots = $this->slotsOf($c);
         $csvHas = fn (string $col, int $id) => ["(',' || REPLACE(COALESCE({$col}, ''), ' ', '') || ',') LIKE ?", ["%,{$id},%"]];
 
         $q = $this->eligibleArtists()
             ->leftJoin('artist_registrations as ar', 'ar.user_id', '=', 'u.id')
             ->leftJoin('artist_group_details as ag', 'ag.user_id', '=', 'u.id')
-            ->leftJoin('artist_institution_details as ai', 'ai.user_id', '=', 'u.id')
-            ->whereIn('u.role_id', $types)
-            ->where(function ($w) use ($af, $sub, $csvHas) {
-                $w->where(function ($i) use ($af, $sub) {
-                    $i->where('u.role_id', 5)->where('ar.art_form_id', $af);
-                    if ($sub) {
-                        $i->where('ar.subgenre_id', $sub);
+            ->leftJoin('artist_institution_details as ai', 'ai.user_id', '=', 'u.id');
+
+        if (! $slots) {
+            return $q->whereRaw('1 = 0');
+        }
+
+        $q->where(function ($any) use ($slots, $csvHas) {
+            foreach ($slots as $s) {
+                $any->orWhere(function ($row) use ($s, $csvHas) {
+                    $afs = $s['art_form_ids'];
+                    $parents = $this->subParents($s['sub_art_form_ids']);
+                    $lang = (int) ($s['language_id'] ?? 0);
+                    $row->whereIn('u.role_id', $s['artist_type'] ? [(int) $s['artist_type']] : array_keys(self::ARTIST_TYPES));
+                    $row->where(function ($w) use ($afs, $parents, $csvHas) {
+                        // Individual artists: an art form with chosen sub categories needs one of them;
+                        // groups / institutes record only main art forms, so sub categories do not narrow them.
+                        $w->where(function ($i) use ($afs, $parents) {
+                            $i->where('u.role_id', 5)->where(function ($x) use ($afs, $parents) {
+                                foreach ($afs as $af) {
+                                    $subs = array_keys(array_filter($parents, fn ($p) => $p === $af));
+                                    $x->orWhere(fn ($y) => $subs
+                                        ? $y->where('ar.art_form_id', $af)->whereIn('ar.subgenre_id', $subs)
+                                        : $y->where('ar.art_form_id', $af));
+                                }
+                            });
+                        })->orWhere(function ($g) use ($afs, $csvHas) {
+                            $g->where('u.role_id', 6)->where(function ($x) use ($afs, $csvHas) {
+                                $x->whereIn('ag.primary_art_form_id', $afs);
+                                foreach ($afs as $af) {
+                                    [$sql, $b] = $csvHas('ag.art_form_id', $af);
+                                    $x->orWhereRaw($sql, $b);
+                                }
+                            });
+                        })->orWhere(function ($o) use ($afs, $csvHas) {
+                            $o->where('u.role_id', 7)->where(function ($x) use ($afs, $csvHas) {
+                                foreach ($afs as $af) {
+                                    [$sql, $b] = $csvHas('ai.art_form_id', $af);
+                                    $x->orWhereRaw($sql, $b);
+                                }
+                            });
+                        });
+                    });
+                    if ($lang) {
+                        [$s1, $b1] = $csvHas('ar.language_id', $lang);
+                        [$s2, $b2] = $csvHas('ag.language_id', $lang);
+                        [$s3, $b3] = $csvHas('ai.language_id', $lang);
+                        $row->where(fn ($w) => $w->whereRaw($s1, $b1)->orWhereRaw($s2, $b2)->orWhereRaw($s3, $b3));
                     }
-                })->orWhere(function ($g) use ($af, $csvHas) {
-                    [$sql, $b] = $csvHas('ag.art_form_id', $af);
-                    $g->where('u.role_id', 6)->where(fn ($x) => $x->where('ag.primary_art_form_id', $af)->orWhereRaw($sql, $b));
-                })->orWhere(function ($o) use ($af, $csvHas) {
-                    [$sql, $b] = $csvHas('ai.art_form_id', $af);
-                    $o->where('u.role_id', 7)->whereRaw($sql, $b);
                 });
-            });
+            }
+        });
 
         match ($c['match_scope'] ?? 'state') {
             'district' => $q->where('u.district', (int) ($c['district_id'] ?? 0)),
             'india'    => null,
             default    => $q->where('u.state', (int) ($c['state_id'] ?? 0)),
         };
-
-        if ($lang) {
-            [$s1, $b1] = $csvHas('ar.language_id', $lang);
-            [$s2, $b2] = $csvHas('ag.language_id', $lang);
-            [$s3, $b3] = $csvHas('ai.language_id', $lang);
-            $q->where(fn ($w) => $w->whereRaw($s1, $b1)->orWhereRaw($s2, $b2)->orWhereRaw($s3, $b3));
-        }
 
         return $q;
     }
@@ -205,7 +364,7 @@ class BookingService
         if ($r->visibility === 'invite_only') {
             return 0;
         }
-        $ids = $this->matchQuery($r->only(['art_form_id', 'sub_art_form_id', 'language_id', 'artist_type', 'match_scope', 'state_id', 'district_id']))
+        $ids = $this->matchQuery(['slots' => $this->slotsOf($r)] + $r->only(['match_scope', 'state_id', 'district_id']))
             ->distinct()->pluck('u.id');
         $already = DB::table('booking_matches')->where('requirement_id', $r->id)->pluck('artist_id')->flip();
         $new = $ids->reject(fn ($id) => isset($already[$id]))->values();
@@ -263,7 +422,19 @@ class BookingService
     public function save(User $partner, ?Requirement $r, array $data, bool $publish): Requirement
     {
         return DB::transaction(function () use ($partner, $r, $data, $publish) {
-            $data['artist_type'] = ($data['artist_type'] ?? null) ?: null;
+            $slots = $this->slotsOf($data);
+            unset($data['slots']);
+            // The single-art-form columns mirror the first row (lists, reports, older screens);
+            // the number of artists is the total over all rows.
+            $first = $slots[0];
+            $counts = array_filter(array_column($slots, 'performers_needed'));
+            $data = array_merge($data, [
+                'art_form_id' => $first['art_form_ids'][0], 'sub_art_form_id' => $first['sub_art_form_id'],
+                'artist_type' => count(array_unique(array_column($slots, 'artist_type'))) === 1 ? $first['artist_type'] : null,
+                'language_id' => $first['language_id'],
+                'performers_needed' => $counts ? array_sum($counts) : null,
+                'venue_map_url' => trim((string) ($data['venue_map_url'] ?? '')) ?: null,
+            ]);
             if ($data['match_scope'] !== 'district' && empty($data['district_id'])) {
                 $data['district_id'] = null;
             }
@@ -272,6 +443,10 @@ class BookingService
                 $r->update(['reference' => sprintf('OP-%s-%05d', now()->format('Y'), $r->id)]);
             } else {
                 $r->update($data);
+            }
+            \App\Models\BookingRequirementSlot::query()->where('requirement_id', $r->id)->delete();
+            foreach ($slots as $i => $s) {
+                $r->slots()->create($s + ['position' => $i]);
             }
             if ($publish && $r->status === Requirement::STATUS_DRAFT) {
                 $r->update(['status' => Requirement::STATUS_OPEN, 'published_at' => now()]);
@@ -466,6 +641,7 @@ class BookingService
             ->selectRaw("SUM(CASE WHEN booking_status IN ('confirmed', 'completed') THEN 1 ELSE 0 END) as booked")
             ->first();
         $partner = $this->partnerInfo($r->organisation_id);
+        $slots = $this->presentSlots($r);
 
         return [
             'id' => $r->id, 'reference' => $r->reference, 'title' => $r->title, 'programme_type' => $r->programme_type,
@@ -473,7 +649,11 @@ class BookingService
             'live' => $r->isLive(),
             'organisation' => $partner['name'], 'organisation_type' => $partner['type'], 'organisation_verified' => $partner['verified'],
             'art_form_id' => $r->art_form_id, 'sub_art_form_id' => $r->sub_art_form_id,
-            'art_form' => $this->name('art_forms', 'name', $r->art_form_id), 'sub_art_form' => $this->name('art_forms', 'name', $r->sub_art_form_id),
+            // Every art form asked for, over all artist / group rows.
+            'art_form' => collect($slots)->pluck('art_forms')->flatten()->unique()->implode(', ') ?: $this->name('art_forms', 'name', $r->art_form_id),
+            'sub_art_form' => count($slots) === 1 ? (implode(', ', $slots[0]['sub_art_forms']) ?: null) : ($slots ? null : $this->name('art_forms', 'name', $r->sub_art_form_id)),
+            'slots' => $slots,
+            'venue_map_url' => $r->venue_map_url,
             'artist_type' => $r->artist_type, 'artist_type_label' => self::ARTIST_TYPES[$r->artist_type] ?? 'Any artist / group / institute',
             'language_id' => $r->language_id, 'language' => $this->name('art_languages', 'name', $r->language_id),
             'performers_needed' => $r->performers_needed,
@@ -494,6 +674,38 @@ class BookingService
                 'interested' => (int) ($stats->interested ?? 0), 'declined' => (int) ($stats->declined ?? 0), 'booked' => (int) ($stats->booked ?? 0),
             ],
         ];
+    }
+
+    /** Artist / group rows with names resolved. */
+    public function presentSlots(Requirement $r): array
+    {
+        $slots = $this->slotsOf($r);
+        $ids = collect($slots)->flatMap(fn ($s) => array_merge($s['art_form_ids'], $s['sub_art_form_ids']))->filter()->unique()->values();
+        $forms = $ids->isEmpty() ? collect() : DB::table('art_forms')->whereIn('id', $ids)->pluck('name', 'id');
+        $langIds = collect($slots)->pluck('language_id')->filter()->unique()->values();
+        $langs = $langIds->isEmpty() ? collect() : DB::table('art_languages')->whereIn('id', $langIds)->pluck('name', 'id');
+
+        return collect($slots)->map(fn ($s) => [
+            'art_form_ids' => $s['art_form_ids'],
+            'art_forms' => collect($s['art_form_ids'])->map(fn ($id) => $forms[$id] ?? null)->filter()->values()->all(),
+            'artist_type' => $s['artist_type'], 'artist_type_label' => self::ARTIST_TYPES[$s['artist_type']] ?? 'Any artist / group / institute',
+            'sub_art_form_ids' => $s['sub_art_form_ids'],
+            'sub_art_forms' => collect($s['sub_art_form_ids'])->map(fn ($id) => $forms[$id] ?? null)->filter()->values()->all(),
+            'sub_art_form_id' => $s['sub_art_form_id'], 'sub_art_form' => $s['sub_art_form_id'] ? ($forms[$s['sub_art_form_id']] ?? null) : null,
+            'language_id' => $s['language_id'], 'language' => $s['language_id'] ? ($langs[$s['language_id']] ?? null) : null,
+            'performers_needed' => $s['performers_needed'],
+        ])->all();
+    }
+
+    /** One line per artist / group row, e.g. "Kathak, Odissi – Individual Artist × 2 (Hindi)". */
+    public function slotSummary(Requirement $r): string
+    {
+        return collect($this->presentSlots($r))->map(function ($s) {
+            $forms = implode(', ', $s['art_forms']).($s['sub_art_forms'] ? ' ('.implode(', ', $s['sub_art_forms']).')' : '');
+
+            return trim($forms.' – '.$s['artist_type_label'].($s['performers_needed'] ? ' × '.$s['performers_needed'] : '')
+                .($s['language'] ? ' ('.$s['language'].')' : ''));
+        })->implode('; ');
     }
 
     /** Linked artists of an opportunity with contact, response and booking. */
@@ -646,10 +858,11 @@ class BookingService
             'Reference' => $r->reference,
             'Organised by' => $this->organisationName($r->organisation_id),
             'Event category' => $r->programme_type,
-            'Art form' => collect([$this->name('art_forms', 'name', $r->art_form_id), $this->name('art_forms', 'name', $r->sub_art_form_id)])->filter()->implode(' – '),
+            'Artists / groups required' => $this->slotSummary($r),
             'Event date' => $this->dateRange($r).($r->event_time ? ', '.$r->event_time.($r->end_time ? ' – '.$r->end_time : '') : ''),
             'Venue' => collect([$r->venue, $r->city, $this->name('districts', 'DistrictName', $r->district_id), $this->name('states', 'StateName', $r->state_id)])->filter()->unique()->implode(', '),
-            'Honorarium / budget' => $r->budget,
+            'Venue location' => $r->venue_map_url,
+            'Honorarium (mutually agreed amount)' => $r->budget,
             'Respond by' => optional($r->respond_by)->format('d M Y'),
             'Contact' => trim($r->contact_name.' · '.$r->contact_mobile.' · '.$r->contact_email, ' ·'),
         ];

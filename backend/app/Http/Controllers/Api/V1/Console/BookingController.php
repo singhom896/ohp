@@ -132,7 +132,9 @@ class BookingController extends Controller
             ->leftJoin('engagement_partner_profiles as ep', 'ep.user_id', '=', 'r.organisation_id')
             ->where('r.status', '!=', Requirement::STATUS_DRAFT)
             ->when($f['state_id'] ?? null, fn ($q, $s) => $q->where('r.state_id', $s))
-            ->when($f['art_form_id'] ?? null, fn ($q, $a) => $q->where('r.art_form_id', $a))
+            // Any artist / group row of the opportunity asks for this art form.
+            ->when($f['art_form_id'] ?? null, fn ($q, $a) => $q->whereExists(fn ($s) => $s->from('booking_requirement_slots as bs')
+                ->whereColumn('bs.requirement_id', 'r.id')->whereRaw('bs.art_form_ids @> ?::jsonb', [json_encode([(int) $a])])))
             ->when($f['date_from'] ?? null, fn ($q, $d) => $q->whereDate('r.event_date', '>=', $d))
             ->when($f['date_to'] ?? null, fn ($q, $d) => $q->whereDate('r.event_date', '<=', $d))
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('r.title', 'ilike', "%{$s}%")

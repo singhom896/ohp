@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { PartnerReports } from "@/components/console/modules/partner";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Reports" };
-
+// Engagement Reports are now on the partner dashboard; keep old links working.
 export default function Page() {
-  return <PartnerReports />;
+  redirect("/partner/dashboard#reports");
 }

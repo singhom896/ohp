@@ -47,7 +47,7 @@ async function OpportunityBody({ searchParams }: Props) {
             </section>
             {o.artist_requirements && (
               <section className="pop-box">
-                <h2>Artist / Group requirements</h2>
+                <h2>Any specific instructions</h2>
                 <p className="pop-pre">{o.artist_requirements}</p>
               </section>
             )}
@@ -59,13 +59,24 @@ async function OpportunityBody({ searchParams }: Props) {
                 <dt>Reference</dt><dd>{o.reference}</dd>
                 {o.category && (<><dt>Category</dt><dd>{o.category}</dd></>)}
                 <dt>Art form</dt><dd>{o.art_form}</dd>
-                <dt>Looking for</dt><dd>{o.artist_type}{o.performers_needed ? ` · ${o.performers_needed} artist(s)` : ""}</dd>
+                <dt>Looking for</dt>
+                <dd>
+                  {o.artists_required
+                    ? o.artists_required.split("; ").map((line) => <span key={line} className="d-block">{line}</span>)
+                    : <>{o.artist_type}{o.performers_needed ? ` · ${o.performers_needed} artist(s)` : ""}</>}
+                </dd>
                 {o.language && (<><dt>Language</dt><dd>{o.language}</dd></>)}
                 <dt>Date</dt><dd>{when}{o.event_time ? `, ${o.event_time}${o.end_time ? ` – ${o.end_time}` : ""}` : ""}</dd>
                 {o.duration && (<><dt>Duration</dt><dd>{o.duration}</dd></>)}
-                <dt>Venue</dt><dd>{[o.venue, o.place].filter(Boolean).join(", ")}</dd>
+                <dt>Venue</dt>
+                <dd>
+                  {[o.venue, o.place].filter(Boolean).join(", ")}
+                  {o.venue_map_url && /^https?:\/\/\S+$/i.test(o.venue_map_url) && (
+                    <a className="d-block" href={o.venue_map_url} target="_blank" rel="noopener noreferrer">View on Google Maps</a>
+                  )}
+                </dd>
                 {o.audience_size && (<><dt>Audience</dt><dd>{o.audience_size}</dd></>)}
-                {o.budget && (<><dt>Honorarium</dt><dd>{o.budget}</dd></>)}
+                {o.budget && (<><dt>Honorarium (mutually agreed)</dt><dd>{o.budget}</dd></>)}
                 {o.respond_by && (<><dt>Respond by</dt><dd>{fmtDate(o.respond_by)}</dd></>)}
               </dl>
             </section>

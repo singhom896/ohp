@@ -25,6 +25,7 @@ class EmailOtpMail extends Mailable
             'login' => 'Opportunity Hub - Login OTP',
             'forgot_password' => 'Opportunity Hub - Password Reset OTP',
             'email_change' => 'Opportunity Hub - Email Change Verification OTP',
+            'opportunity_verification' => 'Opportunity Hub - Verify Contact Email for Your Opportunity',
             default => 'Opportunity Hub - Email Verification',
         };
 

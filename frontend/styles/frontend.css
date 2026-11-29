@@ -384,7 +384,23 @@ header.site-header, header{background:#fff;border-bottom:1px solid #EAE6E0;posit
 }
 .form-grid .field select:focus{border-color:#8d1d45;box-shadow:0 0 0 2px rgba(141,29,69,.08)}
 .form-grid .field select[aria-invalid="true"]{border-color:#dc3545}
+/* Engagement Partner registration: description + logo / document uploads. */
+.form-grid .field textarea{
+  width:100%;min-height:104px;border:1px solid #d6d3db;border-radius:9px;
+  padding:10px 12px;color:#102b55;font-size:16px;outline:none;background:#fff;resize:vertical;font-family:inherit;
+}
+.form-grid .field textarea:focus{border-color:#8d1d45;box-shadow:0 0 0 2px rgba(141,29,69,.08)}
+.form-grid .field textarea[aria-invalid="true"]{border-color:#dc3545}
+.form-grid .field input[type="file"]{padding:9px 12px;font-size:14px}
 .form-grid .full-row{grid-column:1/-1}
+/* Engagement Partner registration: grouped sections (as on Update Profile). */
+.reg-section{border:1px solid #e6e2e8;border-radius:12px;padding:16px 18px 4px;margin:0 0 18px;background:#fff;min-width:0}
+.reg-section-head{display:flex;align-items:flex-start;gap:10px;float:left;width:100%;padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid #eee9f0}
+.reg-section-head + *{clear:both}
+.reg-section-head > i{font-size:20px;color:#8d1d45;line-height:24px}
+.reg-section-title{display:block;font-size:16px;font-weight:800;color:#102b55;line-height:24px}
+.reg-section-note{display:block;font-size:13px;color:#6b7280;font-weight:400;margin-top:2px}
+@media(max-width:575px){.reg-section{padding:14px 12px 2px}}
 /* Email / Mobile + inline OTP (components/auth/OtpField.tsx) */
 .otp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-bottom:7px}
 .form-grid .otp-field .otp-head label{margin-bottom:0;line-height:24px}
@@ -447,6 +463,25 @@ header.site-header, header{background:#fff;border-bottom:1px solid #EAE6E0;posit
   padding:20px;z-index:50;backdrop-filter:blur(3px);
 }
 .overlay.show{display:flex}
+/* Registration: Terms / Privacy / Disclaimer popup (components/auth/PolicyModal.tsx) */
+.policy-overlay{z-index:60}
+.policy-modal{width:min(760px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;background:#fff;border:1px solid #ddd8d0;border-radius:16px;overflow:hidden;box-shadow:0 25px 60px rgba(16,43,85,.25)}
+.policy-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 10px}
+.policy-head h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:22px;color:#102b55}
+.policy-close{border:0;background:transparent;width:36px;height:36px;border-radius:8px;color:#102b55;font-size:18px;flex:0 0 auto}
+.policy-close:hover,.policy-close:focus-visible{background:#f3eef4;outline:none}
+.policy-tabs{display:flex;gap:6px;padding:0 20px 12px;border-bottom:1px solid #eee9f0;flex-wrap:wrap}
+.policy-tab{display:inline-flex;align-items:center;gap:7px;border:1px solid #ded9df;background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;color:#102b55;cursor:pointer}
+.policy-tab.active{background:#8d1d45;border-color:#8d1d45;color:#fff}
+.policy-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.08);font-size:12px}
+.policy-tab.active .policy-step{background:rgba(255,255,255,.25)}
+.policy-body{flex:1 1 auto;overflow-y:auto;padding:18px 20px}
+.policy-muted{color:#5b6577;margin:0}
+.policy-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid #eee9f0;background:#fbf9fb;flex-wrap:wrap}
+.policy-link{font-size:14px;font-weight:700;color:#8d1d45}
+.policy-btn{border:0;background:#8d1d45;color:#fff;border-radius:8px;padding:10px 16px;font-size:14.5px;font-weight:800;cursor:pointer}
+.policy-btn:hover{background:#761538}
+@media(max-width:575px){.policy-overlay{padding:10px}.policy-head h2{font-size:19px}.policy-tab{font-size:12.5px;padding:5px 10px}}
 /* Renamed from .modal: Bootstrap 5's .modal{display:none} was hiding this popup */
 .success-modal{
   width:min(460px,100%);background:#fff;border:1px solid #ddd8d0;

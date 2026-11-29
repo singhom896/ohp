@@ -382,7 +382,7 @@ class PublicPagesController extends Controller
             'page'     => ['nullable', 'integer', 'min:1'],
         ]);
         $page = $this->opportunityQuery()
-            ->when($data['art_form'] ?? null, fn ($q, $v) => $q->where('art_form_id', $v))
+            ->when($data['art_form'] ?? null, fn ($q, $v) => $q->withArtForm((int) $v))
             ->when($data['state_id'] ?? null, fn ($q, $v) => $q->where('state_id', $v))
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('title', 'ilike', "%{$s}%")->orWhere('city', 'ilike', "%{$s}%")))
             ->orderBy('event_date')->paginate(12, ['*'], 'page', (int) ($data['page'] ?? 1));
@@ -404,6 +404,8 @@ class PublicPagesController extends Controller
             'description'         => $r->description,
             'artist_requirements' => $r->artist_requirements,
             'performers_needed'   => $r->performers_needed,
+            'artists_required'    => app(\App\Services\BookingService::class)->slotSummary($r),
+            'venue_map_url'       => $r->venue_map_url,
             'language'            => $r->language_id ? DB::table('art_languages')->where('id', $r->language_id)->value('name') : null,
             'audience_size'       => $r->audience_size,
             'duration'            => $r->duration,
@@ -428,10 +430,12 @@ class PublicPagesController extends Controller
             'organisation'  => $p['name'],
             'organisation_type' => $p['type'],
             'verified'      => $p['verified'],
-            'art_form'      => collect([
-                $r->art_form_id ? DB::table('art_forms')->where('id', $r->art_form_id)->value('name') : null,
-                $r->sub_art_form_id ? DB::table('art_forms')->where('id', $r->sub_art_form_id)->value('name') : null,
-            ])->filter()->implode(' – '),
+            // Every art form over all artist / group rows.
+            'art_form'      => collect(app(\App\Services\BookingService::class)->presentSlots($r))->pluck('art_forms')->flatten()->unique()->implode(', ')
+                ?: collect([
+                    $r->art_form_id ? DB::table('art_forms')->where('id', $r->art_form_id)->value('name') : null,
+                    $r->sub_art_form_id ? DB::table('art_forms')->where('id', $r->sub_art_form_id)->value('name') : null,
+                ])->filter()->implode(' – '),
             'artist_type'   => \App\Services\BookingService::ARTIST_TYPES[$r->artist_type] ?? 'Any artist / group / institute',
             'event_date'    => optional($r->event_date)->toDateString(),
             'event_end_date' => optional($r->event_end_date)->toDateString(),

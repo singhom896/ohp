@@ -70,7 +70,7 @@ async function ArtistList({ searchParams }: Props) {
         <p className="op-empty">No artists found.</p>
       ) : (
         <>
-          <p className="op-count">Showing {data.meta.from}–{data.meta.to} of {data.meta.total} ({data.total} registered and verified)</p>
+          <p className="op-count">Showing {data.meta.from}–{data.meta.to} of {data.meta.total} ({data.total} verified)</p>
           <div className="op-artists">
             {data.items.map((a) => (
               <Link key={a.id} href={`/artist-list/view?id=${a.id}`} className="op-artist">

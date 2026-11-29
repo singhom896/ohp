@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BookingMatch;
 use App\Models\BookingRequirement as Requirement;
 use App\Services\BookingService;
+use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,10 @@ use Illuminate\Validation\Rule;
  *   GET    /partner/requirements/options               form options, contact defaults, can_post
  *   GET    /partner/requirements/match-count           how many artists match the criteria now
  *   GET    /partner/requirements/{id}                  opportunity + linked artists + media
- *   POST   /partner/requirements                       create  { ..., action: draft|publish }
+ *   POST   /partner/requirements/otp/{channel}/send    { email } | { mobile }   OTP for the contact details
+ *   POST   /partner/requirements/otp/{channel}/verify  { email|mobile, otp } -> { otp_token }
+ *   POST   /partner/requirements                       create  { ..., action: draft|publish,
+ *                                                      contact_email_otp_token, contact_mobile_otp_token }
  *   PUT    /partner/requirements/{id}                  update  { ..., action: draft|publish }
  *   POST   /partner/requirements/{id}/status           { action: close|cancel|reopen, reason }
  *   DELETE /partner/requirements/{id}                  drafts only
@@ -36,7 +40,7 @@ class RequirementController extends Controller
 {
     use ApiResponse, ConsoleScope, PartnerScope;
 
-    public function __construct(private readonly BookingService $bookings) {}
+    public function __construct(private readonly BookingService $bookings, private readonly OtpService $otp) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -77,16 +81,46 @@ class RequirementController extends Controller
                 'city' => $p->city ?? '',
             ],
             'can_post' => $this->canPost($partner),
+            // Contact email / mobile must be OTP-verified to publish (when the channel is on).
+            'otp' => ['email' => OtpService::enabled('email'), 'mobile' => OtpService::enabled('mobile')],
         ]);
+    }
+
+    /** POST /partner/requirements/otp/{channel}/send  { email } | { mobile } */
+    public function sendOtp(Request $request, string $channel): JsonResponse
+    {
+        $this->partner($request);
+        $value = $this->otpIdentifier($request, $channel);
+
+        return $this->otpResponse($this->otp->send($channel, $value, OtpService::PURPOSE_OPPORTUNITY));
+    }
+
+    /** POST /partner/requirements/otp/{channel}/verify  { email|mobile, otp } -> { otp_token } */
+    public function verifyOtp(Request $request, string $channel): JsonResponse
+    {
+        $partner = $this->partner($request);
+        $value = $this->otpIdentifier($request, $channel);
+        $data = $request->validate(['otp' => ['required', 'digits:6']], ['otp.required' => 'Please enter the 6-digit OTP.', 'otp.digits' => 'The OTP must be 6 digits.']);
+
+        return $this->otpResponse($this->otp->verify($channel, $value, $data['otp'], OtpService::PURPOSE_OPPORTUNITY, (string) $partner->id));
     }
 
     public function matchCount(Request $request): JsonResponse
     {
         $this->partner($request);
+        // slots: JSON list of artist / group rows (art_form_ids[], artist_type, sub_art_form_ids[], language_id).
+        if (is_string($request->query('slots'))) {
+            $request->merge(['slots' => json_decode($request->query('slots'), true) ?: []]);
+        }
         $c = $request->validate([
-            'art_form_id' => ['required', 'integer'], 'sub_art_form_id' => ['nullable', 'integer'],
-            'artist_type' => ['nullable', Rule::in(['5', '6', '7'])],
-            'language_id' => ['nullable', 'integer'], 'match_scope' => ['required', Rule::in(array_keys(Requirement::SCOPES))],
+            'slots' => ['nullable', 'array', 'max:'.BookingService::MAX_SLOTS],
+            'slots.*.art_form_ids' => ['required', 'array', 'max:10'], 'slots.*.art_form_ids.*' => ['integer'],
+            'slots.*.sub_art_form_ids' => ['nullable', 'array', 'max:30'], 'slots.*.sub_art_form_ids.*' => ['integer'],
+            'slots.*.sub_art_form_id' => ['nullable', 'integer'], 'slots.*.artist_type' => ['nullable', Rule::in(['5', '6', '7', 5, 6, 7])],
+            'slots.*.language_id' => ['nullable', 'integer'],
+            'art_form_id' => ['nullable', 'integer'], 'sub_art_form_id' => ['nullable', 'integer'],
+            'artist_type' => ['nullable', Rule::in(['5', '6', '7'])], 'language_id' => ['nullable', 'integer'],
+            'match_scope' => ['required', Rule::in(array_keys(Requirement::SCOPES))],
             'state_id' => ['nullable', 'integer'], 'district_id' => ['nullable', 'integer'],
         ]);
 
@@ -120,10 +154,14 @@ class RequirementController extends Controller
     {
         $partner = $this->partner($request);
         if (! $this->canPost($partner)) {
-            return $this->error('Please complete your Organisation Profile before posting opportunities.', 403, 'profile_incomplete');
+            return $this->error('Please complete your organisation details in Update Profile before posting opportunities.', 403, 'profile_incomplete');
         }
         $publish = $request->input('action') === 'publish';
-        $r = $this->bookings->save($partner, null, $this->bookings->validate($request, $publish), $publish);
+        $data = $this->bookings->validate($request, $publish);
+        if ($fail = $this->verifyContacts($request, $partner, null, $data, $publish)) {
+            return $fail;
+        }
+        $r = $this->bookings->save($partner, null, $data, $publish);
 
         return $this->success($this->bookings->present($r), $this->savedMessage($r, $publish), 201);
     }
@@ -135,7 +173,12 @@ class RequirementController extends Controller
             return $this->error('This opportunity can no longer be edited.', 422, 'not_editable');
         }
         $publish = $request->input('action') === 'publish';
-        $r = $this->bookings->save($this->partner($request), $r, $this->bookings->validate($request, $publish), $publish);
+        $partner = $this->partner($request);
+        $data = $this->bookings->validate($request, $publish);
+        if ($fail = $this->verifyContacts($request, $partner, $r, $data, $publish)) {
+            return $fail;
+        }
+        $r = $this->bookings->save($partner, $r, $data, $publish);
 
         return $this->success($this->bookings->present($r), $this->savedMessage($r, $publish));
     }
@@ -275,6 +318,65 @@ class RequirementController extends Controller
         return DB::table('booking_media')->where('requirement_id', $r->id)->orderBy('id')->get()
             ->map(fn ($m) => ['id' => $m->id, 'type' => $m->media_type, 'url' => $m->path ? $this->uploadUrl($m->path) : $m->url, 'caption' => $m->caption])
             ->values()->all();
+    }
+
+    /**
+     * Posting an event: the contact email and mobile shown to artists must be
+     * OTP-verified (each channel when switched on in config/otp.php) when
+     *  - a new or draft opportunity is published, or
+     *  - a published one changes its contact email / mobile (that channel only).
+     * Saving a draft needs no OTP. Tokens are checked first and spent only when
+     * every required one is valid. Returns an error response, or null when OK.
+     */
+    private function verifyContacts(Request $request, $partner, ?Requirement $r, array $data, bool $publish): ?JsonResponse
+    {
+        $publishing = $publish && (! $r || $r->status === Requirement::STATUS_DRAFT);
+        $live = $r && in_array($r->status, [Requirement::STATUS_OPEN, Requirement::STATUS_BOOKED], true);
+        $fields = ['email' => 'contact_email', 'mobile' => 'contact_mobile'];
+        $needed = collect($fields)->filter(function ($field, $channel) use ($publishing, $live, $r, $data) {
+            if (! OtpService::enabled($channel)) {
+                return false;
+            }
+            $changed = $r && OtpService::normalise($channel, (string) $r->{$field}) !== OtpService::normalise($channel, (string) ($data[$field] ?? ''));
+
+            return $publishing || ($live && $changed);
+        });
+
+        $scope = (string) $partner->id;
+        $errors = [];
+        foreach ($needed as $channel => $field) {
+            if (! $this->otp->check($channel, $request->input("{$field}_otp_token"), (string) $data[$field], OtpService::PURPOSE_OPPORTUNITY, $scope)) {
+                $errors["{$field}_otp"] = [$channel === 'email'
+                    ? 'Please verify the contact email with the OTP before publishing.'
+                    : 'Please verify the contact mobile number with the OTP before publishing.'];
+            }
+        }
+        if ($errors) {
+            return $this->error('Please verify the contact details with the OTP.', 422, 'validation_error', $errors);
+        }
+        foreach ($needed as $channel => $field) {
+            $this->otp->consume($channel, $request->input("{$field}_otp_token"), (string) $data[$field], OtpService::PURPOSE_OPPORTUNITY, $scope);
+        }
+
+        return null;
+    }
+
+    private function otpIdentifier(Request $request, string $channel): string
+    {
+        abort_unless(isset(OtpService::CHANNELS[$channel]), 404, 'Unknown OTP channel.');
+        abort_unless(OtpService::enabled($channel), 404, ucfirst($channel).' OTP verification is switched off.');
+        $rules = $channel === 'email' ? ['required', 'email:rfc', 'max:191'] : ['required', 'regex:/^[6-9][0-9]{9}$/'];
+        $data = $request->validate([$channel => $rules], [
+            'email.required' => 'Please enter the contact email.', 'email.email' => 'Please enter a valid email address.',
+            'mobile.required' => 'Please enter the contact mobile number.', 'mobile.regex' => 'Please enter a valid 10-digit Indian mobile number.',
+        ]);
+
+        return OtpService::normalise($channel, (string) $data[$channel]);
+    }
+
+    private function otpResponse(array $r): JsonResponse
+    {
+        return $r['ok'] ? $this->success($r['data'], $r['message']) : $this->error($r['message'], $r['status'], $r['code'], $r['errors'] ?: null);
     }
 
     private function canPost($partner): bool
