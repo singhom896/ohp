@@ -13,9 +13,12 @@ import { CountUp, TestimonialTabs } from "./HomeClient";
 function artFormLook(name: string, i: number): { icon: string; tone: string } {
   const n = name.toLowerCase();
   const icon =
-    n.includes("dance") && n.includes("folk") ? "bi-flower1"
+    n.includes("folk") ? "bi-flower1"
+    : n.includes("contemporary") ? "bi-stars"
     : n.includes("dance") ? "bi-person-arms-up"
+    : n.includes("semi") || n.includes("light") ? "bi-music-player"
     : n.includes("music") ? "bi-music-note-beamed"
+    : n.includes("exhibition") ? "bi-easel"
     : n.includes("theatre") || n.includes("drama") ? "bi-mask"
     : n.includes("craft") ? "bi-scissors"
     : n.includes("literature") || n.includes("poetry") ? "bi-book"

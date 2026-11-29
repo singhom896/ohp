@@ -216,6 +216,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   // ---- dependent options
   const districts = o.districts.filter((d) => String(d.state_id) === text("state_id"));
   const subArtForms = (o.sub_art_forms ?? []).filter((s) => String(s.parent_id) === text("art_form_id"));
+  const hasSubArtForms = subArtForms.length > 0;
   const groupTypeName = o.group_types?.find((g) => String(g.id) === text("group_type_id"))?.name ?? "";
   const category = text("category");
   const regRequired =
@@ -244,7 +245,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
     if (type === "individual") {
       need("art_form_id", "Primary art category");
-      need("subgenre_id", "Specific art form");
+      if (hasSubArtForms) need("subgenre_id", "Specific art form");
       if (text("subgenre_id") === "other") need("other_subgenre", "Art form name");
       need("biography", "Artist introduction");
       if (text("biography").length > 500) e.biography = ["Keep the introduction within 500 characters."];
@@ -572,11 +573,14 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <SelectInput name="art_form_id" label="Primary Art Category" icon="bi-grid" required value={text("art_form_id")}
                   onChange={(val) => setV((cur) => ({ ...cur, art_form_id: val, subgenre_id: "", other_subgenre: "" }))} options={artFormOptions} placeholder="Select category" error={err("art_form_id")} />
               </Col>
-              <Col>
-                <SelectInput name="subgenre_id" label="Specific Art Form" icon="bi-music-note-beamed" required value={text("subgenre_id")} onChange={set("subgenre_id")}
-                  options={[...toOptions(subArtForms), ...(text("art_form_id") ? [{ value: "other", label: "Other (please specify)" }] : [])]}
-                  placeholder={text("art_form_id") ? "Select art form" : "Select category first"} disabled={!text("art_form_id")} error={err("subgenre_id")} />
-              </Col>
+              {/* Categories without sub-categories (Contemporary Dance, Theatre, Exhibitions) take no specific art form. */}
+              {(!text("art_form_id") || hasSubArtForms) && (
+                <Col>
+                  <SelectInput name="subgenre_id" label="Specific Art Form" icon="bi-music-note-beamed" required value={text("subgenre_id")} onChange={set("subgenre_id")}
+                    options={[...toOptions(subArtForms), ...(text("art_form_id") ? [{ value: "other", label: "Other (please specify)" }] : [])]}
+                    placeholder={text("art_form_id") ? "Select art form" : "Select category first"} disabled={!text("art_form_id")} error={err("subgenre_id")} />
+                </Col>
+              )}
               {text("subgenre_id") === "other" && (
                 <Col>
                   <TextInput name="other_subgenre" label="Name of Art Form" icon="bi-pencil" required value={text("other_subgenre")} onChange={set("other_subgenre")} maxLength={150} error={err("other_subgenre")} />

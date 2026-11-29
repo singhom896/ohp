@@ -117,7 +117,9 @@ class MasterDataController extends Controller
                 ->addSelect('parent.name as parent_name')
                 ->orderBy('x.country_id')
                 ->orderByRaw('CASE WHEN x.parent_id = 0 THEN 0 ELSE 1 END')
+                ->orderBy('parent.sort_order')
                 ->orderBy('parent.name')
+                ->orderBy('x.sort_order')
                 ->orderBy('x.name');
         } else {
             $query->orderByDesc('x.id');

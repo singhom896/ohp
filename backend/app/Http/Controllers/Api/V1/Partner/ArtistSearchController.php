@@ -181,7 +181,7 @@ class ArtistSearchController extends Controller
 
     private function filterOptions(): array
     {
-        $artForms = DB::table('art_forms')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->orderBy('name')->get(['id', 'parent_id', 'name']);
+        $artForms = DB::table('art_forms')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->orderBy('sort_order')->orderBy('name')->get(['id', 'parent_id', 'name']);
 
         return [
             'art_forms' => $artForms->where('parent_id', 0)->values(),

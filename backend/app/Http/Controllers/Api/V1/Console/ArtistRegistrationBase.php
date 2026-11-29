@@ -283,10 +283,10 @@ protected function artistList(array $filters, int $perPage = 15)
                 ->orderBy('name')->get(['id', 'name'])
             : collect();
         $artForms = $countryId
-            ? DB::table('art_forms')->where('country_id', $countryId)->where('status', 1)->where('parent_id', 0)->orderBy('name')->get(['id', 'name'])
+            ? DB::table('art_forms')->where('country_id', $countryId)->where('status', 1)->where('parent_id', 0)->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
             : collect();
         $subgenres = old('art_form_id', $individual->art_form_id ?? null)
-            ? DB::table('art_forms')->where('country_id', $countryId)->where('parent_id', old('art_form_id', $individual->art_form_id ?? null))->where('status', 1)->orderBy('name')->get(['id', 'name'])
+            ? DB::table('art_forms')->where('country_id', $countryId)->where('parent_id', old('art_form_id', $individual->art_form_id ?? null))->where('status', 1)->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
             : collect();
         $groupTypeQuery = DB::table('art_group_types')->where('status', 1);
         if (Schema::hasColumn('art_group_types', 'country_id')) $groupTypeQuery->where('country_id', $countryId);

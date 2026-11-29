@@ -47,7 +47,7 @@ class LookupController extends Controller
 
         return $this->success(['art_forms' => DB::table('art_forms')
             ->where('country_id', $country)->where('parent_id', 0)
-            ->orderBy('name')->get(['id', 'name'])]);
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])]);
     }
 
     public function options(): JsonResponse

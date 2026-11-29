@@ -316,6 +316,11 @@ class ArtistProfileService
             'group'        => ['group_name', 'group_type_id', 'total_members', 'primary_art_form_id', 'group_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'language_ids', 'portfolio_links'],
             default        => ['institution_name', 'category', 'institution_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'hosts_programmes', 'art_form_ids', 'language_ids', 'portfolio_links'],
         };
+        // A category without sub-categories (Theatre, Exhibitions...) has no specific art form to fill.
+        if ($snapshot['type'] === 'individual' && ! empty($v['art_form_id'])
+            && ! DB::table('art_forms')->where('parent_id', (int) $v['art_form_id'])->where('status', 1)->exists()) {
+            $keys = array_values(array_diff($keys, ['subgenre_id']));
+        }
         $filled = count(array_filter($keys, fn ($k) => ! empty($v[$k])));
         $photo = $snapshot['files']['profile_photo'] ?? $snapshot['files']['institution_logo'] ?? null;
 
@@ -523,7 +528,8 @@ class ArtistProfileService
                 'dob'             => ['nullable', 'date', 'after:1900-01-01', 'before:today'],
                 'gender'          => ['nullable', Rule::in(array_keys(self::GENDERS))],
                 'art_form_id'     => ['required', 'integer', $topArtForm],
-                'subgenre_id'     => ['required', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
+                // Categories without sub-categories (e.g. Theatre, Exhibitions) take no specific art form.
+                'subgenre_id'     => [Rule::requiredIf(fn () => DB::table('art_forms')->where('parent_id', $artFormId)->where('status', 1)->exists()), 'nullable', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
                     if ($value === 'other') {
                         return;
                     }
@@ -843,12 +849,12 @@ class ArtistProfileService
         }
 
         if ($type === 'individual') {
-            $other = $v['subgenre_id'] === 'other';
+            $other = ($v['subgenre_id'] ?? '') === 'other';
 
             return $uploads + [
                 'stage_name'        => $blank($v['stage_name']),
                 'art_form_id'       => (int) $v['art_form_id'] ?: null,
-                'subgenre_id'       => $other ? null : ((int) $v['subgenre_id'] ?: null),
+                'subgenre_id'       => $other ? null : ((int) ($v['subgenre_id'] ?? 0) ?: null),
                 'other_subgenre'    => $other ? $blank($v['other_subgenre']) : null,
                 'art_tradition'     => $blank($v['art_tradition']),
                 'years_of_practice' => $v['years_of_practice'] !== '' ? (int) $v['years_of_practice'] : null,
@@ -937,7 +943,7 @@ class ArtistProfileService
     public function options(string $type): array
     {
         $artForms = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)
-            ->orderBy('name')->get(['id', 'parent_id', 'name']);
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'parent_id', 'name']);
 
         $options = [
             'states'    => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),

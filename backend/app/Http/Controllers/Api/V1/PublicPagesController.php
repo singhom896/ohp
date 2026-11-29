@@ -45,7 +45,7 @@ class PublicPagesController extends Controller
 
     public function artForms(): JsonResponse
     {
-        $all = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')
+        $all = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'parent_id', 'name', 'description']);
         $children = $all->where('parent_id', '>', 0)->groupBy('parent_id');
 
@@ -307,7 +307,7 @@ class PublicPagesController extends Controller
             'items'     => collect($page->items())->map(fn ($a) => $this->artistCard($a, $names, $states))->values(),
             'meta'      => $this->meta($page),
             'total'     => $this->artistQuery()->count(),
-            'art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)->orderBy('name')->get(['id', 'name']),
+            'art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'states'    => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
             'types'     => collect(self::TYPE_LABELS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
         ]);
@@ -390,7 +390,7 @@ class PublicPagesController extends Controller
         return $this->success([
             'items'     => collect($page->items())->map(fn ($r) => $this->opportunityCard($r))->values(),
             'meta'      => $this->meta($page),
-            'art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)->orderBy('name')->get(['id', 'name']),
+            'art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'states'    => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
         ]);
     }
@@ -471,7 +471,7 @@ class PublicPagesController extends Controller
                 }
             }
             $categories = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)
-                ->orderBy('name')->get(['id', 'name', 'description'])
+                ->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'description'])
                 ->map(fn ($f) => ['id' => (int) $f->id, 'name' => $f->name, 'artists' => $perForm[$f->id] ?? 0]);
 
             // Every registered artist / group / organisation account (admin-created ones

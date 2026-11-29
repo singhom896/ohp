@@ -57,7 +57,7 @@ class BookingService
     public function options(): array
     {
         $artForms = DB::table('art_forms')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)
-            ->orderBy('name')->get(['id', 'parent_id', 'name']);
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'parent_id', 'name']);
 
         return [
             'art_forms'       => $artForms->where('parent_id', 0)->values(),

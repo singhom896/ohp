@@ -72,7 +72,7 @@ class ArtistTemplateExport implements WithMultipleSheets
     private function artForms(): array
     {
         return DB::table('art_forms')->where('status', 1)->where('country_id', $this->countryId)
-            ->orderBy('parent_id')->orderBy('name')->get(['id', 'name', 'parent_id'])
+            ->orderBy('parent_id')->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'parent_id'])
             ->map(fn ($r) => [$r->id, $r->name, $r->parent_id])->all();
     }
 }
