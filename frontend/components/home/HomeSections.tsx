@@ -113,7 +113,7 @@ function OpportunityHead() {
 
 export function OpportunityGridPlaceholder() {
   return (
-    <section className="section" id="opportunities">
+    <section className="section bg-white" id="opportunities">
       <div className="container"><OpportunityHead /></div>
     </section>
   );
@@ -138,7 +138,7 @@ function PostOpportunityCard() {
 export async function OpportunityGrid() {
   const live = ((await getOpportunities({}))?.items ?? []).slice(0, 3);
   return (
-    <section className="section" id="opportunities" data-reveal>
+    <section className="section bg-white" id="opportunities" data-reveal>
       <div className="container">
         <OpportunityHead />
         <div className="opportunity-grid">

@@ -114,8 +114,8 @@ export default function SiteFooter() {
             </div>
 
             <div className="newsletter">
-              <h4 className="footer-heading">Stay in the Loop</h4>
-              <p>Subscribe for official Opportunity Hub updates and cultural events</p>
+              <h4 className="footer-heading">Get Opportunity Alerts</h4>
+              <p>Subscribe to receive email updates on new performance opportunities posted by Engagement Partners.</p>
               <NewsletterForm />
             </div>
           </div>

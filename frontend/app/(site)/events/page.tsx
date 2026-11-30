@@ -1,4 +1,5 @@
-// /events - Upcoming / Past events (Event Management, active events only) with
+// /events - Upcoming / Past events (active Event Management events and events
+// posted publicly by Engagement Partners) with
 // filters by title, State / UT, city and date. Filters are a GET form.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,7 +14,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default function EventsPage({ searchParams }: Props) {
   return (
-    <main id="main-content" className="op-page">
+    <main id="main-content" className="op-page ev-page">
       <PageHero title="Events" intro="Cultural programmes, festivals and performances across India." crumbs={[{ label: "Media" }]} />
       <div className="container">
         <Suspense fallback={<div className="op-loading">Loading events…</div>}>
@@ -36,14 +37,19 @@ async function EventList({ searchParams }: Props) {
     <>
       <div className="op-tabs" role="tablist" aria-label="Events">
         <Link role="tab" aria-selected={type === "upcoming"} className={type === "upcoming" ? "on" : ""} href={tabHref("upcoming")}>
-          <i className="bi bi-calendar-event" aria-hidden="true" /> Upcoming ({data?.counts.upcoming ?? 0})
+          <i className="bi bi-calendar-event" aria-hidden="true" /> Upcoming Events <span className="ev-count">{data?.counts.upcoming ?? 0}</span>
         </Link>
         <Link role="tab" aria-selected={type === "past"} className={type === "past" ? "on" : ""} href={tabHref("past")}>
-          <i className="bi bi-clock-history" aria-hidden="true" /> Past ({data?.counts.past ?? 0})
+          <i className="bi bi-clock-history" aria-hidden="true" /> Past Events <span className="ev-count">{data?.counts.past ?? 0}</span>
         </Link>
       </div>
 
-      <form className="op-filters" method="get" role="search">
+      <div className="ev-title">
+        <span className="eyebrow">Discover &amp; participate</span>
+        <h2>{type === "past" ? "Past Events" : "Upcoming Events"}</h2>
+      </div>
+
+      <form className="op-filters ev-filters" method="get" role="search">
         <input type="hidden" name="type" value={type} />
         <label className="op-field op-grow">
           <span>Event title</span>
@@ -74,29 +80,31 @@ async function EventList({ searchParams }: Props) {
         <p className="op-empty">No {type} events found.</p>
       ) : (
         <>
-          <div className="op-events">
-            {data.items.map((e) => (
-              <article key={e.id} className="op-event">
-                <Link href={`/events/view?id=${e.id}`} className="op-event-img" tabIndex={-1} aria-hidden="true">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- served by the Laravel host */}
-                  {e.image ? <img src={e.image} alt="" loading="lazy" decoding="async" /> : <i className="bi bi-calendar-event" />}
-                  <span className="op-date-badge">
-                    <b>{new Date(`${e.start_date}T00:00:00`).getDate()}</b>
-                    {new Date(`${e.start_date}T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
-                  </span>
-                </Link>
-                <div className="op-event-body">
-                  <h2><Link href={`/events/view?id=${e.id}`}>{e.title}</Link></h2>
-                  <ul className="op-meta">
-                    <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(e.start_date)}{e.start_time ? `, ${e.start_time}` : ""}{e.end_date && e.end_date !== e.start_date ? ` – ${fmtDate(e.end_date)}` : ""}</li>
-                    {(e.venue || e.place) && <li><i className="bi bi-geo-alt" aria-hidden="true" /> {[e.venue, e.place].filter(Boolean).join(", ")}</li>}
-                    {e.organised_by && <li><i className="bi bi-building" aria-hidden="true" /> {e.organised_by}</li>}
-                  </ul>
-                  {e.excerpt && <p>{e.excerpt}</p>}
-                  <Link className="op-link" href={`/events/view?id=${e.id}`}>View details <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
-                </div>
-              </article>
-            ))}
+          <div className="ev-list">
+            {data.items.map((e) => {
+              const href = e.kind === "posted" ? `/events/view?post=${e.id}` : `/events/view?id=${e.id}`;
+              const start = new Date(`${e.start_date}T00:00:00`);
+              return (
+                <article key={`${e.kind ?? "event"}-${e.id}`} className="ev-item">
+                  <div className="ev-date" aria-hidden="true">
+                    <b>{start.getDate()}</b>
+                    <span>{start.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
+                  </div>
+                  <div className="ev-body">
+                    <div className="ev-head">
+                      <h3><Link href={href}>{e.title}</Link></h3>
+                      <Link className="ev-view" href={href} aria-label={`View details: ${e.title}`}>View Details <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+                    </div>
+                    <ul className="op-meta">
+                      <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(e.start_date)}{e.start_time ? `, ${e.start_time}` : ""}{e.end_date && e.end_date !== e.start_date ? ` – ${fmtDate(e.end_date)}` : ""}</li>
+                      {(e.venue || e.place) && <li><i className="bi bi-geo-alt" aria-hidden="true" /> {[e.venue, e.place].filter(Boolean).join(", ")}</li>}
+                      {e.organised_by && <li><i className="bi bi-building" aria-hidden="true" /> {e.organised_by}</li>}
+                    </ul>
+                    {e.excerpt && <p>{e.excerpt}</p>}
+                  </div>
+                </article>
+              );
+            })}
           </div>
           <Pager meta={data.meta} basePath="/events" query={q.type === "upcoming" ? { ...q, type: undefined, page: undefined } : { ...q, page: undefined }} />
         </>

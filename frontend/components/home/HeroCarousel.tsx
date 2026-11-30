@@ -23,6 +23,9 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             className={`hero-slide${i === current ? " active" : ""}${slide.title ? " has-caption" : ""}`}
             aria-hidden={i !== current}
           >
+            {/* Blurred copy behind a photo that does not fill the frame (same file, so no extra download). */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- banners are served by the Laravel host */}
+            <img className="hero-bg" src={slide.image} alt="" aria-hidden="true" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
             {/* eslint-disable-next-line @next/next/no-img-element -- banners are served by the Laravel host */}
             <img
               src={slide.image}

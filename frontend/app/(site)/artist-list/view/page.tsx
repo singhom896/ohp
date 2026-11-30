@@ -90,10 +90,21 @@ async function ArtistBody({ searchParams }: Props) {
 
           {a.links.length > 0 && (
             <section className="cms-card op-card-flat">
-              <h2 className="op-h2">Work Samples</h2>
+              <h2 className="op-h2">Performance Link</h2>
               <ul className="op-links">
                 {a.links.map((l) => (
                   <li key={l}><a href={l} target="_blank" rel="noopener noreferrer"><i className="bi bi-link-45deg" aria-hidden="true" /> {l.replace(/^https?:\/\//, "")}</a></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(a.social_links?.length ?? 0) > 0 && (
+            <section className="cms-card op-card-flat">
+              <h2 className="op-h2">Social Media Link</h2>
+              <ul className="op-links">
+                {a.social_links?.map((l) => (
+                  <li key={l}><a href={l} target="_blank" rel="noopener noreferrer"><i className="bi bi-share" aria-hidden="true" /> {l.replace(/^https?:\/\//, "")}</a></li>
                 ))}
               </ul>
             </section>

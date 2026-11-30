@@ -84,6 +84,8 @@ const ACCOUNT_STATUS = ["Pending Approval", "Registered & Verified", "Not Approv
 /** Artist / Group / Organisation: registration, opportunities and performances at a glance. */
 function ArtistSummary({ s }: { s: NonNullable<DashboardData["artist_summary"]> }) {
   const { href, can } = useConsole();
+  // Until the artist completes the profile, a pending registration is shown as "Draft".
+  const isDraft = s.verified_status === 0 && !s.profile_completed;
   const tile = (icon: string, tone: string, label: string, value: number, url: string) => {
     const body = (
       <>
@@ -102,7 +104,7 @@ function ArtistSummary({ s }: { s: NonNullable<DashboardData["artist_summary"]> 
       <section className="oh-card oh-panel" aria-label="Registration">
         <div className="d-flex flex-wrap align-items-center gap-3">
           <span><b>{s.type}</b> · Registration ID <b>{s.regno ?? "—"}</b></span>
-          <span className={`badge ${s.verified_status === 1 ? "bg-success" : s.verified_status === 2 ? "bg-danger" : "bg-warning text-dark"}`}>{ACCOUNT_STATUS[s.verified_status] ?? "Under Review"}</span>
+          <span className={`badge ${s.verified_status === 1 ? "bg-success" : s.verified_status === 2 ? "bg-danger" : isDraft ? "bg-secondary" : "bg-warning text-dark"}`}>{isDraft ? "Draft" : ACCOUNT_STATUS[s.verified_status] ?? "Under Review"}</span>
           {!s.profile_completed && can("/application") && <Link href={href("/application")} className="ms-auto">Complete your profile →</Link>}
           {can("/registration-card") && <Link href={href("/registration-card")} className={s.profile_completed ? "ms-auto" : ""}>Digital Registration Card →</Link>}
         </div>
@@ -195,21 +197,16 @@ function AdminDashboard({ data }: { data: DashboardData }) {
   const s = data.stats!;
   const artistsHref = can("/artist", "view") ? href("/artist") : null;
   const eventsHref = can("/event", "view") ? href("/event") : null;
-  const pendingPct = s.total ? Math.round((s.pending / s.total) * 1000) / 10 : 0;
 
   return (
     <>
       <section className="oh-kpis" aria-label="Key figures">
-        <Kpi tone="kpi-peach" icon="bi-people" label="Total Registrations" value={s.total} href={artistsHref}
-          foot={<Change value={s.total_change} />} />
+        <Kpi tone="kpi-peach" icon="bi-people" label="Total Registrations" value={s.total} href={artistsHref} />
         <Kpi tone="kpi-mint" icon="bi-clipboard-check" label="Pending Approvals" value={s.pending}
-          href={artistsHref ? `${artistsHref}?registration_status=0` : null}
-          foot={<><span className="oh-pill flat"><i className="bi bi-clock" /> {pendingPct}%</span> of all registrations</>} />
-        <Kpi tone="kpi-sky" icon="bi-calendar-event" label="Total Events" value={s.events} href={eventsHref}
-          foot={<><span className="oh-pill"><i className="bi bi-calendar-check" /> {fmt(s.upcoming_events)}</span> upcoming events</>} />
+          href={artistsHref ? `${artistsHref}?registration_status=0` : null} />
+        <Kpi tone="kpi-sky" icon="bi-calendar-event" label="Total Events" value={s.events} href={eventsHref} />
         <Kpi tone="kpi-lilac" icon="bi-patch-check" label="Approved Artists" value={s.approved}
-          href={artistsHref ? `${artistsHref}?registration_status=1` : null}
-          foot={s.approval_rate === null ? <>No registrations yet</> : <><span className="oh-pill"><i className="bi bi-check2" /> {s.approval_rate}%</span> approval rate</>} />
+          href={artistsHref ? `${artistsHref}?registration_status=1` : null} />
       </section>
 
       <div className="oh-row-2">
@@ -258,35 +255,18 @@ function AdminDashboard({ data }: { data: DashboardData }) {
   );
 }
 
-function Kpi({ tone, icon, label, value, foot, href }: { tone: string; icon: string; label: string; value: number; foot: React.ReactNode; href: string | null }) {
+function Kpi({ tone, icon, label, value, href }: { tone: string; icon: string; label: string; value: number; href: string | null }) {
   const body = (
     <>
       <i className={`bi ${icon} oh-kpi-icon`} aria-hidden="true" />
       <div>
         <div className="oh-kpi-label">{label}</div>
         <div className="oh-kpi-value">{fmt(value)}</div>
-        <div className="oh-kpi-foot">{foot}</div>
       </div>
       <i className={`bi ${icon} oh-kpi-ghost`} aria-hidden="true" />
     </>
   );
   return href ? <Link href={href} className={`oh-kpi ${tone}`}>{body}</Link> : <div className={`oh-kpi ${tone}`}>{body}</div>;
-}
-
-/** "+12.4% vs. previous month"; null = no entries last month to compare with. */
-function Change({ value }: { value: number | null }) {
-  if (value === null) return <span>No data for previous month</span>;
-  const cls = value > 0 ? "" : value < 0 ? " down" : " flat";
-  return (
-    <>
-      <span className={`oh-pill${cls}`}>
-        <i className={`bi ${value > 0 ? "bi-arrow-up" : value < 0 ? "bi-arrow-down" : "bi-dash"}`} />
-        {value > 0 ? "+" : ""}
-        {value}%
-      </span>
-      vs. previous month
-    </>
-  );
 }
 
 // ---- Charts (plain SVG) ---------------------------------------------------

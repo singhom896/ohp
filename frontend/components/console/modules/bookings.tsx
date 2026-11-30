@@ -150,7 +150,7 @@ function RequirementDetails({ r, showContact = true }: { r: Requirement; showCon
                   <div><dt>Sub Category</dt><dd>{(s.sub_art_forms ?? (s.sub_art_form ? [s.sub_art_form] : [])).join(", ") || "Any"}</dd></div>
                   <div><dt>Artist Type</dt><dd>{s.artist_type_label}</dd></div>
                   {s.language && <div><dt>Language</dt><dd>{s.language}</dd></div>}
-                  <div><dt>Number of Artists</dt><dd>{dash(s.performers_needed)}</dd></div>
+                  {s.artist_type !== 5 && <div><dt>Number of Artists</dt><dd>{dash(s.performers_needed)}</dd></div>}
                 </dl>
               </li>
             ))}
@@ -160,7 +160,7 @@ function RequirementDetails({ r, showContact = true }: { r: Requirement; showCon
             <div><dt>Art Form</dt><dd>{[r.art_form, r.sub_art_form].filter(Boolean).join(" – ") || "—"}</dd></div>
             <div><dt>Artist Type</dt><dd>{r.artist_type_label}</dd></div>
             <div><dt>Language</dt><dd>{r.language ?? "Any"}</dd></div>
-            <div><dt>Number of Artists</dt><dd>{dash(r.performers_needed)}</dd></div>
+            {r.artist_type !== 5 && <div><dt>Number of Artists</dt><dd>{dash(r.performers_needed)}</dd></div>}
           </dl>
         )}
         {r.visibility === "public" && (
@@ -501,6 +501,7 @@ function MediaPanel({ requirementId, items, onChange }: { requirementId: number;
     try {
       const res = await http.delete<Media[]>(`/partner/requirements/${requirementId}/media/${m.id}`);
       onChange(res.data);
+      await success(res.message, "Deleted!");
     } catch (e) {
       await failure(e);
     }
@@ -663,6 +664,13 @@ const EMPTY_FORM = {
 type FormState = typeof EMPTY_FORM;
 
 /** One artist / group asked for ("+ Add Artist / Group"). `key` is only for React. */
+/** Artist Type "Individual Artist": the number of artists is not asked. */
+const INDIVIDUAL = "5";
+
+/** Value of a datetime-local box; `fallback` is shown for older records saved without a time. */
+const dateTimeValue = (date: string, time: string, fallback: string) =>
+  date ? `${date.slice(0, 10)}T${/^\d{2}:\d{2}/.test(time) ? time.slice(0, 5) : fallback}` : "";
+
 type SlotForm = { key: number; art_form_ids: string[]; sub_art_form_ids: string[]; artist_type: string; language_id: string; performers_needed: string };
 const MAX_SLOTS = 10;
 let slotKey = 0;
@@ -701,7 +709,7 @@ const isVocalSub = (name: string) => VOCAL_SUBS.includes(name.trim().toLowerCase
 
 const slotPayload = (s: SlotForm) => ({
   art_form_ids: s.art_form_ids.map(Number), sub_art_form_ids: s.sub_art_form_ids.map(Number), artist_type: s.artist_type || null,
-  language_id: s.language_id || null, performers_needed: s.performers_needed || null,
+  language_id: s.language_id || null, performers_needed: s.artist_type === INDIVIDUAL ? null : s.performers_needed || null,
 });
 
 /** /partner/requirements/create and /partner/requirements/edit?id= */
@@ -748,6 +756,8 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
   const clearOtpError = (k: string) => setErrors((c) => { if (!c[k]) return c; const n = { ...c }; delete n[k]; return n; });
   const isPublic = f.visibility === "public";
   const set = (k: keyof FormState) => (v: string) => setF((c) => ({ ...c, [k]: v }));
+  /** One date-time box, saved as separate date and time fields. */
+  const setDateTime = (d: keyof FormState, t: keyof FormState) => (v: string) => setF((c) => ({ ...c, [d]: v.slice(0, 10), [t]: v.slice(11, 16) }));
   const err = (k: string) => errors[k]?.[0];
   const today = new Date().toISOString().slice(0, 10);
 
@@ -839,10 +849,14 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
           <div className="row g-3">
             <div className="col-md-6"><TextInput name="title" label="Event / Opportunity Title" icon="bi-megaphone" required maxLength={200} placeholder="e.g. Folk evening for hotel guests" value={f.title} onChange={set("title")} error={err("title")} /></div>
             <div className="col-md-6"><SelectInput name="programme_type" label="Event Category" icon="bi-tags" required value={f.programme_type} onChange={set("programme_type")} options={strings(o.programme_types)} placeholder="Select" error={err("programme_type")} /></div>
-            <div className="col-md-6"><TextInput name="event_date" label="Event Start Date" type="date" icon="bi-calendar" required min={today} value={f.event_date} onChange={set("event_date")} error={err("event_date")} /></div>
-            <div className="col-md-6"><TextInput name="event_end_date" label="End Date" type="date" icon="bi-calendar-range" min={f.event_date || today} value={f.event_end_date} onChange={set("event_end_date")} error={err("event_end_date")} help="For multi-day events." /></div>
-            <div className="col-md-6"><TextInput name="event_time" label="Start Time" type="time" icon="bi-clock" required value={f.event_time} onChange={set("event_time")} error={err("event_time")} /></div>
-            <div className="col-md-6"><TextInput name="end_time" label="End Time" type="time" icon="bi-clock-history" value={f.end_time} onChange={set("end_time")} error={err("end_time")} /></div>
+            <div className="col-md-6">
+              <TextInput name="event_start" label="Event Start Date and Time" type="datetime-local" icon="bi-calendar-event" required min={`${today}T00:00`} max="9999-12-31T23:59"
+                value={dateTimeValue(f.event_date, f.event_time, "00:00")} onChange={setDateTime("event_date", "event_time")} error={err("event_date") ?? err("event_time")} help="Choose when the event begins." />
+            </div>
+            <div className="col-md-6">
+              <TextInput name="event_end" label="Event End Date and Time" type="datetime-local" icon="bi-calendar-check" min={f.event_date ? dateTimeValue(f.event_date, f.event_time, "00:00") : `${today}T00:00`} max="9999-12-31T23:59"
+                value={dateTimeValue(f.event_end_date || (f.end_time ? f.event_date : ""), f.end_time, "23:59")} onChange={setDateTime("event_end_date", "end_time")} error={err("event_end_date") ?? err("end_time")} help="For multi-day events, pick the last day and time." />
+            </div>
             <div className="col-md-6"><TextInput name="duration" label="Performance Duration" icon="bi-hourglass-split" maxLength={100} placeholder="e.g. 45 minutes" value={f.duration} onChange={set("duration")} error={err("duration")} /></div>
             <div className="col-md-6"><SelectInput name="audience_size" label="Expected Audience" icon="bi-people" value={f.audience_size} onChange={set("audience_size")} options={strings(o.audience_sizes)} placeholder="Select" error={err("audience_size")} /></div>
             <div className="col-md-6"><TextInput name="budget" label="Honorarium Offered (Mutually agreed amount)" icon="bi-currency-rupee" maxLength={150} placeholder="e.g. Rs 25,000 + travel" value={f.budget} onChange={set("budget")} error={err("budget")} help="Settled directly with the artist." /></div>
@@ -853,7 +867,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-geo-alt" aria-hidden="true" /><div><h2>Venue</h2></div></header>
           <div className="row g-3">
-            <div className="col-md-6"><TextInput name="venue" label="Venue" icon="bi-building" required maxLength={255} value={f.venue} onChange={set("venue")} error={err("venue")} /></div>
+            <div className="col-md-6"><TextInput name="venue" label="Venue" icon="bi-building" required maxLength={255} placeholder="Enter Venue complete Address" value={f.venue} onChange={set("venue")} error={err("venue")} /></div>
             <div className="col-md-6">
               <TextInput name="venue_map_url" label="Venue Google Location" icon="bi-pin-map" type="url" maxLength={500} placeholder="https://maps.app.goo.gl/…" value={f.venue_map_url} onChange={set("venue_map_url")} error={err("venue_map_url")}
                 help={<>In Google Maps open the venue, tap <b>Share</b> and paste the link here.{isWebUrl(f.venue_map_url) && !err("venue_map_url") && <> <a href={f.venue_map_url} target="_blank" rel="noopener noreferrer">Open link</a></>}</>} />
@@ -902,7 +916,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                       error={slotErr(i, "sub_art_form_ids")} />
                   </div>
                   <div className="col-md-6">
-                    <SelectInput name={id("artist_type")} label="Artist Type" icon="bi-person-badge" value={s.artist_type} onChange={(v) => setSlot(s.key, { artist_type: v })}
+                    <SelectInput name={id("artist_type")} label="Artist Type" icon="bi-person-badge" value={s.artist_type} onChange={(v) => setSlot(s.key, v === INDIVIDUAL ? { artist_type: v, performers_needed: "" } : { artist_type: v })}
                       options={o.artist_types} placeholder="Any – artist, group or institute" error={slotErr(i, "artist_type")} />
                   </div>
                   {vocal && (
@@ -911,10 +925,10 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                         options={toOptions(o.languages)} placeholder="Any language" error={slotErr(i, "language_id")} help="For Hindustani / Carnatic Vocal." />
                     </div>
                   )}
-                  <div className="col-md-6">
+                  {s.artist_type !== INDIVIDUAL && <div className="col-md-6">
                     <TextInput name={id("performers_needed")} label="Number of Artists Required" icon="bi-person-plus" inputMode="numeric" value={s.performers_needed}
                       onChange={(v) => setSlot(s.key, { performers_needed: v.replace(/\D/g, "").slice(0, 3) })} error={slotErr(i, "performers_needed")} />
-                  </div>
+                  </div>}
                 </div>
               </div>
             );
@@ -1019,7 +1033,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
 
         <div className="ap-actions">
           <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSlots(initialSlots); resetOtp(); setErrors({}); }}>Reset</button>
-          {isDraft && <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save Draft</button>}
+          {isDraft && <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save as Draft</button>}
           <button type="submit" value="publish" className="cms-btn rounded-2" disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className={`bi ${isDraft ? "bi-send" : "bi-check2"} me-2`} />}
             {isDraft ? (isPublic ? "Publish & Notify Artists" : "Publish") : "Save Changes"}

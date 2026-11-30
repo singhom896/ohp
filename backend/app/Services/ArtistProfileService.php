@@ -212,7 +212,9 @@ class ArtistProfileService
         }
 
         $values = collect($data)->except(['awards', 'keep_documents', 'supporting_documents', ...array_keys(self::FILE_COLUMNS[$type])])->all();
-        $values['portfolio_links'] = array_values(array_unique(array_filter(array_map('trim', $data['portfolio_links'] ?? []))));
+        foreach (['portfolio_links', 'social_links'] as $key) {
+            $values[$key] = array_values(array_unique(array_filter(array_map('trim', $data[$key] ?? []))));
+        }
 
         return [
             'type'   => $type,
@@ -253,6 +255,14 @@ class ArtistProfileService
             foreach ($v['portfolio_links'] ?? [] as $url) {
                 DB::table('artist_portfolio_links')->insert([
                     'registration_type' => $roleId, 'registration_id' => $detailId, 'portfolio_link' => $url,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('artist_social_links')->where('registration_type', $roleId)->where('registration_id', $detailId)->delete();
+            foreach ($v['social_links'] ?? [] as $url) {
+                DB::table('artist_social_links')->insert([
+                    'registration_type' => $roleId, 'registration_id' => $detailId, 'social_link' => $url,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
@@ -414,7 +424,7 @@ class ArtistProfileService
             'gender'        => (string) (self::GENDERS[(string) $value] ?? ''),
             'hosts_programmes' => (string) (self::HOSTS_PROGRAMMES[(string) $value] ?? ''),
             'public_profile', 'declaration', 'privacy', 'authorisation' => $value ? 'Yes' : 'No',
-            'portfolio_links' => implode("\n", (array) $value),
+            'portfolio_links', 'social_links' => implode("\n", (array) $value),
             default         => is_array($value) ? implode(', ', $value) : trim((string) $value),
         };
     }
@@ -435,7 +445,8 @@ class ArtistProfileService
             'pincode' => ['PIN Code', 'Contact & Location'],
         ];
         $common = [
-            'language_ids' => ['Languages', 'Profile'], 'portfolio_links' => ['Work Sample / Portfolio Links', 'Links'],
+            'language_ids' => ['Languages', 'Profile'], 'portfolio_links' => ['Performance Link', 'Links'],
+            'social_links' => ['Social Media Link', 'Links'],
             'public_profile' => ['Public Profile Consent', 'Declarations'],
         ];
 
@@ -505,6 +516,8 @@ class ArtistProfileService
 
             'portfolio_links'   => ['nullable', 'array', 'max:'.self::MAX_LINKS],
             'portfolio_links.*' => ['nullable', 'url:https', 'max:2048'],
+            'social_links'      => ['nullable', 'array', 'max:'.self::MAX_LINKS],
+            'social_links.*'    => ['nullable', 'url:https', 'max:2048'],
 
             'awards'               => ['nullable', 'array', 'max:'.self::MAX_AWARDS],
             'awards.*.ref'         => ['nullable', 'string', 'max:10'],
@@ -524,6 +537,7 @@ class ArtistProfileService
             'pincode.regex'         => 'Enter a valid 6-digit PIN code.',
             'district_id.exists'    => 'Select a district of the selected State / UT.',
             'portfolio_links.*.url' => 'Each link must be a valid https:// address.',
+            'social_links.*.url'    => 'Each link must be a valid https:// address.',
             'declaration.accepted'  => 'Please confirm that the information is accurate.',
             'privacy.accepted'      => 'Please accept the Privacy Policy / data processing consent.',
             'authorisation.accepted'=> 'Please confirm that you are authorised to manage this organisation account.',
@@ -554,7 +568,7 @@ class ArtistProfileService
                 }],
                 'other_subgenre'  => ['nullable', 'required_if:subgenre_id,other', 'string', 'max:150'],
                 'art_tradition'   => ['nullable', 'string', 'max:255'],
-                'years_of_practice' => ['nullable', 'integer', 'between:0,100'],
+                'years_of_practice' => ['required', 'integer', 'between:0,100'],
                 'biography'       => ['required', 'string', 'max:500'],
                 'institutional_affiliation' => ['nullable', 'string', 'max:255'],
                 'profile_photo'   => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
@@ -711,7 +725,7 @@ class ArtistProfileService
                 $ids = array_values(array_unique(array_map('intval', (array) $value)));
                 sort($ids);
                 $v[$k] = $ids;
-            } elseif (in_array($k, ['programme_types', 'venue_types', 'venue_facilities', 'portfolio_links'], true)) {
+            } elseif (in_array($k, ['programme_types', 'venue_types', 'venue_facilities', 'portfolio_links', 'social_links'], true)) {
                 $v[$k] = array_values(array_filter(array_map(fn ($x) => trim((string) $x), (array) $value), 'strlen'));
             } elseif (is_array($value)) {
                 $v[$k] = $value;
@@ -731,6 +745,10 @@ class ArtistProfileService
             ? DB::table('artist_portfolio_links')->where('registration_type', (int) $user->role_id)
                 ->where('registration_id', $detail->id)->orderBy('id')->pluck('portfolio_link')->all()
             : [];
+        $socialLinks = $detail
+            ? DB::table('artist_social_links')->where('registration_type', (int) $user->role_id)
+                ->where('registration_id', $detail->id)->orderBy('id')->pluck('social_link')->all()
+            : [];
 
         $common = [
             'full_name'       => (string) $user->full_name,
@@ -741,6 +759,7 @@ class ArtistProfileService
             'pincode'         => (string) $user->pincode,
             'language_ids'    => $ids($detail->language_id ?? null),
             'portfolio_links' => $links,
+            'social_links'    => $socialLinks,
             'public_profile'  => (bool) ($detail->public_profile ?? false),
             'declaration'     => (bool) ($detail->declaration_accepted_at ?? false),
         ];

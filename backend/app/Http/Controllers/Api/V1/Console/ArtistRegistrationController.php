@@ -123,6 +123,9 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $data['district_name'] = $artist->district ? \DB::table('districts')->where('id', $artist->district)->value('DistrictName') : null;
         $data['can_change_status'] = (int) $artist->verified_status === 0 && $this->can('/artist', 'edit');
         $data['status_label'] = self::STATUS_LABELS[(string) (int) $artist->verified_status] ?? '—';
+        // Performance calls (physical / online), optional before the decision.
+        $data['performances'] = app(\App\Services\ArtistPerformanceService::class)->history((int) $artist->id);
+        $data['can_close_performance'] = in_array((int) $artist->verified_status, [0, 3], true) && $this->can('/artist', 'edit');
         // Remarks sent with the latest "Request Changes".
         $data['changesRequested'] = (int) $artist->verified_status === 3
             ? \DB::table('artist_status_histories')->where('user_id', $artist->id)->where('new_status', 3)->latest('id')->value('remarks')
@@ -193,6 +196,9 @@ class ArtistRegistrationController extends ArtistRegistrationBase
             'headquarters' => $zcc?->headquarters,
             'states' => $zcc ? \DB::table('zcc_states as z')->join('states as s', 's.id', '=', 'z.state_id')
                 ->where('z.zcc_id', $zcc->id)->orderBy('s.StateName')->pluck('s.StateName') : [],
+            // State / UT filter of the list.
+            'state_options' => $zcc ? \DB::table('zcc_states as z')->join('states as s', 's.id', '=', 'z.state_id')
+                ->where('z.zcc_id', $zcc->id)->orderBy('s.StateName')->distinct()->get(['s.id', 's.StateName as name']) : [],
         ];
     }
 

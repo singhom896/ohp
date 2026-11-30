@@ -2,7 +2,7 @@
 
 // Email or Mobile number with inline OTP verification, for the registration form.
 //
-//   1. Not Verified : value + [Send OTP]
+//   1. Idle         : value + [Send OTP], no status badge
 //   2. OTP Sent     : value locked (pencil = change it), 6-digit OTP + [Verify OTP],
 //                     expiry + resend countdown. A complete 6-digit OTP (typed or
 //                     pasted / SMS autofill) is verified automatically.
@@ -172,7 +172,7 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
     ? { cls: "otp-badge--ok", icon: "bi-patch-check-fill", text: "Verified" }
     : state === "sent"
       ? { cls: "otp-badge--sent", icon: "bi-hourglass-split", text: "OTP Sent" }
-      : { cls: "otp-badge--no", icon: "bi-exclamation-circle", text: "Not Verified" };
+      : null; // nothing to show before an OTP is requested
 
   const valueInput = channel === "email" ? (
     <input
@@ -220,8 +220,12 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
         <label htmlFor={id}>
           {label ?? cfg.label} <span className="req">*</span>
         </label>
-        <span className={`otp-badge ${badge.cls}`} aria-live="polite">
-          <i className={`bi ${badge.icon}`} aria-hidden="true" /> {badge.text}
+        <span aria-live="polite">
+          {badge && (
+            <span className={`otp-badge ${badge.cls}`}>
+              <i className={`bi ${badge.icon}`} aria-hidden="true" /> {badge.text}
+            </span>
+          )}
         </span>
       </div>
 

@@ -8,7 +8,6 @@
 .otp-console .otp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-bottom:7px}
 .otp-console .otp-field .otp-head label{margin-bottom:0;line-height:24px}
 .otp-badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid;white-space:nowrap;line-height:1}
-.otp-badge--no{color:#c0392b;background:#fdecea;border-color:#f3b8b3}
 .otp-badge--sent{color:#9a5b00;background:#fff4e0;border-color:#f3d39b}
 .otp-badge--ok{color:#1e7b3c;background:#e7f5ec;border-color:#a9dcb9}
 .otp-row{display:flex;gap:8px;align-items:stretch}

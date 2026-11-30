@@ -36,6 +36,7 @@ abstract class ArtistRegistrationBase extends Controller
 protected function validateListFilters(Request $request): array
 {
     return $request->validate([
+        'state_id' => ['nullable', 'integer'],
         'search' => ['nullable', 'string', 'max:255'],
         'registration_status' => [
             'nullable',
@@ -99,7 +100,7 @@ protected function artistList(array $filters, int $perPage = 15)
             'u.state',
             'u.verified_status',
             'c.name as country_name',
-            'r.name as region_name',
+            DB::raw('COALESCE((SELECT st."StateName" FROM states st WHERE st.id = u.state), r.name) as region_name'),
 
             // Individual
             'ar.id as individual_id',
@@ -137,6 +138,15 @@ protected function artistList(array $filters, int $perPage = 15)
 	if (isset($filters['registration_status']) && $filters['registration_status'] !== '') {
 		$query->where('u.verified_status', (int) $filters['registration_status']);
 	}
+
+    // State / UT filter (ZCC: one of its member States / UTs; the zone limit above still applies).
+    // Older records without a State are matched by their region, as in ZccScope.
+    if (!empty($filters['state_id'])) {
+        $stateId = (int) $filters['state_id'];
+        $regionId = ZccScope::regionForState($stateId);
+        $query->where(fn ($w) => $w->where('u.state', $stateId)
+            ->when($regionId, fn ($x) => $x->orWhere(fn ($r) => $r->whereNull('u.state')->where('u.region_id', $regionId))));
+    }
 
     // Search filter
     if (!empty($filters['search'])) {
@@ -572,6 +582,10 @@ protected function artistList(array $filters, int $perPage = 15)
             };
             $remarks = trim($validated['remarks'] ?? '');
 
+            if (in_array($newStatus, [1, 2], true)) {
+                \App\Services\ArtistPerformanceService::closeOnDecision((int) $user->id);
+            }
+
             DB::table('users')
                 ->where('id', $user->id)
                 ->update([
@@ -627,6 +641,10 @@ protected function artistList(array $filters, int $perPage = 15)
             ->where('registration_type', $typeId)
             ->where('registration_id', $detailId)
             ->pluck('portfolio_link');
+        $socialLinks = DB::table('artist_social_links')
+            ->where('registration_type', $typeId)
+            ->where('registration_id', $detailId)
+            ->pluck('social_link');
         $languageIds = array_filter(explode(',', (string) ($individual->language_id ?? $group->language_id ?? $institution->language_id ?? '')));
         $languages = $languageIds
             ? DB::table('art_languages')->whereIn('id', $languageIds)->pluck('name')
@@ -664,6 +682,7 @@ protected function artistList(array $filters, int $perPage = 15)
             'region',
             'artForms',
             'awards',
+            'socialLinks',
             'portfolioLinks',
             'languages',
             'rejectionReason',

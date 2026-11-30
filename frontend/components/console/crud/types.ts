@@ -34,6 +34,8 @@ export type FieldDef = {
   disabledIf?: (v: Values, ctx: FormContext) => boolean;
   /** Key in the loaded item holding the current file URL (file fields). */
   currentUrlKey?: string;
+  /** Image file fields: show the current / newly chosen image below the fields. */
+  preview?: boolean;
   /** Clear these fields when this one changes (e.g. region when country changes). */
   resets?: string[];
   /** Sent with the form but never shown (e.g. country_id, always India). */

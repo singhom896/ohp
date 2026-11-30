@@ -19,5 +19,5 @@ export default async function HomeBanners() {
   const banners = await getBanners();
   if (!banners.length) return <HomeBannersPlaceholder />;
 
-  return <HeroCarousel slides={banners.map((b) => ({ key: b.id, image: b.image, alt: b.title, title: b.title }))} />;
+  return <HeroCarousel slides={banners.map((b) => ({ key: b.id, image: b.image, alt: b.title || "Opportunity Hub for Indian Artists", title: b.title ?? undefined }))} />;
 }

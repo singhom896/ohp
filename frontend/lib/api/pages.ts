@@ -38,6 +38,7 @@ export const getMedia = () => get<MediaData>("/public/media");
 
 // ---- Events (/events, /events/view?id=)
 export type EventCard = {
+  kind?: "posted"; // posted by an Engagement Partner
   id: number; title: string; venue: string | null; place: string | null; organised_by: string | null;
   start_date: string; start_time: string | null; end_date: string | null; end_time: string | null;
   excerpt: string; image: string | null; upcoming: boolean;
@@ -47,6 +48,7 @@ export const getEvents = (q: { type?: string; title?: string; state_id?: string;
   get<EventsData>("/public/events", q);
 export type EventDetail = { item: EventCard & { description: string; address: string | null; pincode: string | null }; photos: Photo[]; videos: Video[] };
 export const getEvent = (id: number) => get<EventDetail>(`/public/events/${id}`);
+export const getPostedEvent = (id: number) => get<EventDetail>(`/public/events/posted/${id}`);
 
 // ---- Artists (/artist-list, /artist-list/view?id=)
 export type ArtistCard = {
@@ -61,7 +63,7 @@ export const getArtists = (q: { search?: string; type?: string; art_form?: strin
   get<ArtistsData>("/public/artists", q);
 export type ArtistDetail = {
   item: ArtistCard & {
-    about: string | null; facts: { label: string; value: string }[]; languages: string[]; links: string[];
+    about: string | null; facts: { label: string; value: string }[]; languages: string[]; links: string[]; social_links?: string[];
     awards: { name: string; year: number | null; description: string | null }[];
   };
 };

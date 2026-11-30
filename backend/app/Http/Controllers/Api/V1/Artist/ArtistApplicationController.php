@@ -65,6 +65,9 @@ class ArtistApplicationController extends Controller
             'changes_requested' => (int) $user->verified_status === 3
                 ? DB::table('artist_status_histories')->where('user_id', $user->id)->where('new_status', 3)->latest('id')->value('remarks')
                 : null,
+            'performance'     => in_array((int) $user->verified_status, [0, 3], true)
+                ? app(\App\Services\ArtistPerformanceService::class)->open($user->id)
+                : null,
             'pending'         => $pending ? $this->summary($pending) : null,
             'draft'           => $editable && $editable->status === Revision::STATUS_DRAFT ? $this->summary($editable) : null,
             'rejected'        => $editable && $editable->status === Revision::STATUS_REJECTED ? $this->summary($editable) : null,

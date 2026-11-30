@@ -17,6 +17,7 @@ import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
+import { PerformanceDetails, type PerformanceCall } from "./artist-performance";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
@@ -222,6 +223,7 @@ type Overview = {
   mode: "direct" | "request";
   initial_rejection: string | null;
   changes_requested?: string | null;
+  performance?: PerformanceCall | null;
   pending: Summary | null;
   draft: Summary | null;
   rejected: Summary | null;
@@ -253,6 +255,8 @@ export function ApplicationOverview() {
 
 function OverviewBody({ d }: { d: Overview }) {
   const open = d.pending ?? d.draft ?? d.rejected;
+  // Until the artist completes the profile, a pending registration is shown as "Draft".
+  const isDraft = d.verified_status === 0 && !d.profile_completed;
   return (
     <>
       <section className="oh-card ar-hero">
@@ -262,7 +266,7 @@ function OverviewBody({ d }: { d: Overview }) {
         <div className="flex-grow-1 min-w-0">
           <div className="d-flex flex-wrap align-items-center gap-2">
             <h2 className="ar-hero-name">{d.profile.name || "—"}</h2>
-            <span className={`badge ${APP_STATUS[d.verified_status] ?? "bg-secondary"} ar-pill`}>{d.status_label}</span>
+            <span className={`badge ${isDraft ? "bg-secondary" : APP_STATUS[d.verified_status] ?? "bg-secondary"} ar-pill`}>{isDraft ? "Draft" : d.status_label}</span>
           </div>
           <div className="ar-hero-meta">
             <span><i className="bi bi-person-badge" /> {d.type_label}</span>
@@ -282,6 +286,12 @@ function OverviewBody({ d }: { d: Overview }) {
         </div>
       </section>
 
+      {d.performance && (
+        <div className="alert alert-info">
+          <b><i className="bi bi-mic me-2" aria-hidden="true" />You are invited for a performance.</b>
+          <div className="mt-1"><PerformanceDetails call={d.performance} /></div>
+        </div>
+      )}
       {d.verified_status === 3 && (
         <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
           <div className="flex-grow-1">
@@ -307,8 +317,8 @@ function OverviewBody({ d }: { d: Overview }) {
           done={d.verified_status === 1}
           warn={d.verified_status === 2 || d.verified_status === 3}
           icon={d.verified_status === 2 ? "bi-x-circle" : d.verified_status === 3 ? "bi-pencil-square" : "bi-patch-check"}
-          title={d.verified_status === 1 ? "Approved" : d.verified_status === 2 ? "Rejected" : d.verified_status === 3 ? "Changes requested" : "Under review"}
-          text={d.verified_status === 1 ? "Your profile is live" : d.verified_status === 2 ? "Correct and resubmit" : d.verified_status === 3 ? "Update your profile" : "Awaiting ZCC / Admin review"}
+          title={d.verified_status === 1 ? "Approved" : d.verified_status === 2 ? "Rejected" : d.verified_status === 3 ? "Changes requested" : isDraft ? "Not yet under review" : "Under review"}
+          text={d.verified_status === 1 ? "Your profile is live" : d.verified_status === 2 ? "Correct and resubmit" : d.verified_status === 3 ? "Update your profile" : isDraft ? "Complete your profile first" : "Awaiting ZCC / Admin review"}
         />
       </div>
 
@@ -316,7 +326,7 @@ function OverviewBody({ d }: { d: Overview }) {
         <div className="col-lg-7">
           <Panel icon="bi-arrow-left-right" title="Profile Updates">
             {d.mode === "direct" ? (
-              <p className="mb-3">Your registration is still under review, so changes you make on <b>My Profile</b> are saved directly.</p>
+              <p className="mb-3">{isDraft ? "Your profile is not complete yet. Changes" : "Your registration is still under review, so changes"} you make on <b>My Profile</b> are saved directly.</p>
             ) : open ? (
               <div className={`ar-open ar-open-${open.status}`}>
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-1">

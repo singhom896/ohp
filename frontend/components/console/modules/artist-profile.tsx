@@ -75,6 +75,9 @@ const STATUS: Record<number, [string, string, string]> = {
   3: ["Changes requested", "bg-info text-dark", "Your Zonal Cultural Centre has asked you to update your profile."],
 };
 
+/** Pending registration whose profile the artist has not completed yet. */
+const DRAFT_STATUS: [string, string, string] = ["Draft", "bg-secondary", "Your profile is not complete yet."];
+
 let keySeq = 0;
 const newKey = () => `n${++keySeq}`;
 
@@ -203,6 +206,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const [newDocs, setNewDocs] = useState<File[]>([]);
   const [keepDocs, setKeepDocs] = useState<string[]>(() => ((data.files.supporting_documents as Doc[] | undefined) ?? []).map((d) => d.path));
   const [links, setLinks] = useState<{ key: string; url: string }[]>(() => asList(data.values.portfolio_links).map((url) => ({ key: newKey(), url })));
+  const [social, setSocial] = useState<{ key: string; url: string }[]>(() => asList(data.values.social_links).map((url) => ({ key: newKey(), url })));
   const [awards, setAwards] = useState<Award[]>(() => data.awards.map((a) => ({ ...a, key: newKey() })));
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -243,6 +247,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (type !== "individual") { need("address", "Address"); need("designation", "Designation"); }
     if (text("pincode") && !/^[1-9]\d{5}$/.test(text("pincode"))) e.pincode = ["Enter a valid 6-digit PIN code."];
     links.forEach((l, i) => { if (l.url.trim() && !/^https:\/\/\S+\.\S+/.test(l.url.trim())) e[`portfolio_links.${i}`] = ["Use a full https:// link."]; });
+    social.forEach((l, i) => { if (l.url.trim() && !/^https:\/\/\S+\.\S+/.test(l.url.trim())) e[`social_links.${i}`] = ["Use a full https:// link."]; });
     awards.forEach((a, i) => { if (!a.name.trim()) e[`awards.${i}.name`] = ["Enter the award / recognition name."]; });
     if (!v.declaration) e.declaration = ["Please confirm that the information is accurate."];
 
@@ -250,6 +255,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       need("art_form_id", "Primary art category");
       if (hasSubArtForms) need("subgenre_id", "Specific art form");
       if (text("subgenre_id") === "other") need("other_subgenre", "Art form name");
+      need("years_of_practice", "Years of practice");
       need("biography", "Artist introduction");
       if (text("biography").length > 500) e.biography = ["Keep the introduction within 500 characters."];
     } else if (type === "group") {
@@ -282,7 +288,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
   function buildForm(): FormData {
     const fd = new FormData();
-    const skip = new Set(["portfolio_links"]);
+    const skip = new Set(["portfolio_links", "social_links"]);
     for (const [k, val] of Object.entries(v)) {
       if (skip.has(k)) continue;
       if (Array.isArray(val)) val.forEach((x) => fd.append(`${k}[]`, String(x)));
@@ -291,6 +297,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     }
     if (type === "organisation" && text("hosts_programmes") === "no") fd.delete("programme_types[]");
     links.filter((l) => l.url.trim()).forEach((l) => fd.append("portfolio_links[]", l.url.trim()));
+    social.filter((l) => l.url.trim()).forEach((l) => fd.append("social_links[]", l.url.trim()));
     awards.forEach((a, i) => {
       if (a.ref) fd.append(`awards[${i}][ref]`, a.ref);
       fd.append(`awards[${i}][name]`, a.name);
@@ -337,7 +344,9 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     }
   }
 
-  const status = data.verified_status !== null ? STATUS[data.verified_status] : null;
+  // Until the artist completes the profile, a pending registration is shown as "Draft".
+  const isDraft = data.verified_status === 0 && !data.profile_completed;
+  const status = isDraft ? DRAFT_STATUS : data.verified_status !== null ? STATUS[data.verified_status] : null;
   const serverErrors = Object.values(errors).flat();
   const docs = (data.files.supporting_documents as Doc[] | undefined) ?? [];
   const fileUrl = (k: string) => (typeof data.files[k] === "string" ? (data.files[k] as string) : null);
@@ -384,7 +393,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   );
 
   const linksSection = (
-    <Section icon="bi-link-45deg" title={type === "group" ? "Performance / Portfolio Links" : "Performance / Work Sample Links"}
+    <Section icon="bi-link-45deg" title="Performance Link"
       hint="YouTube, website or any other page that shows your work. Use full https:// links.">
       <div className="col-12">
         {links.map((l, i) => (
@@ -400,6 +409,30 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
         ))}
         {links.length < o.limits.links && (
           <button type="button" className="border-btn rounded-2 ap-add" onClick={() => setLinks((cur) => [...cur, { key: newKey(), url: "" }])}>
+            <i className="bi bi-plus-lg me-1" /> Add link
+          </button>
+        )}
+      </div>
+    </Section>
+  );
+
+  const socialSection = (
+    <Section icon="bi-share" title="Social Media Link"
+      hint="Facebook, Instagram, X or any other social media profile. Use full https:// links.">
+      <div className="col-12">
+        {social.map((l, i) => (
+          <div key={l.key} className="ap-repeat-row">
+            <div className="flex-grow-1">
+              <TextInput name={`social_links_${i}`} label={`Link ${i + 1}`} icon="bi-globe2" type="url" placeholder="https://"
+                value={l.url} onChange={(url) => setSocial((cur) => cur.map((x) => (x.key === l.key ? { ...x, url } : x)))} error={err(`social_links.${i}`)} />
+            </div>
+            <button type="button" className="btn btn-outline-danger ap-remove" aria-label={`Remove social media link ${i + 1}`} onClick={() => setSocial((cur) => cur.filter((x) => x.key !== l.key))}>
+              <i className="bi bi-trash" />
+            </button>
+          </div>
+        ))}
+        {social.length < o.limits.links && (
+          <button type="button" className="border-btn rounded-2 ap-add" onClick={() => setSocial((cur) => [...cur, { key: newKey(), url: "" }])}>
             <i className="bi bi-plus-lg me-1" /> Add link
           </button>
         )}
@@ -595,7 +628,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                   error={err("art_tradition")} help="e.g. regional style, gharana, folk tradition or speciality." />
               </Col>
               <Col size="col-lg-2 col-md-6">
-                <TextInput name="years_of_practice" label="Years of Practice" icon="bi-hourglass-split" inputMode="numeric" value={text("years_of_practice")}
+                <TextInput name="years_of_practice" label="Years of Practice" required icon="bi-hourglass-split" inputMode="numeric" value={text("years_of_practice")}
                   onChange={(val) => set("years_of_practice")(val.replace(/\D/g, "").slice(0, 3))} error={err("years_of_practice")} />
               </Col>
               {vocal && (
@@ -627,6 +660,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               </Col>
             </Section>
             {linksSection}
+            {socialSection}
             {awardsSection}
           </>
         )}
@@ -707,6 +741,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               {documentsField}
             </Section>
             {linksSection}
+            {socialSection}
             {awardsSection}
           </>
         )}
@@ -834,6 +869,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               {documentsField}
             </Section>
             {linksSection}
+            {socialSection}
             {awardsSection}
           </>
         )}

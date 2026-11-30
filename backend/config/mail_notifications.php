@@ -10,6 +10,7 @@ return [
     // Artist Application (profile update requests)
     'artist_approval' => env('MAIL_NOTIFY_ARTIST_APPROVAL', true),
     'artist_rejection' => env('MAIL_NOTIFY_ARTIST_REJECTION', true),
+    'artist_performance' => env('MAIL_NOTIFY_ARTIST_PERFORMANCE', true), // called for a performance
     'artist_profile_submission' => env('MAIL_NOTIFY_ARTIST_PROFILE_SUBMISSION', true),
     'zcc_profile_action' => env('MAIL_NOTIFY_ZCC_PROFILE_ACTION', true),
 

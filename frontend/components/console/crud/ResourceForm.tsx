@@ -4,13 +4,13 @@
 // title + Back button, error list, `form.form-box` with x-*-input fields in a
 // Bootstrap grid, Submit/Update + Reset. Server-side validation (422) errors
 // are shown under each field, like @error().
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { ErrorList, FileInput, FormButtons, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
-import { setFlash } from "../ui/flash";
+import { success } from "../ui/alerts";
 import RichTextEditor from "../ui/RichTextEditor";
 import { fetchCached, useApiData } from "./useApi";
 import { INDIA_COUNTRY_ID } from "./common";
@@ -81,7 +81,7 @@ export default function ResourceForm({ config, id }: Props) {
         body = fd;
       }
       const res = await http.post(editing ? `${config.endpoint}/${id}` : config.endpoint, body);
-      setFlash(res.message);
+      await success(res.message, editing ? "Updated!" : "Added!");
       router.push(config.listHref);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -189,10 +189,40 @@ export default function ResourceForm({ config, id }: Props) {
                   setMessage(null);
                 }}
               />
+
+              {config.fields.filter((f) => f.preview).map((f) => (
+                <ImagePreview
+                  key={f.name}
+                  label={f.label}
+                  file={files[f.name]?.[0]}
+                  url={f.currentUrlKey ? (item.data?.item?.[f.currentUrlKey] as string | null) : null}
+                />
+              ))}
             </div>
           </form>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Current image, or the newly chosen file before it is saved. */
+function ImagePreview({ label, file, url }: { label: string; file?: File; url?: string | null }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const image = file?.type.startsWith("image/") ? file : undefined;
+  useEffect(() => {
+    if (!image || !ref.current) return;
+    const src = URL.createObjectURL(image);
+    ref.current.src = src;
+    return () => URL.revokeObjectURL(src);
+  }, [image]);
+
+  if (!image && !url) return null;
+  return (
+    <div className="col-12 mb-3">
+      <div className="fw-bold mb-2">{image ? `New ${label} (not saved yet)` : `Current ${label}`}</div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- uploads are served by the Laravel host */}
+      <img key={image ? "new" : "current"} ref={ref} src={image ? undefined : url ?? undefined} alt={label} className="img-fluid rounded-3 border" style={{ maxHeight: 420 }} />
     </div>
   );
 }

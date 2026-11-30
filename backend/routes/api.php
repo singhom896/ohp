@@ -41,6 +41,7 @@ Route::prefix('v1')->group(function () {
         Route::get('media', 'media');
         Route::get('events', 'events');
         Route::get('events/{id}', 'event')->whereNumber('id');
+        Route::get('events/posted/{id}', 'postedEvent')->whereNumber('id');
         Route::get('home', 'home');
         Route::get('artists', 'artists');
         Route::get('artists/{id}', 'artist')->whereNumber('id');
@@ -277,6 +278,7 @@ Route::prefix('v1')->group(function () {
         Route::post('modules/reorder', [Console\ModuleController::class, 'reorder'])->middleware('api.permission:/modules,edit');
         Route::get('menus/options', [Console\MenuController::class, 'options'])->middleware('api.permission:/menus,create|edit');
         Route::get('menus/tree', [Console\MenuController::class, 'tree'])->middleware('api.permission:/menus,edit');
+        Route::post('banners/reorder', [Console\BannerController::class, 'reorder'])->middleware('api.permission:/banners,edit');
         Route::post('menus/reorder', [Console\MenuController::class, 'reorder'])->middleware('api.permission:/menus,edit');
 
         foreach ($resources as [$prefix, $controller, $module, $hasDelete]) {
@@ -315,6 +317,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('{token}', 'showState')->whereUuid('token')->middleware('api.permission:/artist,create');
                 Route::post('{token}/process', 'processBatch')->whereUuid('token')->middleware('api.permission:/artist,create');
                 Route::get('{token}/report', 'report')->whereUuid('token')->middleware('api.permission:/artist,create');
+            });
+
+            Route::controller(Console\ArtistPerformanceController::class)->prefix('{id}/performance')->whereNumber('id')->middleware('api.permission:/artist,edit')->group(function () {
+                Route::post('/', 'store');
+                Route::patch('{callId}', 'update')->whereNumber('callId');
             });
 
             Route::controller(Console\ArtistRegistrationController::class)->group(function () {

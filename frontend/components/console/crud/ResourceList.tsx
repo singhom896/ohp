@@ -8,10 +8,9 @@ import { useEffect, useState } from "react";
 import { http } from "@/lib/api/http";
 import { useConsole } from "@/context/ConsoleContext";
 import DataTable, { type Column } from "../ui/DataTable";
-import PageHeader, { ErrorBox, Loader, SuccessBox } from "../ui/PageHeader";
+import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import StatusSwitch from "../ui/StatusSwitch";
 import { confirmDelete, failure, success } from "../ui/alerts";
-import { useFlash } from "../ui/flash";
 import { fetchCached, useApiData } from "./useApi";
 import type { ListConfig } from "./types";
 
@@ -20,7 +19,6 @@ type ListData = { items: Row[]; country_locked?: boolean; selected_country?: num
 
 export default function ResourceList<T extends Row>(cfg: ListConfig<T>) {
   const { can } = useConsole();
-  const [flash, clearFlash] = useFlash();
   const [country, setCountry] = useState("");
   const [applied, setApplied] = useState("");
 
@@ -104,7 +102,6 @@ export default function ResourceList<T extends Row>(cfg: ListConfig<T>) {
   return (
     <div className="container-fluid">
       <PageHeader title={cfg.title} backHref={cfg.backHref} />
-      <SuccessBox message={flash} onClose={clearFlash} />
       <ErrorBox message={error} />
 
       {cfg.countryFilter && data && !data.country_locked && (

@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  *   GET /public/documents            bulletin documents, paged + search     (/bulletin)
  *   GET /public/media                albums, videos, event photos/videos    (/gallery)
  *   GET /public/events               upcoming / past events + filters       (/events)
+ *   GET /public/events/posted/{id}   one event posted by a partner       (/events/view?post=)
  *   GET /public/events/{id}          one event with its media               (/events/view)
  *   GET /public/artists              approved artists, paged + filters      (/artist-list)
  *   GET /public/artists/{id}         one approved artist's public profile   (/artist-list/view)
@@ -179,34 +180,88 @@ class PublicPagesController extends Controller
         ]);
         $type = $data['type'] ?? 'upcoming';
 
-        $base = DB::table('events as e')->where('e.is_active', 1)->where('e.is_deleted', 0);
-        $filtered = (clone $base)
+        // Event Management events + events posted publicly by Engagement Partners, as one list.
+        $events = DB::table('events as e')->where('e.is_active', 1)->where('e.is_deleted', 0)
             ->when($data['title'] ?? null, fn ($q, $v) => $q->where('e.title', 'ilike', '%' . $v . '%'))
-            ->when($data['state_id'] ?? null, fn ($q, $v) => $q->where('e.state_id', $v))
-            ->when($data['city'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('e.city', 'ilike', '%' . $v . '%')
-                ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('districts as dd')->whereColumn('dd.id', 'e.district_id')
-                    ->where('dd.DistrictName', 'ilike', '%' . $v . '%'))))
-            ->when($data['date'] ?? null, fn ($q, $v) => $q->whereDate('e.event_date', $v));
+            ->when($data['date'] ?? null, fn ($q, $v) => $q->whereDate('e.event_date', $v))
+            ->selectRaw("'event' as kind, e.id, CAST(e.event_date AS timestamp) as starts_at, CASE WHEN e.event_date >= ? THEN 1 ELSE 0 END as is_upcoming", [now()]);
+        // A posted event stays "upcoming" until its last day is over.
+        $posted = DB::table('booking_requirements as e')->where('e.visibility', 'public')->whereIn('e.status', ['open', 'booked'])
+            ->when($data['title'] ?? null, fn ($q, $v) => $q->where('e.title', 'ilike', '%' . $v . '%'))
+            ->when($data['date'] ?? null, fn ($q, $v) => $q->whereDate('e.event_date', '<=', $v)
+                ->whereRaw('COALESCE(e.event_end_date, e.event_date) >= ?', [\Illuminate\Support\Carbon::parse($v)->toDateString()]))
+            ->selectRaw("'posted' as kind, e.id, CAST(e.event_date AS timestamp) as starts_at, CASE WHEN COALESCE(e.event_end_date, e.event_date) >= ? THEN 1 ELSE 0 END as is_upcoming", [now()->toDateString()]);
+        foreach ([$events, $posted] as $q) {
+            $q->when($data['state_id'] ?? null, fn ($w, $v) => $w->where('e.state_id', $v))
+                ->when($data['city'] ?? null, fn ($w, $v) => $w->where(fn ($x) => $x->where('e.city', 'ilike', '%' . $v . '%')
+                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('districts as dd')->whereColumn('dd.id', 'e.district_id')
+                        ->where('dd.DistrictName', 'ilike', '%' . $v . '%'))));
+        }
+        $all = fn () => DB::query()->fromSub((clone $events)->unionAll(clone $posted), 'x');
 
-        $page = (clone $filtered)
-            ->where('e.event_date', $type === 'upcoming' ? '>=' : '<', now())
-            ->leftJoin('states as s', 's.id', '=', 'e.state_id')
-            ->leftJoin('districts as d', 'd.id', '=', 'e.district_id')
-            ->orderBy('e.event_date', $type === 'upcoming' ? 'asc' : 'desc')
-            ->select(['e.*', 's.StateName as state_name', 'd.DistrictName as district_name'])
+        $page = $all()->where('is_upcoming', $type === 'upcoming' ? 1 : 0)
+            ->orderBy('starts_at', $type === 'upcoming' ? 'asc' : 'desc')->orderBy('kind')->orderBy('id')
             ->paginate(9, ['*'], 'page', (int) ($data['page'] ?? 1));
 
-        $covers = $this->eventCovers(collect($page->items())->pluck('id'));
+        $keys = collect($page->items());
+        $eventIds = $keys->where('kind', 'event')->pluck('id');
+        $rows = DB::table('events as e')
+            ->leftJoin('states as s', 's.id', '=', 'e.state_id')
+            ->leftJoin('districts as d', 'd.id', '=', 'e.district_id')
+            ->whereIn('e.id', $eventIds)
+            ->get(['e.*', 's.StateName as state_name', 'd.DistrictName as district_name'])->keyBy('id');
+        $covers = $this->eventCovers($eventIds);
+        $posts = \App\Models\BookingRequirement::query()->whereIn('id', $keys->where('kind', 'posted')->pluck('id'))->get()->keyBy('id');
 
         return $this->success([
-            'items'  => collect($page->items())->map(fn ($e) => $this->eventCard($e, $covers->get($e->id)))->values(),
+            'items'  => $keys->map(fn ($k) => $k->kind === 'posted'
+                ? $this->postedEventCard($posts[$k->id])
+                : $this->eventCard($rows[$k->id], $covers->get($k->id)))->values(),
             'meta'   => $this->meta($page),
             'counts' => [
-                'upcoming' => (clone $filtered)->where('e.event_date', '>=', now())->count(),
-                'past'     => (clone $filtered)->where('e.event_date', '<', now())->count(),
+                'upcoming' => $all()->where('is_upcoming', 1)->count(),
+                'past'     => $all()->where('is_upcoming', 0)->count(),
             ],
             'states' => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
         ]);
+    }
+
+    /** An event posted by an Engagement Partner (public and open / booked; past ones too). No contact details. */
+    public function postedEvent(int $id): JsonResponse
+    {
+        $r = \App\Models\BookingRequirement::query()->whereIn('status', ['open', 'booked'])->where('visibility', 'public')->find($id);
+        abort_unless($r, 404, 'Event not found.');
+
+        return $this->success([
+            'item' => $this->postedEventCard($r) + [
+                'description' => nl2br(e((string) $r->description)),
+                'address'     => null,
+                'pincode'     => null,
+            ],
+            'photos' => [],
+            'videos' => [],
+        ]);
+    }
+
+    private function postedEventCard(\App\Models\BookingRequirement $r): array
+    {
+        $c = $this->opportunityCard($r);
+
+        return [
+            'kind'         => 'posted',
+            'id'           => $c['id'],
+            'title'        => $c['title'],
+            'venue'        => $c['venue'],
+            'place'        => $c['place'] ?: null,
+            'organised_by' => $c['organisation'],
+            'start_date'   => $c['event_date'],
+            'start_time'   => $c['event_time'],
+            'end_date'     => $c['event_end_date'],
+            'end_time'     => $c['end_time'],
+            'excerpt'      => Str::limit(trim(preg_replace('/\s+/', ' ', (string) $r->description)), 150),
+            'image'        => null,
+            'upcoming'     => ($c['event_end_date'] ?? $c['event_date']) >= now()->toDateString(),
+        ];
     }
 
     public function event(int $id): JsonResponse
@@ -326,6 +381,8 @@ class PublicPagesController extends Controller
 
         $links = DB::table('artist_portfolio_links')->where('registration_type', $a->role_id)->where('registration_id', $detail->id)
             ->orderBy('id')->pluck('portfolio_link')->filter(fn ($u) => preg_match('#^https?://#i', $u))->values();
+        $socialLinks = DB::table('artist_social_links')->where('registration_type', $a->role_id)->where('registration_id', $detail->id)
+            ->orderBy('id')->pluck('social_link')->filter(fn ($u) => preg_match('#^https?://#i', $u))->values();
         $awards = DB::table('artist_awards as aw')->leftJoin('art_award_masters as m', 'm.id', '=', 'aw.award_id')
             ->where('aw.registration_type', $a->role_id)->where('aw.registration_id', $detail->id)->orderBy('aw.award_year', 'desc')
             ->get([DB::raw('COALESCE(m.name, aw.award_name) as name'), 'aw.award_year as year', 'aw.description'])
@@ -362,6 +419,7 @@ class PublicPagesController extends Controller
                 'facts'     => collect($facts)->map(fn ($v, $k) => ['label' => $k, 'value' => (string) $v])->values(),
                 'languages' => $languageIds ? DB::table('art_languages')->whereIn('id', $languageIds)->orderBy('name')->pluck('name') : [],
                 'links'     => $links,
+                'social_links' => $socialLinks,
                 'awards'    => $awards,
             ],
         ]);

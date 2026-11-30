@@ -27,9 +27,6 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <StatsStrip />
       </Suspense>
-      <Suspense fallback={<OpportunityGridPlaceholder />}>
-        <OpportunityGrid />
-      </Suspense>
       <HowItWorks />
       <Suspense fallback={<GalleryPlaceholder />}>
         <GalleryGrid />
@@ -37,6 +34,9 @@ export default function HomePage() {
       <Testimonials />
       <Suspense fallback={null}>
         <ZccSection />
+      </Suspense>
+      <Suspense fallback={<OpportunityGridPlaceholder />}>
+        <OpportunityGrid />
       </Suspense>
       <CtaBand />
       <ScrollReveal />

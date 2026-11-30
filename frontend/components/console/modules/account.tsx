@@ -9,7 +9,8 @@ import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
 import { useApiData } from "../crud/useApi";
 import { GENDER_OPTIONS } from "../crud/common";
-import PageHeader, { Loader, SuccessBox } from "../ui/PageHeader";
+import PageHeader, { Loader } from "../ui/PageHeader";
+import { success } from "../ui/alerts";
 import { ErrorList, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
 
 type ZccProfile = {
@@ -87,16 +88,14 @@ function useSubmit() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
 
   async function run(fn: () => Promise<{ message: string }>) {
     setBusy(true);
     setErrors({});
     setMessage(null);
-    setDone(null);
     try {
       const res = await fn();
-      setDone(res.message);
+      await success(res.message);
       return true;
     } catch (e) {
       if (e instanceof ApiError) {
@@ -108,7 +107,7 @@ function useSubmit() {
       setBusy(false);
     }
   }
-  return { busy, errors, message, done, setDone, run };
+  return { busy, errors, message, run };
 }
 
 const PROFILE_FIELDS = ["firstname", "lastname", "gender", "email", "mobile", "designation", "region_id", "city", "pincode", "address"] as const;
@@ -132,7 +131,6 @@ export function ProfilePage() {
   return (
     <div className="container-fluid">
       <PageHeader title="Update Profile" />
-      <SuccessBox message={s.done} onClose={() => s.setDone(null)} />
       <ErrorList errors={s.errors} message={s.message} />
       {data.zcc && <ZccCard zcc={data.zcc} />}
 
@@ -223,7 +221,6 @@ export function ChangePasswordPage() {
   return (
     <div className="container-fluid">
       <PageHeader title="Change Password" />
-      <SuccessBox message={s.done} onClose={() => s.setDone(null)} />
       <ErrorList errors={s.errors} message={s.message} />
 
       <form

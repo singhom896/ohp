@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 // React versions of the Blade components in backend/resources/views/components:
 // <x-text-input>, <x-select-input>, <x-textarea>, plus a file input with the
 // same look. Markup and classes are kept identical so style.css applies.
@@ -138,49 +140,79 @@ type MultiSelectProps = Base & {
   max?: number;
 };
 
-/** Dropdown multi-select: pick from the list; each choice shows as a removable chip. */
+/** Multi-select dropdown: tick several options; the choices show as removable chips in the same box. */
 export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options, placeholder = "Select", max }: MultiSelectProps) {
-  const remaining = options.filter((o) => !value.includes(String(o.value)));
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const disabled = !options.length;
+  const expanded = open && !disabled;
   const full = max !== undefined && value.length >= max;
   const labelOf = (v: string) => options.find((o) => String(o.value) === v)?.label ?? v;
+  const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!boxRef.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
   return (
     <>
       <Label name={name} label={label} required={required} />
-      <div className="input-group rounded-1">
-        {icon && (
-          <span className="input-group-text text-blue bg-white">
-            <i className={`bi ${icon}`} />
-          </span>
-        )}
-        <select
-          className={`form-select${error ? " is-invalid" : ""}`}
-          id={name}
-          name={name}
-          aria-label={label}
-          value=""
-          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
-          disabled={full || !remaining.length}
-        >
-          <option value="">{full ? `Maximum ${max} selected` : value.length ? "Add another…" : placeholder}</option>
-          {remaining.map((o) => (
-            <option key={String(o.value)} value={String(o.value)}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      {value.length > 0 && (
-        <div className="ms-chips" aria-label={`${label}: selected`}>
-          {value.map((v) => (
-            <span key={v} className="ms-chip">
-              {labelOf(v)}
-              <button type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
-                <i className="bi bi-x" aria-hidden="true" />
-              </button>
+      <div
+        ref={boxRef}
+        className="ms-root"
+        onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); toggleRef.current?.focus(); } }}
+        onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      >
+        <div className={`input-group rounded-1 ms-group${disabled ? " is-disabled" : ""}`}>
+          {icon && (
+            <span className="input-group-text text-blue bg-white">
+              <i className={`bi ${icon}`} />
             </span>
-          ))}
+          )}
+          <div className="ms-box">
+            {value.map((v) => (
+              <span key={v} className="ms-chip">
+                {labelOf(v)}
+                <button type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+                  <i className="bi bi-x" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+            <button
+              ref={toggleRef}
+              type="button"
+              id={name}
+              className={`ms-toggle${error ? " is-invalid" : ""}`}
+              aria-expanded={expanded}
+              aria-controls={`${name}-menu`}
+              aria-label={`${label}: ${value.length ? value.map(labelOf).join(", ") : placeholder}`}
+              disabled={disabled}
+              onClick={() => setOpen((x) => !x)}
+            >
+              <span>{value.length ? "" : placeholder}</span>
+              <i className="bi bi-chevron-down" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      )}
+        {expanded && (
+          <div className="ms-menu" id={`${name}-menu`} role="group" aria-label={label}>
+            {options.map((o) => {
+              const v = String(o.value);
+              const on = value.includes(v);
+              return (
+                <label key={v} className="ms-option">
+                  <input type="checkbox" checked={on} disabled={!on && full} onChange={() => toggle(v)} />
+                  {o.label}
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </div>
       <Feedback error={error} help={help} />
     </>
   );

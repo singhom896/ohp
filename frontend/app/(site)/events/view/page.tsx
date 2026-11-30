@@ -1,4 +1,5 @@
-// /events/view?id=1 - one event with its description and media.
+// /events/view?id=1 - one event with its description and media;
+// /events/view?post=1 - an event posted by an Engagement Partner.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,7 +7,7 @@ import CmsHtml from "@/components/site/CmsHtml";
 import MediaGallery from "@/components/site/pages/MediaGallery";
 import PageHero from "@/components/site/pages/PageHero";
 import { fmtDate, one } from "@/components/site/pages/Pager";
-import { getEvent } from "@/lib/api/pages";
+import { getEvent, getPostedEvent } from "@/lib/api/pages";
 
 export const metadata: Metadata = { title: "Event Details" };
 
@@ -14,7 +15,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default function EventViewPage({ searchParams }: Props) {
   return (
-    <main id="main-content" className="op-page">
+    <main id="main-content" className="op-page ev-page">
       <Suspense fallback={<div className="container op-loading">Loading event…</div>}>
         <EventBody searchParams={searchParams} />
       </Suspense>
@@ -23,8 +24,10 @@ export default function EventViewPage({ searchParams }: Props) {
 }
 
 async function EventBody({ searchParams }: Props) {
-  const id = Number(one((await searchParams).id)) || 0;
-  const data = id ? await getEvent(id) : null;
+  const sp = await searchParams;
+  const id = Number(one(sp.id)) || 0;
+  const post = Number(one(sp.post)) || 0;
+  const data = post ? await getPostedEvent(post) : id ? await getEvent(id) : null;
 
   if (!data) {
     return (

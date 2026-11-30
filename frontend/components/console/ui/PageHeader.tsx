@@ -43,13 +43,3 @@ export function ErrorBox({ message }: { message: string | null | undefined }) {
     </div>
   );
 }
-
-export function SuccessBox({ message, onClose }: { message: string | null | undefined; onClose?: () => void }) {
-  if (!message) return null;
-  return (
-    <div className="alert alert-success alert-dismissible fade show" role="status">
-      {message}
-      {onClose && <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />}
-    </div>
-  );
-}

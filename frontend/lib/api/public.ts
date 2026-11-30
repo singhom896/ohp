@@ -41,7 +41,7 @@ export async function getGallery(limit = 7): Promise<GalleryPhoto[]> {
   return res.body.success ? res.body.data.items : [];
 }
 
-export type HomeBanner = { id: number; title: string; image: string };
+export type HomeBanner = { id: number; title: string | null; image: string };
 
 /** Active home page banners from CMS Management -> Banners. Empty when none / Laravel is down. */
 export async function getBanners(): Promise<HomeBanner[]> {

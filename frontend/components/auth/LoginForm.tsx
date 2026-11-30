@@ -146,7 +146,7 @@ export default function LoginForm() {
 
         <div className="field">
           <button className="submit" type="submit" disabled={submitting || !captcha.key} aria-busy={submitting}>
-            {submitting ? "Signing in…" : "Login Securely"}
+            {submitting ? "Signing in…" : "Login"}
           </button>
         </div>
       </form>

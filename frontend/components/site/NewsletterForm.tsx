@@ -1,6 +1,6 @@
 "use client";
 
-// Footer "Stay in the Loop": POST /api/public/newsletter/subscribe (BFF ->
+// Footer "Get Opportunity Alerts": POST /api/public/newsletter/subscribe (BFF ->
 // Laravel). The visitor gets a confirmation email; the subscription is active
 // only after they click the link (/newsletter/verify).
 import { useState } from "react";
@@ -41,8 +41,8 @@ export default function NewsletterForm() {
         <input
           type="email"
           name="email"
-          placeholder="Your email address"
-          aria-label="Your email address"
+          placeholder="Enter your email address"
+          aria-label="Enter your email address"
           autoComplete="email"
           maxLength={191}
           value={email}

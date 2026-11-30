@@ -142,7 +142,14 @@ class BookingService
             'event_date'              => ['required', 'date', 'after_or_equal:'.$today],
             'event_end_date'          => ['nullable', 'date', $notBefore('event_date', 'The end date cannot be before the event date.')],
             'event_time'              => ['required', 'string', 'max:50'],
-            'end_time'                => ['nullable', 'string', 'max:50'],
+            'end_time'                => ['nullable', 'string', 'max:50', function ($attr, $value, $fail) use ($request) {
+                $start = (string) $request->input('event_time');
+                $hm = '/^\d{2}:\d{2}$/';
+                if ($request->filled('event_end_date') && $request->input('event_end_date') === $request->input('event_date')
+                    && preg_match($hm, $start) && preg_match($hm, (string) $value) && $value <= $start) {
+                    $fail('The event must end after it starts.');
+                }
+            }],
             'duration'                => ['nullable', 'string', 'max:100'],
             'venue'                   => ['required', 'string', 'max:255'],
             'city'                    => ['required', 'string', 'max:100'],

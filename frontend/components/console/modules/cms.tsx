@@ -2,7 +2,11 @@
 
 // CMS Management modules. Field names match the Laravel forms / API rules.
 /* eslint-disable @next/next/no-img-element -- images come from the Laravel host */
+import Link from "next/link";
+import { useConsole } from "@/context/ConsoleContext";
 import { makeCrud } from "../crud/makeCrud";
+import ResourceList from "../crud/ResourceList";
+import type { ListConfig } from "../crud/types";
 import { dash, formatDate, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
 
@@ -20,38 +24,59 @@ const thumb = (url: unknown, alt = "") =>
 const sortorderField = { name: "sortorder", label: "Sort Order", type: "number" as const, icon: "bi-sort-numeric-down", required: true };
 
 // ---- Banners ------------------------------------------------------------
-export const { List: BannersList, Create: BannersCreate, Edit: BannersEdit } = makeCrud<Row>(
-  {
-    endpoint: "/banners",
-    module: "/banners",
-    title: "Banner Management",
-    entity: "Banner",
-    createHref: "/admin/banners/create",
-    editHref: (r) => `/admin/banners/edit?id=${r.id}`,
-    deletable: true,
-    columns: [
-      { key: "image_url", header: "Banner", sortable: false, render: (r) => thumb(r.image_url, String(r.title)) },
-      { key: "title", header: "Title" },
-      { key: "ordering", header: "Priority Ordering" },
-      { key: "size_mb", header: "Size (MB)", render: (r) => dash(r.size_mb) },
-      { key: "created_by", header: "Created By", render: (r) => dash(r.created_by) },
-    ],
-  },
+const bannersListConfig: ListConfig<Row> = {
+  endpoint: "/banners",
+  module: "/banners",
+  title: "Banner Management",
+  entity: "Banner",
+  createHref: "/admin/banners/create",
+  editHref: (r) => `/admin/banners/edit?id=${r.id}`,
+  deletable: true,
+  columns: [
+    { key: "image_url", header: "Banner", sortable: false, render: (r) => thumb(r.image_url, String(r.title ?? "Banner")) },
+    { key: "title", header: "Title", render: (r) => dash(r.title) },
+    { key: "ordering", header: "Priority Ordering" },
+    { key: "size_mb", header: "Size (MB)", render: (r) => dash(r.size_mb) },
+    { key: "created_by", header: "Created By", render: (r) => dash(r.created_by) },
+  ],
+};
+
+const bannersCrud = makeCrud<Row>(
+  bannersListConfig,
   {
     endpoint: "/banners",
     listHref: "/admin/banners",
     entity: "Banner",
     multipart: true,
     defaults: { title: "", ordering: "", status: "1" },
-    fromItem: (i) => ({ title: i.title, ordering: i.ordering, status: String(i.status) }),
+    fromItem: (i) => ({ title: i.title ?? "", ordering: i.ordering, status: String(i.status) }),
     fields: [
-      { name: "title", label: "Banner Title", type: "text", icon: "bi-card-heading", required: true },
-      { name: "ordering", label: "Priority Ordering", type: "number", icon: "bi-sort-numeric-down", required: true },
-      statusField(),
-      { name: "file", label: "Banner Image", type: "file", icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
+      { name: "title", label: "Banner Title", type: "text", col: "col-md-6", icon: "bi-card-heading", help: "Optional. Letters, numbers and spaces only." },
+      { name: "ordering", label: "Priority Ordering", type: "number", col: "col-md-6", icon: "bi-sort-numeric-down", required: true },
+      { ...statusField(), col: "col-md-6" },
+      { name: "file", label: "Banner Image", type: "file", col: "col-md-6", icon: "bi-image", preview: true, accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
     ],
   }
 );
+export const BannersCreate = bannersCrud.Create;
+export const BannersEdit = bannersCrud.Edit;
+
+export function BannersList() {
+  const { can } = useConsole();
+  return (
+    <ResourceList<Row>
+      {...bannersListConfig}
+      // Drag-and-drop ordering of the home page banners (/admin/banners/ordering).
+      toolbarStart={
+        can("/banners", "edit") ? (
+          <Link href="/admin/banners/ordering" className="border-btn rounded-2 d-inline-flex align-items-center">
+            <i className="bi bi-arrow-down-up me-2" aria-hidden="true" /> Manage Banner Ordering
+          </Link>
+        ) : undefined
+      }
+    />
+  );
+}
 
 // ---- Ministers ----------------------------------------------------------
 export const { List: MinistersList, Create: MinistersCreate, Edit: MinistersEdit } = makeCrud<Row>(

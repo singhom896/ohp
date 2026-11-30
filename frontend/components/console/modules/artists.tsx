@@ -13,9 +13,9 @@ import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
-import PageHeader, { ErrorBox, Loader, SuccessBox } from "../ui/PageHeader";
+import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
-import { useFlash } from "../ui/flash";
+import { PerformancePanel, type PerformanceCall } from "./artist-performance";
 
 const TYPES = { individual: "Individual Artist", group: "Artist Group", institutional: "Institute / Organization" } as const;
 /** users.verified_status (3 = returned to the artist by "Request Changes"). */
@@ -27,7 +27,7 @@ function statusBadge(s: number | null) {
   return <span className={`badge ${cls}`}>{label}</span>;
 }
 
-type ZccInfo = { code: string | null; name: string | null; headquarters: string | null; states: string[] } | null;
+type ZccInfo = { code: string | null; name: string | null; headquarters: string | null; states: string[]; state_options: { id: number; name: string }[] } | null;
 
 type ArtistRow = {
   user_id: number;
@@ -47,14 +47,13 @@ type ListData = {
   zcc?: ZccInfo;
 };
 
-type Filters = { registration_type: string; registration_status: string; search: string };
-const EMPTY: Filters = { registration_type: "", registration_status: "", search: "" };
+type Filters = { registration_type: string; registration_status: string; state_id: string; search: string };
+const EMPTY: Filters = { registration_type: "", registration_status: "", state_id: "", search: "" };
 
 /** /admin/artist - wrap in <Suspense> (dashboard cards link here with ?registration_status=). */
 export function ArtistList() {
   const sp = useSearchParams();
   const { can } = useConsole();
-  const [flash, clearFlash] = useFlash();
   const initial: Filters = { ...EMPTY, registration_status: sp.get("registration_status") ?? "" };
   const [form, setForm] = useState<Filters>(initial);
   const [applied, setApplied] = useState<Filters>(initial);
@@ -67,7 +66,6 @@ export function ArtistList() {
   return (
     <div className="container-fluid artist-registration-list">
       <PageHeader title="Artist Registration Management" />
-      <SuccessBox message={flash} onClose={clearFlash} />
       <ErrorBox message={error} />
       {data?.zcc && (
         <div className="alert alert-info d-flex flex-wrap gap-2 align-items-start">
@@ -112,6 +110,17 @@ export function ArtistList() {
                     ))}
                   </select>
                 </div>
+                {data?.zcc && (
+                  <div className="col-lg-3 col-md-6 mb-3">
+                    <label className="form-label fw-bold" htmlFor="state_id">State / UT</label>
+                    <select className="form-select" id="state_id" value={form.state_id} onChange={(e) => setForm({ ...form, state_id: e.target.value })}>
+                      <option value="">All</option>
+                      {(data.zcc.state_options ?? []).map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="col-lg-3 col-md-6 mb-3">
                   <label className="form-label fw-bold" htmlFor="search">Search</label>
                   <input className="form-control" type="search" id="search" maxLength={255} value={form.search} onChange={(e) => setForm({ ...form, search: e.target.value })} placeholder="Registration number, name, email or mobile" />
@@ -220,12 +229,15 @@ type PreviewData = {
   artForms: Record<string, string>;
   awards: (Detail & { award_name?: string; award_year?: number; certificate_url?: string | null; description?: string })[];
   portfolioLinks: string[];
+  socialLinks: string[];
   languages: string[];
   rejectionReason: string | null;
   approvalRemarks: string | null;
   state_name?: string | null;
   district_name?: string | null;
   can_change_status: boolean;
+  can_close_performance: boolean;
+  performances: PerformanceCall[];
   changesRequested?: string | null;
   zccs?: { id: number; code: string; name: string; headquarters: string }[];
 };
@@ -399,8 +411,14 @@ export function ArtistPreview() {
                 )}
                 {data.portfolioLinks?.length > 0 && (
                   <tr>
-                    <th className="bg-light">Portfolio Links</th>
+                    <th className="bg-light">Performance Link</th>
                     <td>{data.portfolioLinks.map((l) => <div key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></div>)}</td>
+                  </tr>
+                )}
+                {data.socialLinks?.length > 0 && (
+                  <tr>
+                    <th className="bg-light">Social Media Link</th>
+                    <td>{data.socialLinks.map((l) => <div key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></div>)}</td>
                   </tr>
                 )}
               </tbody>
@@ -453,6 +471,8 @@ export function ArtistPreview() {
               </button>
             </div>
           )}
+
+          <PerformancePanel artistId={id} calls={data.performances ?? []} canSchedule={data.can_change_status} canClose={data.can_close_performance} onChanged={reload} />
 
           {data.zccs && (
             <div className="border rounded-3 p-3 mt-3 small">

@@ -9,7 +9,7 @@ import { http } from "@/lib/api/http";
 import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { confirmAction, failure } from "../ui/alerts";
+import { confirmAction, failure, success } from "../ui/alerts";
 
 const FLAGS = ["can_view", "can_create", "can_edit", "can_delete"] as const;
 type Flag = (typeof FLAGS)[number];
@@ -34,8 +34,9 @@ export function PermissionsPage() {
     const before = data;
     setData((d) => (d ? { ...d, items: apply(d.items) } : d)); // optimistic
     try {
-      await http.patch("/permissions", { role_id: Number(roleParam), ...body });
+      const res = await http.patch("/permissions", { role_id: Number(roleParam), ...body });
       reloadMenu(); // your own sidebar may have changed
+      await success(res.message);
     } catch (e) {
       setData(before);
       await failure(e);

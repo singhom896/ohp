@@ -7,6 +7,7 @@
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
 import { useState } from "react";
+import emblem from "@/assets/images/emblem.jpg";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useConsole } from "@/context/ConsoleContext";
@@ -223,7 +224,7 @@ export function RegistrationCard() {
           <div className="rc-wrap">
             <article className={`rc-card${data.valid ? "" : " pending"}`} aria-label="Opportunity Hub registration card">
               <header className="rc-head">
-                <img src="/assets/console/emblem-white.png" alt="" width={34} height={42} />
+                <img className="rc-emblem" src={emblem.src} alt="" width={42} height={42} />
                 <div>
                   <small>Government of India · Ministry of Culture</small>
                   <b>Opportunity Hub</b>
