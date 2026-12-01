@@ -83,7 +83,7 @@ export function PerformancePanel({ artistId, calls, canSchedule, canClose, onCha
     setBusy(true);
     try {
       const res = await http.patch(`/artists/${artistId}/performance/${open.id}`, { status, remarks });
-      await success(res.message);
+      await success(res.message, status === "completed" ? "Completed!" : "Cancelled!", status === "completed" ? "success" : "alert");
       onChanged();
     } catch (ex) {
       await failure(ex);

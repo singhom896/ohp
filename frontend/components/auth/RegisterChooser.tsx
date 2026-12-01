@@ -13,8 +13,8 @@ const PATHS: { id: RegisterPath; icon: string; title: string; desc: string; poin
     id: "artist",
     icon: "🎭",
     title: "Artist / Group / Organisation",
-    desc: "Register as an Individual Artist, Artist Group or Organisation / Institute to create an artistic profile, showcase your portfolio and discover opportunities.",
-    points: ["Individual Artist", "Artist Group (Leader Details)", "Organisation / Institute"],
+    desc: "Register as an Individual Artist, Artist Group or Organisation / Institute / Business Entity to create an artistic profile, showcase your portfolio and discover opportunities.",
+    points: ["Individual Artist", "Artist Group (Leader Details)", "Organisation / Institute / Business Entity"],
   },
   {
     id: "partner",

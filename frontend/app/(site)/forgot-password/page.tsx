@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Forgot Password" };
 
 export default function ForgotPasswordPage() {
   return (
-    <main id="main-content" className="page">
+    <main id="main-content" className="page arts-bg">
       <section className="auth-shell">
         <aside className="auth-art">
           <div className="eyebrow">ACCOUNT RECOVERY</div>

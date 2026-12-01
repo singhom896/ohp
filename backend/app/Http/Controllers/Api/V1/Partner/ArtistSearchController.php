@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Api\V1\PublicPagesController;
 use App\Http\Controllers\Controller;
 use App\Models\BookingMatch;
+use App\Services\ArtistCalendarService;
 use App\Services\ArtistProfileService;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
@@ -121,6 +122,21 @@ class ArtistSearchController extends Controller
                 'requirement_id' => $m->rid, 'title' => $m->title, 'reference' => $m->reference,
                 'event_date' => substr((string) $m->event_date, 0, 10),
             ] + $this->bookings->matchState($m))->values(),
+        ]);
+    }
+
+    /** Availability calendar of an artist: dates only, no notes or booking details. */
+    public function calendar(Request $request, ArtistCalendarService $calendar, int $id): JsonResponse
+    {
+        $this->partner($request);
+        $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        abort_unless(DB::table('users')->where('id', $id)->whereIn('role_id', array_values(self::TYPES))->where('active', 1)->exists(), 404, 'Artist not found.');
+        [$from, $to] = $calendar->range($data['month'] ?? null);
+
+        return $this->success([
+            'month' => substr($from, 0, 7), 'today' => now()->toDateString(), 'last_day' => ArtistCalendarService::lastDay(),
+            'days' => $calendar->days($id, $from, $to)->map(fn ($d) => ['date' => $d['date'], 'status' => $d['status']])->values(),
+            'booked' => $calendar->bookedDates($id, $from, $to),
         ]);
     }
 

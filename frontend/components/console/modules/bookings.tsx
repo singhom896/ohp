@@ -12,6 +12,7 @@
 // booking, marks it completed, gives feedback and adds event photos / videos.
 // There is no payment on the platform. Backend: BookingService.
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
+import { formatTime } from "@/lib/time";
 import Link from "next/link";
 import OtpField from "@/components/auth/OtpField";
 import { useEffect, useMemo, useState } from "react";
@@ -23,7 +24,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { confirmAction, confirmDelete, failure, promptText, success } from "../ui/alerts";
+import { confirmAction, confirmDelete, failure, promptText, deleted, success, type Tone } from "../ui/alerts";
 import { FileInput, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
 
 // ------------------------------------------------------------------ types
@@ -67,6 +68,11 @@ type ArtistInfo = { id: number; name: string; type: string; regno: string | null
 type MatchRow = ArtistInfo & MatchState;
 export type Media = { id: number; type: "photo" | "video" | "youtube"; url: string; caption: string | null };
 
+/** Result popup of close / cancel / reopen. */
+const STATUS_RESULT: Record<"close" | "cancel" | "reopen", [string, Tone]> = {
+  close: ["Closed!", "info"], cancel: ["Cancelled!", "alert"], reopen: ["Reopened!", "success"],
+};
+
 const REQ_BADGE: Record<ReqStatus, string> = {
   draft: "bg-secondary", open: "bg-success", booked: "bk-badge-booked", closed: "bg-dark", cancelled: "bg-danger",
 };
@@ -79,7 +85,7 @@ function ReqBadge({ r }: { r: Pick<Requirement, "status" | "status_label"> }) {
 
 export const dateRange = (r: Pick<Requirement, "event_date" | "event_end_date">) =>
   r.event_end_date && r.event_end_date !== r.event_date ? `${formatDate(r.event_date)} to ${formatDate(r.event_end_date)}` : formatDate(r.event_date);
-const timeRange = (r: Pick<Requirement, "event_time" | "end_time">) => (r.event_time ? `${r.event_time}${r.end_time ? ` – ${r.end_time}` : ""}` : "");
+const timeRange = (r: Pick<Requirement, "event_time" | "end_time">) => (r.event_time ? `${formatTime(r.event_time)}${r.end_time ? ` – ${formatTime(r.end_time)}` : ""}` : "");
 const place = (r: Pick<Requirement, "venue" | "city"> & { district?: string | null; state?: string | null }) =>
   [r.venue, r.city, r.district, r.state].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
 
@@ -487,7 +493,7 @@ function MediaPanel({ requirementId, items, onChange }: { requirementId: number;
       }));
       onChange(res.data);
       setFile(null); setUrl(""); setCaption(""); setInputKey((k) => k + 1);
-      await success(res.message);
+      await success(res.message, "Uploaded!");
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
       else await failure(ex);
@@ -501,7 +507,7 @@ function MediaPanel({ requirementId, items, onChange }: { requirementId: number;
     try {
       const res = await http.delete<Media[]>(`/partner/requirements/${requirementId}/media/${m.id}`);
       onChange(res.data);
-      await success(res.message, "Deleted!");
+      await deleted(res.message);
     } catch (e) {
       await failure(e);
     }
@@ -563,7 +569,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
     if (!(await confirmDelete(`draft "${r.title}"`))) return;
     try {
       const res = await http.delete(`/partner/requirements/${r.id}`);
-      await success(res.message, "Deleted!");
+      await deleted(res.message);
       reload();
     } catch (e) {
       await failure(e);
@@ -602,7 +608,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
               <thead>
                 <tr>
                   <th>Opportunity</th>
-                  <th>Event Date</th>
+                  <th>Event Date &amp; Time</th>
                   <th>Art Form</th>
                   <th>Artists / Accepted / Booked</th>
                   <th>Status</th>
@@ -619,7 +625,12 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
                       <small className="d-block text-muted">{r.reference} · {place(r)}</small>
                       {r.visibility === "invite_only" && <span className="badge bg-info text-dark mt-1">Invite only</span>}
                     </td>
-                    <td className="small">{dateRange(r)}</td>
+                    <td className="small text-nowrap">
+                      <div>{formatDate(r.event_date)}{r.event_time ? `, ${formatTime(r.event_time)}` : ""}</div>
+                      {(r.end_time || (r.event_end_date && r.event_end_date !== r.event_date)) && (
+                        <div><span className="text-muted">to</span> {formatDate(r.event_end_date ?? r.event_date)}{r.end_time ? `, ${formatTime(r.end_time)}` : ""}</div>
+                      )}
+                    </td>
                     <td className="small">{[r.art_form, r.sub_art_form].filter(Boolean).join(" – ")}</td>
                     <td>{r.status === "draft" ? <span className="text-muted small">Not published</span> : <span className="bk-stats">{r.stats?.matched ?? 0} / <b className="text-success">{r.stats?.interested ?? 0}</b> / <b>{r.stats?.booked ?? 0}</b></span>}</td>
                     <td><ReqBadge r={r} /></td>
@@ -1063,7 +1074,7 @@ export function RequirementView() {
     } else if (!(await confirmAction("Reopen this opportunity?", "Artists will be able to respond again.", "Yes, reopen"))) return;
     try {
       const res = await http.post(`/partner/requirements/${data.requirement.id}/status`, { action, reason: reason || null });
-      await success(res.message);
+      await success(res.message, ...STATUS_RESULT[action]);
       reload();
     } catch (e) {
       await failure(e);
@@ -1079,7 +1090,7 @@ export function RequirementView() {
     } else if (!(await confirmAction("Mark as completed?", `${m.name} performed at the event.`, "Yes, completed"))) return;
     try {
       const res = await http.patch(`/partner/requirements/${data.requirement.id}/matches/${m.match_id}/booking`, { status: s, remarks });
-      await success(res.message);
+      await success(res.message, s === "completed" ? "Completed!" : "Cancelled!", s === "completed" ? "success" : "alert");
       reload();
     } catch (e) {
       await failure(e);
@@ -1257,7 +1268,7 @@ export function OpportunityView() {
   async function respond(interest: "interested" | "not_available") {
     if (!data) return;
     if (interest === "not_available" && data.mine.invited
-      && !(await confirmAction("Decline this request?", "The partner will be informed that you are not available.", "Yes, decline"))) return;
+      && !(await confirmAction("Decline this request?", "The partner will be informed that you are not available.", "Yes, decline", "warning"))) return;
     setBusy(true);
     try {
       const res = await http.post<MatchState>(`/artist/opportunities/${data.requirement.id}/interest`, { interest, note: (note ?? data.mine.interest_note ?? "") || null });
@@ -1585,7 +1596,7 @@ export function BookingAdminView() {
     } else if (!(await confirmAction("Reopen this opportunity?", "Artists will be able to respond again.", "Yes, reopen"))) return;
     try {
       const res = await http.post(`/bookings/${data.requirement.id}/status`, { action, reason });
-      await success(res.message);
+      await success(res.message, ...STATUS_RESULT[action]);
       reload();
     } catch (e) {
       await failure(e);

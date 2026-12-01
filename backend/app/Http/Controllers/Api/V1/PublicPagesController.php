@@ -330,6 +330,7 @@ class PublicPagesController extends Controller
             'search'   => ['nullable', 'string', 'max:100'],
             'type'     => ['nullable', 'in:individual,group,organisation'],
             'art_form' => ['nullable', 'integer'],
+            'sub_art_form' => ['nullable', 'integer'],
             'state_id' => ['nullable', 'integer'],
             'page'     => ['nullable', 'integer', 'min:1'],
         ]);
@@ -337,6 +338,8 @@ class PublicPagesController extends Controller
         $query = $this->artistQuery()
             ->when($data['type'] ?? null, fn ($q, $t) => $q->where('u.role_id', array_search($t, self::TYPES, true)))
             ->when($data['state_id'] ?? null, fn ($q, $v) => $q->where('u.state', $v))
+            // Only individual artists record a sub art form.
+            ->when($data['sub_art_form'] ?? null, fn ($q, $id) => $q->where('ar.subgenre_id', $id))
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('u.full_name', 'ilike', "%{$s}%")
                 ->orWhere('ar.stage_name', 'ilike', "%{$s}%")
@@ -364,6 +367,7 @@ class PublicPagesController extends Controller
             'total'     => $this->artistQuery()->count(),
             'art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'states'    => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
+            'sub_art_forms' => DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', '>', 0)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'parent_id']),
             'types'     => collect(self::TYPE_LABELS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
         ]);
     }

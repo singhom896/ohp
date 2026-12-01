@@ -14,7 +14,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { confirmAction, confirmDelete, failure, success } from "../ui/alerts";
+import { confirmAction, confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 
 type Meta = { current_page: number; last_page: number; total: number; from?: number | null; to?: number | null };
@@ -54,7 +54,7 @@ export function NewsletterSubscribers() {
     setBusy(s.id);
     try {
       const res = await http.patch(`/newsletter/${s.id}/status`, { status: next });
-      await success(res.message);
+      await success(res.message, next ? "Activated!" : "Deactivated!", next ? "success" : "warning");
       reload();
     } catch (e) {
       await failure(e);
@@ -68,7 +68,7 @@ export function NewsletterSubscribers() {
     setBusy(s.id);
     try {
       const res = await http.delete(`/newsletter/${s.id}`);
-      await success(res.message, "Deleted!");
+      await deleted(res.message);
       reload();
     } catch (e) {
       await failure(e);

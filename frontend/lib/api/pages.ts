@@ -56,11 +56,11 @@ export type ArtistCard = {
   type_label: string; photo: string | null; art_forms: string[]; location: string | null;
 };
 export type ArtistsData = {
-  items: ArtistCard[]; meta: PageMeta; total: number; art_forms: Option[]; states: Option[];
+  items: ArtistCard[]; meta: PageMeta; total: number; art_forms: Option[]; sub_art_forms?: (Option & { parent_id: number })[]; states: Option[];
   types: { value: string; label: string }[];
 };
-export const getArtists = (q: { search?: string; type?: string; art_form?: string; state_id?: string; page?: string }) =>
-  get<ArtistsData>("/public/artists", q);
+export const getArtists = (q: { search?: string; type?: string; art_form?: string; sub_art_form?: string; state_id?: string; page?: string }) =>
+  get<ArtistsData>("/public/artists", { ...q, v: "2" }); // v: new cache key, entries cached before sub_art_forms existed lack it
 export type ArtistDetail = {
   item: ArtistCard & {
     about: string | null; facts: { label: string; value: string }[]; languages: string[]; links: string[]; social_links?: string[];

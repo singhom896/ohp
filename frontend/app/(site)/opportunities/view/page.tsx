@@ -1,4 +1,5 @@
 // /opportunities/view?id=1 - one public opportunity (no contact details).
+import { formatTime } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -66,7 +67,7 @@ async function OpportunityBody({ searchParams }: Props) {
                     : <>{o.artist_type}{o.performers_needed ? ` · ${o.performers_needed} artist(s)` : ""}</>}
                 </dd>
                 {o.language && (<><dt>Language</dt><dd>{o.language}</dd></>)}
-                <dt>Date</dt><dd>{when}{o.event_time ? `, ${o.event_time}${o.end_time ? ` – ${o.end_time}` : ""}` : ""}</dd>
+                <dt>Date</dt><dd>{when}{o.event_time ? `, ${formatTime(o.event_time)}${o.end_time ? ` – ${formatTime(o.end_time)}` : ""}` : ""}</dd>
                 {o.duration && (<><dt>Duration</dt><dd>{o.duration}</dd></>)}
                 <dt>Venue</dt>
                 <dd>

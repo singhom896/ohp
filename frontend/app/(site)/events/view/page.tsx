@@ -1,5 +1,6 @@
 // /events/view?id=1 - one event with its description and media;
 // /events/view?post=1 - an event posted by an Engagement Partner.
+import { formatTime } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -48,7 +49,7 @@ async function EventBody({ searchParams }: Props) {
           {e.image && <img className="op-detail-cover" src={e.image} alt="" />}
           <dl className="op-facts">
             <dt>Date</dt>
-            <dd>{fmtDate(e.start_date)}{e.start_time ? `, ${e.start_time}` : ""}{e.end_date ? ` – ${fmtDate(e.end_date)}${e.end_time ? `, ${e.end_time}` : ""}` : ""}</dd>
+            <dd>{fmtDate(e.start_date)}{e.start_time ? `, ${formatTime(e.start_time)}` : ""}{e.end_date ? ` – ${fmtDate(e.end_date)}${e.end_time ? `, ${formatTime(e.end_time)}` : ""}` : ""}</dd>
             {e.venue && (<><dt>Venue</dt><dd>{e.venue}</dd></>)}
             {e.place && (<><dt>Location</dt><dd>{e.place}</dd></>)}
             {e.address && (<><dt>Address</dt><dd>{[e.address, e.pincode].filter(Boolean).join(" - ")}</dd></>)}

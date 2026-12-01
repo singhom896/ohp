@@ -83,7 +83,7 @@ const PLACE = /^[\p{L}\p{M}\p{N}\s.,'()/-]+$/u;
 const accountTypes: { id: AccountType; icon: string; title: string; desc: string }[] = [
   { id: "artist", icon: "🎭", title: "Individual Artist", desc: "Create an individual artist account" },
   { id: "group", icon: "👥", title: "Artist Group (Leader Details)", desc: "Create a group account and complete group details after login" },
-  { id: "organisation", icon: "🏛️", title: "Organisation / Institute", desc: "Arts organisation, academy or institute: complete details after login" },
+  { id: "organisation", icon: "🏛️", title: "Organisation / Institute / Business Entity", desc: "Arts organisation, academy or institute: complete details after login" },
 ];
 
 /** Labels change with the account type, as in the spec sheets. */
@@ -619,7 +619,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
         <div className="subtitle">
           {isPartner
             ? "For hotels, wedding / event / festival organisers, corporates, cultural institutions and government departments that want to discover artists and manage performance opportunities. Enter your organisation details below; you can update them any time from Update Profile."
-            : "Start with only your basic contact and login details. Your detailed Artist, Group or Organisation / Institute profile will be completed after login from the respective dashboard."}
+            : "Start with only your basic contact and login details. Your detailed Artist, Group or Organisation / Institute / Business Entity profile will be completed after login from the respective dashboard."}
         </div>
         {!isPartner && (
         <div className="type-grid" role="radiogroup" aria-label="Account type">
@@ -690,7 +690,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
 
             {accountType === "organisation" && (
               <>
-                {textField("organisation_name", "Organisation / Institute Name", { max: 200, placeholder: "Official or commonly used name", autoComplete: "organization" })}
+                {textField("organisation_name", "Organisation / Institute / Business Entity Name", { max: 200, placeholder: "Official or commonly used name", autoComplete: "organization" })}
                 <div className="field">
                   <label htmlFor="organisation_type">
                     Organisation Type <span className="req">*</span>

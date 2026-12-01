@@ -10,7 +10,7 @@ import { useConsole } from "@/context/ConsoleContext";
 import DataTable, { type Column } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import StatusSwitch from "../ui/StatusSwitch";
-import { confirmDelete, failure, success } from "../ui/alerts";
+import { confirmDelete, failure, deleted } from "../ui/alerts";
 import { fetchCached, useApiData } from "./useApi";
 import type { ListConfig } from "./types";
 
@@ -84,7 +84,7 @@ export default function ResourceList<T extends Row>(cfg: ListConfig<T>) {
                   try {
                     const res = await http.delete(`${cfg.endpoint}/${r.id}`);
                     setData((d) => (d ? { ...d, items: d.items.filter((x) => x.id !== r.id) } : d));
-                    await success(res.message, "Deleted!");
+                    await deleted(res.message);
                   } catch (e) {
                     await failure(e);
                   }

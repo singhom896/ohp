@@ -32,7 +32,7 @@ class ArtistTemplateExport implements WithMultipleSheets
             ['Registration type', ArtistRegistrationService::TYPE_LABELS[$this->type]],
             ['Maximum rows per file', \App\Imports\ArtistsImport::MAX_ROWS],
             ['Dates', 'YYYY-MM-DD only (e.g. 1990-05-21).'],
-            ['Gender', 'Male, Female or Other (1, 2, 3 also accepted).'],
+            ['Gender', 'Male, Female or Transgender (1, 2, 4 also accepted).'],
             ['Master data', 'Use the numeric IDs from the Regions / Art Forms / etc. sheets. Names are never guessed.'],
             ['Lists', 'Language IDs and Art Form IDs: comma separated. Portfolio links: separated by semicolons.'],
             ['Country', 'There is no country column. Your login country is always used.'],

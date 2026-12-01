@@ -6,12 +6,12 @@ export const metadata: Metadata = { title: "Login" };
 
 export default function LoginPage() {
   return (
-    <main id="main-content" className="page">
+    <main id="main-content" className="page arts-bg">
       <section className="auth-shell">
         <aside className="auth-art">
           <div className="eyebrow">SECURE ACCESS</div>
           <h2>
-            Welcome back to
+            Welcome to
             <br />
             Opportunity Hub.
           </h2>

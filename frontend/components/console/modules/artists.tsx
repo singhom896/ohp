@@ -11,9 +11,10 @@ import { useSearchParams } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
-import { dash, formatDate } from "../crud/common";
+import { dash, formatDate, GENDER_OPTIONS } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import { PreviewCard, RowGrid, type Row } from "../ui/Preview";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { PerformancePanel, type PerformanceCall } from "./artist-performance";
 
@@ -242,8 +243,7 @@ type PreviewData = {
   zccs?: { id: number; code: string; name: string; headquarters: string }[];
 };
 
-// users.gender codes (4-6 come from the artist's My Profile form).
-const GENDERS: Record<string, string> = { "1": "Male", "2": "Female", "3": "Others", "4": "Transgender", "5": "Non-binary", "6": "Prefer not to say" };
+const GENDERS: Record<string, string> = Object.fromEntries(GENDER_OPTIONS.map((g) => [String(g.value), g.label]));
 
 function FileLink({ url, label }: { url: unknown; label: string }) {
   return url ? (
@@ -254,6 +254,17 @@ function FileLink({ url, label }: { url: unknown; label: string }) {
   ) : (
     <>—</>
   );
+}
+
+/** Which card of the preview a type-specific row belongs to; everything else goes to the first card. */
+const ART_ROWS = ["Other Art Form", "Other Subgenre", "Art Form Details / Tradition", "Years of Practice", "Teacher / Guru", "Institutional Affiliation",
+  "Hosts Cultural Programmes", "Types of Programmes", "Typical Audience Size", "Venue Availability", "Venue Types", "Venue Facilities", "Venue Locations", "Associated Artists"];
+const ABOUT_ROWS = ["Biography", "Description", "Cultural Activities", "Training / Research", "Major Events", "Collaborations"];
+const FILE_ROWS = ["Identity Document", "Identity / Authorisation Document", "Authorization Letter", "Registration Certificate", "Brochure", "Organisation Logo"];
+const CONTACT_ROWS = ["State / UT", "District", "City / Town / Village", "Email", "Phone", "Mailing Address"];
+
+function LinkList({ links }: { links: string[] }) {
+  return <>{links.map((l) => <div key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></div>)}</>;
 }
 
 /** /admin/artist/preview?id=12 - wrap in <Suspense>. */
@@ -292,7 +303,7 @@ export function ArtistPreview() {
     setBusy(true);
     try {
       const res = await http.patch(`/artists/${id}/status`, { status, remarks });
-      await success(res.message);
+      await success(res.message, status === "approved" ? "Approved!" : status === "rejected" ? "Rejected!" : "Changes requested", status === "approved" ? "success" : status === "rejected" ? "alert" : "pending");
       reload();
     } catch (e) {
       await failure(e);
@@ -302,9 +313,6 @@ export function ArtistPreview() {
   };
 
   const common: [string, React.ReactNode][] = [
-    ["Registration Number", dash(a.regno)],
-    ["Registration Type", data.type_label],
-    ["Status", statusBadge(a.verified_status === null ? null : Number(a.verified_status))],
     ["State / UT", dash(data.state_name ?? data.region)],
     ...(data.district_name ? ([["District", data.district_name]] as [string, React.ReactNode][]) : []),
     ["City / Town / Village", dash(a.city)],
@@ -375,6 +383,17 @@ export function ArtistPreview() {
 
   const docs = (d.supporting_document_urls ?? d.supporting_documents_urls) as string[] | undefined;
 
+  const status = a.verified_status === null ? null : Number(a.verified_status);
+  const pick = (labels: string[]) => specific.filter(([k]) => labels.includes(k));
+  const mainRows = specific.filter(([k]) => ![...ART_ROWS, ...ABOUT_ROWS, ...FILE_ROWS].includes(k));
+  const contactRows = common.filter(([k]) => CONTACT_ROWS.includes(k));
+  const artRows = [...common.filter(([k]) => !CONTACT_ROWS.includes(k)), ...pick(ART_ROWS)];
+  const fileRows = pick(FILE_ROWS);
+  if (docs?.length) fileRows.push(["Supporting Documents", docs.map((u, i) => <div key={u}><FileLink url={u} label={`Document ${i + 1}`} /></div>)]);
+  const linkRows: Row[] = [];
+  if (data.portfolioLinks?.length) linkRows.push(["Performance Link", <LinkList key="p" links={data.portfolioLinks} />]);
+  if (data.socialLinks?.length) linkRows.push(["Social Media Link", <LinkList key="s" links={data.socialLinks} />]);
+
   return (
     <div className="container-fluid">
       <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
@@ -392,70 +411,51 @@ export function ArtistPreview() {
         </div>
       )}
 
-      <div className="row">
-        <div className="col-lg-9">
-          <div className="table-responsive">
-            <table className="table table-bordered preview-data">
-              <tbody>
-                {[...specific, ...common].map(([k, v]) => (
-                  <tr key={k}>
-                    <th className="bg-light" style={{ width: "30%" }}>{k}</th>
-                    <td style={{ whiteSpace: "pre-line" }}>{v}</td>
-                  </tr>
-                ))}
-                {docs && docs.length > 0 && (
-                  <tr>
-                    <th className="bg-light">Supporting Documents</th>
-                    <td>{docs.map((u, i) => <div key={u}><FileLink url={u} label={`Document ${i + 1}`} /></div>)}</td>
-                  </tr>
-                )}
-                {data.portfolioLinks?.length > 0 && (
-                  <tr>
-                    <th className="bg-light">Performance Link</th>
-                    <td>{data.portfolioLinks.map((l) => <div key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></div>)}</td>
-                  </tr>
-                )}
-                {data.socialLinks?.length > 0 && (
-                  <tr>
-                    <th className="bg-light">Social Media Link</th>
-                    <td>{data.socialLinks.map((l) => <div key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></div>)}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+      <div className="row g-3 pv-page">
+        <div className="col-lg-9 order-2 order-lg-1">
+          <PreviewCard icon="bi-person-vcard" title={data.type === "individual" ? "Artist Identity" : data.type === "group" ? "Group Details" : "Organisation Details"}>
+            <RowGrid rows={mainRows} />
+          </PreviewCard>
+          <PreviewCard icon="bi-palette" title={data.type === "institutional" ? "Art Forms & Programmes" : "Artistic Profile"}>
+            <RowGrid rows={artRows} />
+          </PreviewCard>
+          <PreviewCard icon="bi-card-text" title="About"><RowGrid rows={pick(ABOUT_ROWS)} wide /></PreviewCard>
+          <PreviewCard icon="bi-geo-alt" title="Contact & Location"><RowGrid rows={contactRows} /></PreviewCard>
+          <PreviewCard icon="bi-file-earmark-text" title="Documents"><RowGrid rows={fileRows} /></PreviewCard>
+          {linkRows.length > 0 && <PreviewCard icon="bi-link-45deg" title="Links"><RowGrid rows={linkRows} wide /></PreviewCard>}
 
           {data.awards?.length > 0 && (
-            <>
-              <h2 className="fw-bold mt-4 mb-2">Awards</h2>
-              <table className="table table-bordered preview-data">
-                <thead>
-                  <tr><th>Award</th><th>Year</th><th>Description</th><th>Certificate</th></tr>
-                </thead>
-                <tbody>
-                  {data.awards.map((aw, i) => (
-                    <tr key={i}>
-                      <td>{dash(aw.award_name)}</td>
-                      <td>{dash(aw.award_year)}</td>
-                      <td>{dash(aw.description)}</td>
-                      <td><FileLink url={aw.certificate_url} label="View" /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+            <PreviewCard icon="bi-award" title="Awards">
+              <div className="table-responsive">
+                <table className="table pv-awards mb-0">
+                  <thead>
+                    <tr><th>Award</th><th>Year</th><th>Description</th><th>Certificate</th></tr>
+                  </thead>
+                  <tbody>
+                    {data.awards.map((aw, i) => (
+                      <tr key={i}>
+                        <td>{dash(aw.award_name)}</td>
+                        <td>{dash(aw.award_year)}</td>
+                        <td>{dash(aw.description)}</td>
+                        <td><FileLink url={aw.certificate_url} label="View" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PreviewCard>
           )}
         </div>
 
-        <div className="col-lg-3">
-          <div className="border rounded-3 p-3 text-center bg-light">
-            {photo ? (
-              <img src={String(photo)} alt="Profile" className="img-fluid rounded mb-2" style={{ maxHeight: 220, objectFit: "cover" }} />
-            ) : (
-              <i className="bi bi-person-square text-secondary" style={{ fontSize: "5rem" }} aria-hidden="true" />
-            )}
-            <div className="fw-bold">{dash(d.group_name ?? d.institution_name ?? a.full_name)}</div>
-            <small className="text-muted">{data.type_label}</small>
+        <div className="col-lg-3 order-1 order-lg-2">
+          <div className="pv-profile">
+            <div className="pv-avatar">
+              {photo ? <img src={String(photo)} alt="Profile" /> : <i className="bi bi-person-fill" aria-hidden="true" />}
+            </div>
+            <div className="pv-name">{dash(d.group_name ?? d.institution_name ?? a.full_name)}</div>
+            <div className="pv-type">{data.type_label}</div>
+            {statusBadge(status)}
+            <div className="pv-regno"><span>Registration Number</span><b>{dash(a.regno)}</b></div>
           </div>
 
           {data.can_change_status && (
@@ -475,13 +475,16 @@ export function ArtistPreview() {
           <PerformancePanel artistId={id} calls={data.performances ?? []} canSchedule={data.can_change_status} canClose={data.can_close_performance} onChanged={reload} />
 
           {data.zccs && (
-            <div className="border rounded-3 p-3 mt-3 small">
-              <div className="fw-bold mb-1"><i className="bi bi-geo-alt me-1" aria-hidden="true" />Zonal Cultural Centre</div>
-              {data.zccs.length ? (
-                data.zccs.map((z) => <div key={z.id}>{z.name} ({z.code}), {z.headquarters}</div>)
-              ) : (
-                <span className="text-muted">No ZCC mapped to this State / UT.</span>
-              )}
+            <div className="pv-zcc">
+              <i className="bi bi-geo-alt" aria-hidden="true" />
+              <div>
+                <h2>Zonal Cultural Centre</h2>
+                {data.zccs.length ? (
+                  data.zccs.map((z) => <div key={z.id}>{z.name} ({z.code}), {z.headquarters}</div>)
+                ) : (
+                  <span className="text-muted">No ZCC mapped to this State / UT.</span>
+                )}
+              </div>
             </div>
           )}
         </div>

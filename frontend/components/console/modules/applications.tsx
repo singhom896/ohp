@@ -712,7 +712,7 @@ export function ProfileUpdateReview() {
     setBusy(true);
     try {
       const res = await http.post(`/profile-updates/${data.revision.id}/decision`, { decision, remarks: remarks || null });
-      await success(res.message, decision === "approved" ? "Approved!" : "Rejected!");
+      await success(res.message, decision === "approved" ? "Approved!" : "Rejected!", decision === "approved" ? "success" : "alert");
       reload();
     } catch (e) {
       await failure(e);

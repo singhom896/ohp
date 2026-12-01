@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Registration" };
 
 export default function RegisterPage() {
   return (
-    <main id="main-content" className="page register-page">
+    <main id="main-content" className="page register-page arts-bg">
       {/* Same width as the header and the content pages; card styled like .cms-card. */}
       <div className="container">
         <section className="register-card">

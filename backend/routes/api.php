@@ -165,6 +165,7 @@ Route::prefix('v1')->group(function () {
             Route::controller(\App\Http\Controllers\Api\V1\Partner\ArtistSearchController::class)->group(function () {
                 Route::get('artists', 'index')->middleware('api.permission:/requirements,view');
                 Route::get('artists/{id}', 'show')->whereNumber('id')->middleware('api.permission:/requirements,view');
+                Route::get('artists/{id}/calendar', 'calendar')->whereNumber('id')->middleware('api.permission:/requirements,view');
                 Route::get('shortlist', 'shortlist')->middleware('api.permission:/shortlist,view');
                 Route::post('shortlist', 'addToShortlist')->middleware(['api.permission:/requirements,edit', 'throttle:60,1']);
                 Route::delete('shortlist/{artistId}', 'removeFromShortlist')->whereNumber('artistId')->middleware('api.permission:/requirements,edit');
@@ -187,6 +188,10 @@ Route::prefix('v1')->group(function () {
             Route::post('{id}/save', 'save')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:60,1']);
         });
         Route::get('artist/registration-card', [\App\Http\Controllers\Api\V1\Artist\RegistrationCardController::class, 'show'])->middleware('api.permission:/registration-card,view');
+        Route::prefix('artist/calendar')->controller(\App\Http\Controllers\Api\V1\Artist\CalendarController::class)->group(function () {
+            Route::get('/', 'index')->middleware('api.permission:/calendar,view');
+            Route::put('/', 'update')->middleware(['api.permission:/calendar,edit', 'throttle:60,1']);
+        });
         Route::prefix('artist/group-members')->controller(\App\Http\Controllers\Api\V1\Artist\GroupMemberController::class)->group(function () {
             Route::get('/', 'index')->middleware('api.permission:/group-members,view');
             Route::get('lookup', 'lookup')->middleware(['api.permission:/group-members,create', 'throttle:30,1']);

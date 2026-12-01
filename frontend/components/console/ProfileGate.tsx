@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { PROFILE_PATH, isAllowedWhileLocked, isProfileLocked } from "@/lib/auth/profileGate";
 import { Loader } from "./ui/PageHeader";
+import { notice } from "./ui/alerts";
 
 export default function ProfileGate({ children }: { children: React.ReactNode }) {
   const { user, status } = useAuth();
@@ -37,44 +38,22 @@ export default function ProfileGate({ children }: { children: React.ReactNode })
   );
 }
 
+/** Same themed popup as the rest of the panel (ui/alerts.ts). */
 function CompleteProfileDialog({ name, onClose }: { name?: string; onClose: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
 
   useEffect(() => {
-    button.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const body = document.createElement("div");
+    const hello = document.createElement("p");
+    hello.className = "mb-2";
+    hello.textContent = `Hello${name ? ` ${name}` : ""}, your artist profile is not complete yet.`;
+    const text = document.createElement("p");
+    text.className = "mb-0";
+    text.innerHTML = 'Please fill in all required details (marked <span class="text-danger">*</span>) and save or submit your profile. Other sections of your account will open after that.';
+    body.append(hello, text);
+    return notice("Complete your profile", body, "bi-person-exclamation", "Update Profile", () => close.current());
+  }, [name]);
 
-  return (
-    <>
-      <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="pg-title" aria-describedby="pg-text" tabIndex={-1}>
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h2 className="modal-title h5" id="pg-title">
-                <i className="bi bi-person-exclamation me-2 text-warning" aria-hidden="true" />
-                Complete your profile
-              </h2>
-              <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
-            </div>
-            <div className="modal-body" id="pg-text">
-              <p className="mb-2">Hello{name ? ` ${name}` : ""}, your artist profile is not complete yet.</p>
-              <p className="mb-0">
-                Please fill in all required details (marked <span className="text-danger">*</span>) and
-                save or submit your profile. Other sections of your account will open after that.
-              </p>
-            </div>
-            <div className="modal-footer">
-              <button ref={button} type="button" className="cms-btn rounded-2 py-2 px-3" onClick={onClose}>
-                <i className="bi bi-pencil-square me-1" aria-hidden="true" /> Update Profile
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="modal-backdrop show" />
-    </>
-  );
+  return null;
 }

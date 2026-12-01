@@ -46,7 +46,7 @@ export default function StatusSwitch({ checked, canEdit, endpoint, entity, onCha
             const next = checked ? 0 : 1;
             const res = await http.patch<{ status?: number }>(endpoint, { status: next });
             onChanged(res.data?.status ?? next);
-            await success(res.message);
+            await success(res.message, next ? "Activated!" : "Deactivated!", next ? "success" : "warning");
           } catch (e) {
             await failure(e);
           } finally {

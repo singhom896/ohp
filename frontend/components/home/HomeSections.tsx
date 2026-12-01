@@ -1,5 +1,6 @@
 // Server-rendered sections of the home page. Categories, stats
 // and ZCCs are live data (GET /public/home); the gallery is the CMS.
+import { formatTime } from "@/lib/time";
 import Image from "next/image";
 import Link from "next/link";
 import { getGallery, getHomeData, type GalleryPhoto } from "@/lib/api/public";
@@ -159,7 +160,7 @@ export async function OpportunityGrid() {
                   <p><i className="bi bi-geo-alt" aria-hidden="true" /> {[opp.organisation, opp.venue, opp.place].filter(Boolean).join(", ")}</p>
                   <div className="meta">
                     <span><i className="bi bi-calendar3" aria-hidden="true" /> {new Date(`${opp.event_date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>
-                    {opp.event_time && <span><i className="bi bi-clock" aria-hidden="true" /> {opp.event_time}</span>}
+                    {opp.event_time && <span><i className="bi bi-clock" aria-hidden="true" /> {formatTime(opp.event_time)}</span>}
                     <span className="opp-more">View details <i className="bi bi-arrow-right" aria-hidden="true" /></span>
                   </div>
                 </div>

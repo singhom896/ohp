@@ -15,7 +15,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { failure, success } from "../ui/alerts";
+import { failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 import { SOCIAL_FIELDS } from "@/lib/social";
 import { FileInput, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
@@ -23,6 +23,7 @@ import {
   BOOKING_BADGE, INTEREST_BADGE, Kpi, Panel, Stars, StatusTabs, dateRange,
   type MatchState, type Meta, type Requirement,
 } from "./bookings";
+import { AvailabilityCalendar } from "./calendar";
 
 type IdName = { id: number; name: string };
 type Artist = {
@@ -317,7 +318,7 @@ function InviteDialog({ artists, presetRequirement, onClose, onSent }: { artists
     setErrors({});
     try {
       const res = await http.post(`/partner/requirements/${requirementId}/invite`, { artist_ids: artists.map((a) => a.id), message: message || null });
-      await success(res.message, "Request sent");
+      await success(res.message, "Request sent", "pending");
       onSent();
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
@@ -370,7 +371,7 @@ function InviteDialog({ artists, presetRequirement, onClose, onSent }: { artists
 async function toggleShortlist(a: Pick<Artist, "id" | "name">, on: boolean): Promise<boolean> {
   try {
     const res = on ? await http.post("/partner/shortlist", { artist_id: a.id }) : await http.delete(`/partner/shortlist/${a.id}`);
-    await success(res.message);
+    await (on ? success(res.message, "Shortlisted!") : deleted(res.message));
     return on;
   } catch (e) {
     await failure(e);
@@ -601,6 +602,7 @@ export function PartnerArtistView() {
               )}
             </div>
             <div className="col-lg-4">
+              <AvailabilityCalendar artistId={a.id} />
               <Panel icon="bi-telephone" title="Contact">
                 {a.mobile || a.email ? (
                   <div className="bk-contact">

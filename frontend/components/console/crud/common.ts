@@ -13,7 +13,7 @@ export const STATUS_OPTIONS: Option[] = [
 export const GENDER_OPTIONS: Option[] = [
   { value: "1", label: "Male" },
   { value: "2", label: "Female" },
-  { value: "3", label: "Others" },
+  { value: "4", label: "Transgender" },
 ];
 
 export const statusField = (name = "status", label = "Select Status"): FieldDef => ({

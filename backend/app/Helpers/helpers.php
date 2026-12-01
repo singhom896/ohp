@@ -8,7 +8,7 @@ if (!function_exists('genderOptions')) {
         return [
             '1' => 'Male',
             '2' => 'Female',
-            '3' => 'Others'
+            '4' => 'Transgender', // 3 was "Others" (retired); never reuse it
         ];
     }
 }

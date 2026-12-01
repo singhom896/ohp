@@ -7,7 +7,6 @@
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
 import { useState } from "react";
-import emblem from "@/assets/images/emblem.jpg";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useConsole } from "@/context/ConsoleContext";
@@ -15,7 +14,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { confirmDelete, failure, success } from "../ui/alerts";
+import { confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { SelectInput, TextInput } from "../ui/fields";
 import type { Meta } from "./bookings";
 
@@ -45,7 +44,7 @@ export function Notifications() {
     try {
       const res = await http.post("/notifications/read-all");
       setData({ ...data, unread: 0, items: data.items.map((x) => ({ ...x, read: true })) });
-      await success(res.message);
+      await success(res.message, "Done!");
     } catch (e) {
       await failure(e);
     }
@@ -128,7 +127,7 @@ export function GroupMembers() {
     setBusy(true);
     try {
       const res = await http.post("/artist/group-members", { regno: found.regno, member_role: role });
-      await success(res.message);
+      await success(res.message, "Added!");
       setFound(null);
       setRegno("");
       reload();
@@ -144,7 +143,7 @@ export function GroupMembers() {
     if (!(await confirmDelete(`${m.name} from the group`))) return;
     try {
       const res = await http.delete(`/artist/group-members/${m.id}`);
-      await success(res.message);
+      await deleted(res.message);
       reload();
     } catch (e) {
       await failure(e);
@@ -208,13 +207,15 @@ export function GroupMembers() {
 // ================================================================ registration card
 
 type Card = {
-  regno: string | null; name: string; holder: string; type: string; art_forms: string[]; location: string; photo: string | null;
+  regno: string | null; name: string; holder: string; stage_name: string | null; individual: boolean; type: string; art_forms: string[]; location: string; photo: string | null;
   status: number; status_label: string; valid: boolean; issued_on: string; member_since: string; verify_url: string | null;
 };
 
 /** /artist/registration-card */
 export function RegistrationCard() {
   const { data, error, loading } = useApiData<Card>("/artist/registration-card");
+  const [back, setBack] = useState(false);
+  const flip = () => setBack((b) => !b);
   return (
     <div className="container-fluid ar-page">
       <PageHeader title="Digital Registration Card" />
@@ -222,31 +223,64 @@ export function RegistrationCard() {
       {loading && !data ? <Loader /> : data && (
         <>
           <div className="rc-wrap">
-            <article className={`rc-card${data.valid ? "" : " pending"}`} aria-label="Opportunity Hub registration card">
+            <div
+              className={`rc-flip${back ? " is-back" : ""}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={back}
+              aria-label={back ? "Registration card, back side. Show the front side" : "Registration card, front side. Show the back side"}
+              onClick={flip}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } }}
+            >
+            <article className={`rc-card rc-front${data.valid ? "" : " pending"}`} aria-hidden={back}>
               <header className="rc-head">
-                <img className="rc-emblem" src={emblem.src} alt="" width={42} height={42} />
+                <img className="rc-logo" src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
                 <div>
-                  <small>Government of India · Ministry of Culture</small>
-                  <b>Opportunity Hub</b>
+                  <b className="rc-brand">Opportunity Hub</b>
+                  <small className="rc-tag">For Indian Artists</small>
                 </div>
-                <span className="rc-type">{data.type}</span>
+                <div className="rc-side">
+                  <span className="rc-type">{data.type}</span>
+                  <small>Issued {formatDate(data.issued_on)}</small>
+                </div>
               </header>
               <div className="rc-body">
                 <span className="rc-photo">{data.photo ? <img src={data.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
                 <dl>
                   <dt>Name</dt><dd className="rc-name">{data.name}</dd>
-                  {data.holder !== data.name && (<><dt>Account Holder</dt><dd>{data.holder}</dd></>)}
+                  {data.individual
+                    ? <><dt>Stage Name</dt><dd>{dash(data.stage_name)}</dd></>
+                    : data.holder !== data.name && (<><dt>Account Holder</dt><dd>{data.holder}</dd></>)}
                   <dt>Registration ID</dt><dd className="rc-id">{dash(data.regno)}</dd>
                   <dt>Art Form</dt><dd>{data.art_forms.join(", ") || "—"}</dd>
                   <dt>Location</dt><dd>{data.location || "—"}</dd>
                 </dl>
               </div>
               <footer className="rc-foot">
-                <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}</span>
-                <span>Issued {formatDate(data.issued_on)}</span>
+                <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}{data.valid ? ", Ministry of Culture" : ""}</span>
               </footer>
             </article>
+            <article className={`rc-card rc-back${data.valid ? "" : " pending"}`} aria-hidden={!back}>
+              <header className="rc-back-head">
+                <span className="rc-back-logo"><img src="/assets/console/oh-mark.png" alt="" width={46} height={50} /></span>
+                <b>Opportunity Hub</b>
+                <small>For Indian Artists</small>
+              </header>
+              <ul>
+                <li>This card is issued digitally to <b>{data.name}</b> on registration with Opportunity Hub.</li>
+                <li>It is valid only while the registration is active and verified.</li>
+                <li>It is personal to the registered account and cannot be transferred.</li>
+                <li>Check the registration on the public profile before relying on this card.</li>
+              </ul>
+              <dl>
+                <div><dt>Registration ID</dt><dd>{dash(data.regno)}</dd></div>
+                <div><dt>Member Since</dt><dd>{formatDate(data.member_since)}</dd></div>
+              </dl>
+              {data.verify_url && <footer>Verify at {data.verify_url.replace(/^https?:\/\//, "")}</footer>}
+            </article>
+            </div>
           </div>
+          <p className="rc-hint"><i className="bi bi-arrow-repeat me-1" aria-hidden="true" />Click the card to see the {back ? "front" : "back"} side</p>
           <div className="d-flex flex-wrap justify-content-center gap-2 mt-3 rc-actions">
             <button type="button" className="cms-btn rounded-2 py-2 px-3" onClick={() => window.print()}><i className="bi bi-printer me-1" />Print / Save as PDF</button>
             {data.verify_url && <a href={data.verify_url} target="_blank" rel="noopener noreferrer" className="border-btn rounded-2 py-2 px-3"><i className="bi bi-box-arrow-up-right me-1" />Public profile</a>}

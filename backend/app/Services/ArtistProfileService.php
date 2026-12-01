@@ -54,16 +54,6 @@ class ArtistProfileService
     public const MAX_AWARDS = 10;
     public const MAX_DOCUMENTS = 5;
 
-    /** users.gender codes. 1-3 are the codes used across the project. */
-    public const GENDERS = [
-        '2' => 'Female',
-        '1' => 'Male',
-        '4' => 'Transgender',
-        '5' => 'Non-binary',
-        '3' => 'Other',
-        '6' => 'Prefer not to say',
-    ];
-
     public const ORG_CATEGORIES = [
         'Central Government Ministry / Department' => ['Ministry', 'Department', 'Attached / Subordinate Office', 'Autonomous Body', 'Public Sector Undertaking'],
         'State Government Department / Office'     => ['Department', 'Directorate', 'District Office', 'State Akademi / Board', 'Other State Office'],
@@ -421,7 +411,7 @@ class ArtistProfileService
             'other_art_form_ids', 'art_form_ids' => $names($lk['art_forms'], $value),
             'language_ids'  => $names($lk['languages'], $value),
             'group_type_id' => (string) ($lk['groups'][(int) $value] ?? ''),
-            'gender'        => (string) (self::GENDERS[(string) $value] ?? ''),
+            'gender'        => (string) (genderOptions()[(string) $value] ?? ''),
             'hosts_programmes' => (string) (self::HOSTS_PROGRAMMES[(string) $value] ?? ''),
             'public_profile', 'declaration', 'privacy', 'authorisation' => $value ? 'Yes' : 'No',
             'portfolio_links', 'social_links' => implode("\n", (array) $value),
@@ -553,7 +543,7 @@ class ArtistProfileService
                 'full_name'       => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::NAME_REGEX],
                 'stage_name'      => ['nullable', 'string', 'max:150'],
                 'dob'             => ['nullable', 'date', 'after:1900-01-01', 'before:today'],
-                'gender'          => ['nullable', Rule::in(array_keys(self::GENDERS))],
+                'gender'          => ['nullable', Rule::in(array_keys(genderOptions()))],
                 'art_form_id'     => ['required', 'integer', $topArtForm],
                 // Categories without sub-categories (e.g. Theatre, Exhibitions) take no specific art form.
                 'subgenre_id'     => [Rule::requiredIf(fn () => DB::table('art_forms')->where('parent_id', $artFormId)->where('status', 1)->exists()), 'nullable', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
@@ -991,7 +981,7 @@ class ArtistProfileService
         return $options + match ($type) {
             'individual' => [
                 'sub_art_forms' => $artForms->where('parent_id', '>', 0)->values(),
-                'genders'       => collect(self::GENDERS)->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
+                'genders'       => collect(genderOptions())->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
             ],
             'group' => [
                 'group_types' => DB::table('art_group_types')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->get(['id', 'name']),

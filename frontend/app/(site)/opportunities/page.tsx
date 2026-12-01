@@ -1,5 +1,6 @@
 // /opportunities - "Discover Opportunities": live opportunities that Engagement
 // Partners posted publicly. No contact details here; artists respond after login.
+import { formatTime } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -68,7 +69,7 @@ async function OpportunityList({ searchParams }: Props) {
                 <span className="pop-org"><i className="bi bi-building" aria-hidden="true" /> {o.organisation}{o.verified && <i className="bi bi-patch-check-fill ms-1" title="Verified partner" aria-label="Verified partner" />}</span>
                 <ul>
                   <li><i className="bi bi-palette" aria-hidden="true" /> {o.art_form} · {o.artist_type}</li>
-                  <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(o.event_date)}{o.event_time ? `, ${o.event_time}` : ""}</li>
+                  <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(o.event_date)}{o.event_time ? `, ${formatTime(o.event_time)}` : ""}</li>
                   <li><i className="bi bi-geo-alt" aria-hidden="true" /> {[o.venue, o.place].filter(Boolean).join(", ")}</li>
                   {o.respond_by && <li><i className="bi bi-alarm" aria-hidden="true" /> Respond by {fmtDate(o.respond_by)}</li>}
                 </ul>

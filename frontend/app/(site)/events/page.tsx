@@ -1,6 +1,7 @@
 // /events - Upcoming / Past events (active Event Management events and events
 // posted publicly by Engagement Partners) with
 // filters by title, State / UT, city and date. Filters are a GET form.
+import { formatTime } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -96,7 +97,7 @@ async function EventList({ searchParams }: Props) {
                       <Link className="ev-view" href={href} aria-label={`View details: ${e.title}`}>View Details <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
                     </div>
                     <ul className="op-meta">
-                      <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(e.start_date)}{e.start_time ? `, ${e.start_time}` : ""}{e.end_date && e.end_date !== e.start_date ? ` – ${fmtDate(e.end_date)}` : ""}</li>
+                      <li><i className="bi bi-calendar3" aria-hidden="true" /> {fmtDate(e.start_date)}{e.start_time ? `, ${formatTime(e.start_time)}` : ""}{e.end_date && e.end_date !== e.start_date ? ` – ${fmtDate(e.end_date)}` : ""}</li>
                       {(e.venue || e.place) && <li><i className="bi bi-geo-alt" aria-hidden="true" /> {[e.venue, e.place].filter(Boolean).join(", ")}</li>}
                       {e.organised_by && <li><i className="bi bi-building" aria-hidden="true" /> {e.organised_by}</li>}
                     </ul>

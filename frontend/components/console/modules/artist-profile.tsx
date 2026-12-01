@@ -331,7 +331,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       const fd = buildForm();
       fd.append("action", action);
       const res = await http.post<Payload>("/artist/profile", fd);
-      await success(res.message, action === "submit" ? "Submitted!" : "Saved!");
+      await success(res.message, action === "submit" ? "Submitted!" : "Saved!", action === "submit" ? "pending" : "success");
       verify(); // refresh the name in the top bar
       onSaved(res.data);
     } catch (ex) {

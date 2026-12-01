@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\V1\Artist;
 
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Models\ZonalCulturalCentre;
 use App\Services\BookingService;
+use App\Support\ZccScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,22 +33,39 @@ class RegistrationCardController extends Controller
         abort_unless($user && in_array((int) $user->role_id, OpportunityController::ROLES, true), 403, 'The registration card is available to Artist / Group accounts only.');
         $a = $this->bookings->artistInfo([$user->id])[$user->id];
         $status = (int) $user->verified_status;
-        $approvedAt = DB::table('artist_status_histories')->where('user_id', $user->id)->where('new_status', 1)->latest('id')->value('created_at');
+        $approval = DB::table('artist_status_histories')->where('user_id', $user->id)->where('new_status', 1)->latest('id')->first(['created_at', 'created_by']);
+        $individual = (int) $user->role_id === 5;
+        $zcc = $status === 1 ? $this->verifyingZcc($user, $approval->created_by ?? null) : null;
 
         return $this->success([
             'regno' => $user->regno,
-            'name' => $a['name'],
+            // Individual artists: name and stage name are separate lines on the card.
+            'name' => $individual ? $user->full_name : $a['name'],
+            'individual' => $individual,
+            'stage_name' => $individual ? (DB::table('artist_registrations')->where('user_id', $user->id)->value('stage_name') ?: null) : null,
             'holder' => $user->full_name,
             'type' => $a['type'],
             'art_forms' => $a['art_forms'],
             'location' => $a['location'],
             'photo' => $a['photo'],
             'status' => $status,
-            'status_label' => self::STATUS[$status] ?? 'Under Review',
+            'status_label' => $zcc ? "Verified by {$zcc}" : (self::STATUS[$status] ?? 'Under Review'),
             'valid' => $status === 1 && (int) $user->active === 1,
-            'issued_on' => substr((string) ($approvedAt ?: $user->created_at), 0, 10),
+            'issued_on' => substr((string) ($approval->created_at ?? $user->created_at), 0, 10),
             'member_since' => substr((string) $user->created_at, 0, 10),
             'verify_url' => $status === 1 ? $this->bookings->frontendUrl('/artist-list/view?id='.$user->id) : null,
         ]);
+    }
+
+    /**
+     * Name of the ZCC that approved the registration. When the approver is not
+     * linked to a ZCC (e.g. a Super Admin): the first ZCC of the artist's State / UT.
+     */
+    private function verifyingZcc(User $artist, mixed $approverId): ?string
+    {
+        $zccId = $approverId ? DB::table('users')->where('id', $approverId)->where('role_id', ZccScope::ROLE)->value('zcc_id') : null;
+
+        return ($zccId ? ZonalCulturalCentre::query()->whereKey($zccId)->value('name') : null)
+            ?? ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($artist))->orderBy('position')->value('name');
     }
 }

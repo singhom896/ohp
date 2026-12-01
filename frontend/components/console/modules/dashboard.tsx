@@ -150,8 +150,7 @@ function ZccPanel({ zcc }: { zcc: NonNullable<DashboardData["zcc"]> }) {
     <section className="oh-card p-3 mb-3" aria-label="Zonal Cultural Centre">
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
-          <h2 className="h5 fw-bold mb-1"><i className="bi bi-bank me-2" aria-hidden="true" />{zcc.name} ({zcc.code}), {zcc.headquarters}</h2>
-          <div className="small text-muted mb-2">Member States / UTs whose artists you review and manage:</div>
+          <h2 className="h5 fw-bold mb-2"><i className="bi bi-bank me-2" aria-hidden="true" />{zcc.name} ({zcc.code}), {zcc.headquarters}</h2>
           <div className="d-flex flex-wrap gap-1">
             {(zcc.states ?? []).map((s) => <span key={s} className="badge bg-light text-dark border">{s}</span>)}
           </div>
@@ -185,7 +184,7 @@ function Welcome({ data }: { data: DashboardData }) {
     <section className="oh-card oh-welcome" aria-label="Welcome">
       {/* The artwork is the section's CSS background (theme.css .oh-welcome::after). */}
       <div className="oh-welcome-text">
-        <h1>Welcome Back, {data.agency_name}</h1>
+        <h1>Welcome, {data.agency_name}</h1>
         <p>{subtitle}</p>
       </div>
     </section>

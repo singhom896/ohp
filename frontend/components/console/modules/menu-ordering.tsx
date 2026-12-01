@@ -111,7 +111,7 @@ export function MenuOrdering() {
 
   const switchMenu = async (key: MenuKey) => {
     if (key === menu) return;
-    if (dirty && !(await confirmAction("Discard changes?", "The new order of this menu is not saved yet.", "Discard"))) return;
+    if (dirty && !(await confirmAction("Discard changes?", "The new order of this menu is not saved yet.", "Discard", "warning"))) return;
     setItems(null);
     setLoadedFor(null);
     setMenu(key);

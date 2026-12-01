@@ -59,7 +59,7 @@ class ArtistRegistrationService
             'individual' => [
                 'full_name' => ['Full Name', true, 'Text, up to 255 characters'],
                 'date_of_birth' => ['Date of Birth', true, 'YYYY-MM-DD (e.g. 1990-05-21); must be 18 years or older'],
-                'gender' => ['Gender', false, 'Male, Female or Other (or 1, 2, 3)'],
+                'gender' => ['Gender', false, 'Male, Female or Transgender (or 1, 2, 4)'],
                 'art_form_id' => ['Art Form ID', true, 'Top-level ID from the "Art Forms" sheet'],
                 'subgenre_id' => ['Subgenre ID', false, 'Child ID of the selected art form'],
                 'custom_art_form' => ['Other Art Form Description', false, 'Required when the art form is "Other"'],
@@ -157,7 +157,7 @@ class ArtistRegistrationService
                 $data['gender'] = match (strtolower($data['gender'])) {
                     'male', 'm', '1' => '1',
                     'female', 'f', '2' => '2',
-                    'other', 'o', '3' => '3',
+                    'transgender', 't', '4' => '4',
                     default => $data['gender'],
                 };
             }
@@ -316,7 +316,7 @@ class ArtistRegistrationService
                 'full_name' => ['required', 'string', 'max:255'],
                 'district_city' => ['required', 'string', 'max:255'],
                 'date_of_birth' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
-                'gender' => ['nullable', Rule::in(['1', '2', '3'])],
+                'gender' => ['nullable', Rule::in(array_keys(genderOptions()))],
                 'art_form_id' => ['required', 'integer', $topArtForm],
                 'subgenre_id' => ['nullable', 'integer', Rule::exists('art_forms', 'id')->where('country_id', $countryId)->where('status', 1)->where('parent_id', (int) $artFormId)],
                 'custom_art_form' => ['nullable', 'string', 'max:255'],

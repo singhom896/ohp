@@ -131,7 +131,7 @@ export function EngagementPartnerView() {
     } else if (!(await confirmAction("Activate this account?", "The partner will be able to sign in again.", "Yes, activate"))) return;
     try {
       const res = await http.patch(`/engagement-partners/${data.account.id}/status`, { active, reason });
-      await success(res.message);
+      await success(res.message, active ? "Activated!" : "Suspended!", active ? "success" : "warning");
       reload();
     } catch (e) {
       await failure(e);
@@ -144,7 +144,7 @@ export function EngagementPartnerView() {
       verified ? "Artists will see the verified badge on this partner's opportunities." : "The verified badge will be removed.", "Yes"))) return;
     try {
       const res = await http.patch(`/engagement-partners/${data.account.id}/verify`, { verified });
-      await success(res.message);
+      await success(res.message, verified ? "Verified!" : "Verification removed", verified ? "success" : "warning");
       reload();
     } catch (e) {
       await failure(e);

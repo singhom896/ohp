@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import PageHero from "@/components/site/pages/PageHero";
+import ArtFormFilter from "@/components/site/pages/ArtFormFilter";
 import Pager, { one } from "@/components/site/pages/Pager";
 import { getArtists, type ArtistCard } from "@/lib/api/pages";
 
@@ -29,12 +30,12 @@ const TYPE_ICON: Record<ArtistCard["type"], string> = { individual: "bi-person",
 
 async function ArtistList({ searchParams }: Props) {
   const sp = await searchParams;
-  const q = { search: one(sp.search), type: one(sp.type), art_form: one(sp.art_form), state_id: one(sp.state_id), page: one(sp.page) };
+  const q = { search: one(sp.search), type: one(sp.type), art_form: one(sp.art_form), sub_art_form: one(sp.sub_art_form), state_id: one(sp.state_id), page: one(sp.page) };
   const data = await getArtists(q);
 
   return (
     <>
-      <form className="op-filters" method="get" role="search">
+      <form className="op-filters op-filters-artists" method="get" role="search">
         <label className="op-field op-grow">
           <span>Search</span>
           <span className="op-input"><i className="bi bi-search" aria-hidden="true" /><input type="search" name="search" defaultValue={q.search} placeholder="Artist, group or city…" /></span>
@@ -46,13 +47,7 @@ async function ArtistList({ searchParams }: Props) {
             {data?.types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </label>
-        <label className="op-field">
-          <span>Art form</span>
-          <select name="art_form" defaultValue={q.art_form ?? ""}>
-            <option value="">All art forms</option>
-            {data?.art_forms.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </label>
+        <ArtFormFilter key={`${q.art_form ?? ""}-${q.sub_art_form ?? ""}`} artForms={data?.art_forms ?? []} subArtForms={data?.sub_art_forms ?? []} artForm={q.art_form} subArtForm={q.sub_art_form} />
         <label className="op-field">
           <span>State / UT</span>
           <select name="state_id" defaultValue={q.state_id ?? ""}>

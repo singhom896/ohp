@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Set New Password", robots: { index: 
 
 export default function ResetPasswordPage() {
   return (
-    <main id="main-content" className="page">
+    <main id="main-content" className="page arts-bg">
       <section className="auth-shell">
         <aside className="auth-art">
           <div className="eyebrow">ACCOUNT RECOVERY</div>
