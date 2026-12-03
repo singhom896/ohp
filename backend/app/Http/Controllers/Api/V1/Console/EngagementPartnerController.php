@@ -100,7 +100,7 @@ class EngagementPartnerController extends Controller
                 'district' => DB::table('districts')->where('id', $p->district_id)->value('DistrictName'),
                 'city' => $p->city, 'pincode' => $p->pincode, 'official_email' => $p->official_email, 'contact_number' => $p->contact_number,
                 'website' => $p->website, 'logo' => $this->uploadUrl($p->logo_path), 'document' => $this->uploadUrl($p->document_path),
-                'document_name' => $p->document_name, 'completion' => $p->completion(), 'complete' => $p->completed_at !== null,
+                'document_name' => $p->document_name, 'document_no' => $p->document_no, 'completion' => $p->completion(), 'complete' => $p->completed_at !== null,
                 'verified' => $p->verified_at !== null, 'verified_at' => optional($p->verified_at)->toIso8601String(),
             ],
             'stats' => [

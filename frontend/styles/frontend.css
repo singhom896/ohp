@@ -1750,3 +1750,56 @@ html.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
 @media screen{.cms-page .cms-card{background:url("/assets/site/watermark-square.webp") center/min(80%,620px) auto no-repeat,#fff}}
 /* Home: testimonials */
 @media screen and (min-width:768px){.home .testimonials{background-image:url("/assets/site/watermark-wide.webp");background-position:left bottom;background-size:max(100%,1200px) auto;background-repeat:no-repeat}}
+
+/* Engagement Partner registration: social media rows (components/common/SocialLinksEditor) */
+.social-links{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.social-row{display:flex;gap:10px;align-items:stretch}
+.social-platform{flex:0 0 200px;min-height:46px}
+.social-value{flex:1 1 auto;min-width:0}
+.social-value .form-control,.social-value .input-group-text{min-height:46px}
+.social-value .input-group-text{background:#fff;color:#8d1d45}
+.social-remove{flex:0 0 46px}
+.social-empty{margin:0;font-size:14px;color:#6b7280}
+.social-add{align-self:flex-start;padding:8px 18px;border:1px solid #8d1d45;color:#8d1d45;background:#fff;font-weight:600}
+.social-add:hover{background:#8d1d45;color:#fff}
+@media(max-width:575px){.social-row{flex-wrap:wrap}.social-platform{flex:1 1 100%}}
+
+/* Social media platform picker (searchable, with icons) */
+.social-platform{position:relative}
+.social-picker{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:46px;text-align:left;background-color:#fff;cursor:pointer}
+.social-picker-placeholder{color:#6b7280}
+.social-opt-icon{color:#8d1d45;font-size:16px;width:18px;text-align:center}
+.social-menu{position:absolute;z-index:1050;top:calc(100% + 4px);left:0;width:100%;min-width:220px;background:#fff;border:1px solid #ddd3da;border-radius:8px;box-shadow:0 8px 24px rgba(16,43,85,.14);overflow:hidden}
+.social-search{position:relative;padding:8px;border-bottom:1px solid #eee9f0}
+.social-search > i{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:#6b7280;font-size:13px}
+.social-search .form-control{padding-left:30px}
+.social-options{list-style:none;margin:0;padding:4px 0;max-height:240px;overflow-y:auto}
+.social-option{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.social-option.active{background:#f7eef2}
+.social-option.selected{font-weight:700}
+.social-none{padding:8px 12px;font-size:14px;color:#6b7280}
+
+/* ---- What's New (announcements of the Ministry and the ZCCs) */
+.whats-new{padding:22px 0 6px}
+.wn-box{display:grid;grid-template-columns:auto minmax(0,1fr);background:#fff;border:1px solid #E7DFD3;border-radius:18px;overflow:hidden;box-shadow:0 10px 26px rgba(20,30,50,.06)}
+.wn-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 22px;background:linear-gradient(160deg,#7c1d3e 0%,#a8452a 60%,#c96f27 100%);color:#fff;text-align:center}
+.wn-label .bi{font-size:26px}
+.wn-label h2{font-family:Georgia,serif;font-size:19px;margin:0;color:#fff;white-space:nowrap}
+.wn-list{list-style:none;margin:0;padding:6px 18px;max-height:236px;overflow-y:auto}
+.wn-list li{padding:11px 0;border-bottom:1px dashed #E7DFD3}
+.wn-list li:last-child{border-bottom:0}
+.wn-title{display:flex;align-items:baseline;gap:8px;font-weight:700;color:var(--ink);line-height:1.35}
+.wn-title a{color:var(--ink);text-decoration:none}
+.wn-title a:hover,.wn-title a:focus-visible{color:#7c1d3e;text-decoration:underline}
+.wn-file{color:#7c1d3e !important}
+.wn-new{flex:0 0 auto;background:#d6262f;color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 6px;animation:wn-pulse 1.6s ease-in-out infinite}
+@keyframes wn-pulse{50%{opacity:.55}}
+.wn-body{margin:4px 0 0;font-size:14px;color:var(--ink-soft)}
+.wn-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--ink-soft)}
+.wn-meta .bi{color:#7c1d3e}
+@media (max-width:760px){
+  .wn-box{grid-template-columns:minmax(0,1fr)}
+  .wn-label{flex-direction:row;padding:12px 16px}
+  .wn-label .bi{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){.wn-new{animation:none}}

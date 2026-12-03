@@ -178,7 +178,8 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
     <input
       ref={inputRef}
       id={id}
-      name="email"
+      name={id}
+      required
       type="email"
       maxLength={255}
       autoComplete="email"
@@ -196,7 +197,10 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
     <input
       ref={inputRef}
       id={id}
-      name="mobile"
+      name={id}
+      required
+      pattern="[6-9][0-9]{9}"
+      title="Enter a valid 10-digit Indian mobile number."
       type="tel"
       inputMode="numeric"
       maxLength={10}
@@ -311,7 +315,7 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
       )}
       {devOtp && state === "sent" && (
         <div className="otp-dev">
-          Local testing only — OTP: <b>{devOtp}</b>
+          Your OTP: <b>{devOtp}</b>
         </div>
       )}
       {valueError && (

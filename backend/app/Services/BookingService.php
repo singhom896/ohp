@@ -674,6 +674,8 @@ class BookingService
             'technical_requirements' => $r->technical_requirements, 'artist_requirements' => $r->artist_requirements,
             'additional_instructions' => $r->additional_instructions, 'respond_by' => optional($r->respond_by)->toDateString(),
             'contact_name' => $r->contact_name, 'contact_mobile' => $r->contact_mobile, 'contact_email' => $r->contact_email,
+            // OTP-verified for the saved value (a verified draft publishes without a new OTP).
+            'contact_email_verified' => (bool) $r->contact_email_verified_at, 'contact_mobile_verified' => (bool) $r->contact_mobile_verified_at,
             'published_at' => optional($r->published_at)->toIso8601String(), 'closed_at' => optional($r->closed_at)->toIso8601String(),
             'close_reason' => $r->close_reason, 'created_at' => optional($r->created_at)->toIso8601String(),
             'stats' => [

@@ -45,6 +45,8 @@ class RegistrationCardController extends Controller
             'stage_name' => $individual ? (DB::table('artist_registrations')->where('user_id', $user->id)->value('stage_name') ?: null) : null,
             'holder' => $user->full_name,
             'type' => $a['type'],
+            // Card colour: Individual green, Artist Group saffron (bhagwa), Organisation white.
+            'type_key' => [5 => 'individual', 6 => 'group', 7 => 'organisation'][(int) $user->role_id] ?? 'individual',
             'art_forms' => $a['art_forms'],
             'location' => $a['location'],
             'photo' => $a['photo'],

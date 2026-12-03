@@ -9,6 +9,8 @@ import Link from "next/link";
 import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import { ErrorBox, Loader } from "../ui/PageHeader";
+import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, type Attempts } from "../ui/ArtistStatus";
+import { useState } from "react";
 
 type TrendRow = { month: string; individual: number; group: number; institution: number; total: number };
 type Activity = { at: string; kind: "approved" | "rejected" | "registered" | "event"; title: string; name: string; meta: string | null };
@@ -23,13 +25,20 @@ export type DashboardData = {
   zcc?: null | {
     linked: boolean;
     code?: string; name?: string; headquarters?: string; contact_person?: string | null;
+    /** Photo of the centre's building (ZCC master). */
+    building_photo?: string | null;
     states?: string[]; pending_review?: number; pending_updates?: number;
   };
+  /** Profile update requests sent by artists / received for review. */
+  update_requests?: { received: number; pending: number; approved: number; rejected: number };
+  /** Registrations by primary art form, largest first. */
+  by_art_form?: { name: string; count: number }[];
   stats: null | {
     total: number;
     pending: number;
     approved: number;
     rejected: number;
+    changes_requested?: number;
     approval_rate: number | null;
     total_change: number | null;
     events: number;
@@ -42,7 +51,12 @@ export type DashboardData = {
   upcoming_events?: UpcomingEvent[] | null;
   /** Artist / Group / Organisation accounts. */
   artist_summary?: {
+    /** Profile photograph (group photo / organisation logo), null until uploaded. */
+    photo?: string | null;
     regno: string | null; type: string | null; verified_status: number; profile_completed: boolean;
+    /** ZCC of the artist's State / UT ("Under review at ..."). */
+    zcc_name?: string | null;
+    attempts?: Attempts;
     open_opportunities: number; pending_requests: number; confirmed: number; completed: number; saved: number;
     unread_notifications: number; members: number | null;
     upcoming: { id: number; title: string; event_date: string; venue: string }[];
@@ -79,13 +93,9 @@ export function DashboardView({ data }: { data: DashboardData }) {
   );
 }
 
-const ACCOUNT_STATUS = ["Pending Approval", "Registered & Verified", "Not Approved", "Changes Requested"];
-
 /** Artist / Group / Organisation: registration, opportunities and performances at a glance. */
 function ArtistSummary({ s }: { s: NonNullable<DashboardData["artist_summary"]> }) {
   const { href, can } = useConsole();
-  // Until the artist completes the profile, a pending registration is shown as "Draft".
-  const isDraft = s.verified_status === 0 && !s.profile_completed;
   const tile = (icon: string, tone: string, label: string, value: number, url: string) => {
     const body = (
       <>
@@ -101,10 +111,13 @@ function ArtistSummary({ s }: { s: NonNullable<DashboardData["artist_summary"]> 
   };
   return (
     <>
+      {/* The ZCC reviews a registration only once the profile is complete. */}
+      {!s.profile_completed && s.verified_status !== 1 && <CompleteProfileNotice zccName={s.zcc_name} href="/artist/profile" />}
+      {s.verified_status === 2 && <AttemptsNotice a={s.attempts} />}
       <section className="oh-card oh-panel" aria-label="Registration">
         <div className="d-flex flex-wrap align-items-center gap-3">
           <span><b>{s.type}</b> · Registration ID <b>{s.regno ?? "—"}</b></span>
-          <span className={`badge ${s.verified_status === 1 ? "bg-success" : s.verified_status === 2 ? "bg-danger" : isDraft ? "bg-secondary" : "bg-warning text-dark"}`}>{isDraft ? "Draft" : ACCOUNT_STATUS[s.verified_status] ?? "Under Review"}</span>
+          <ArtistStatusBadge verifiedStatus={s.verified_status} profileCompleted={s.profile_completed} zccName={s.zcc_name} />
           {!s.profile_completed && can("/application") && <Link href={href("/application")} className="ms-auto">Complete your profile →</Link>}
           {can("/registration-card") && <Link href={href("/registration-card")} className={s.profile_completed ? "ms-auto" : ""}>Digital Registration Card →</Link>}
         </div>
@@ -149,7 +162,11 @@ function ZccPanel({ zcc }: { zcc: NonNullable<DashboardData["zcc"]> }) {
   return (
     <section className="oh-card p-3 mb-3" aria-label="Zonal Cultural Centre">
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
-        <div>
+        {zcc.building_photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- served by the Laravel host
+          <img className="oh-zcc-building" src={zcc.building_photo} alt={`Building of the ${zcc.name}`} />
+        )}
+        <div className="flex-grow-1">
           <h2 className="h5 fw-bold mb-2"><i className="bi bi-bank me-2" aria-hidden="true" />{zcc.name} ({zcc.code}), {zcc.headquarters}</h2>
           <div className="d-flex flex-wrap gap-1">
             {(zcc.states ?? []).map((s) => <span key={s} className="badge bg-light text-dark border">{s}</span>)}
@@ -187,6 +204,37 @@ function Welcome({ data }: { data: DashboardData }) {
         <h1>Welcome, {data.agency_name}</h1>
         <p>{subtitle}</p>
       </div>
+      {data.artist_summary && (
+        // Artists: their profile photograph (or a prompt to add one), with a green check once approved.
+        <span className="oh-welcome-avatar">
+          {data.artist_summary.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- served by the Laravel host
+            <img className="oh-welcome-photo" src={data.artist_summary.photo} alt={`Profile photograph of ${data.agency_name}`} />
+          ) : (
+            <Link href="/artist/profile" className="oh-welcome-photo oh-welcome-photo--empty" title="Add your profile photograph">
+              <i className="bi bi-person" aria-hidden="true" />
+              <span>Add photo</span>
+            </Link>
+          )}
+          {/* Verified: green tick. Under review: watch. Incomplete: blinking black. */}
+          {data.artist_summary.verified_status === 1 ? (
+            <span className="oh-welcome-verified" title="Verified by the ZCC">
+              <i className="bi bi-check-lg" aria-hidden="true" />
+              <span className="visually-hidden">Verified by the ZCC</span>
+            </span>
+          ) : !data.artist_summary.profile_completed ? (
+            <span className="oh-welcome-verified is-incomplete" title="Profile incomplete">
+              <i className="bi bi-exclamation-lg" aria-hidden="true" />
+              <span className="visually-hidden">Profile incomplete</span>
+            </span>
+          ) : data.artist_summary.verified_status === 0 ? (
+            <span className="oh-welcome-verified is-review" title="Not verified yet: under review at the ZCC">
+              <i className="bi bi-stopwatch" aria-hidden="true" />
+              <span className="visually-hidden">Under review at the ZCC</span>
+            </span>
+          ) : null}
+        </span>
+      )}
     </section>
   );
 }
@@ -196,16 +244,32 @@ function AdminDashboard({ data }: { data: DashboardData }) {
   const s = data.stats!;
   const artistsHref = can("/artist", "view") ? href("/artist") : null;
   const eventsHref = can("/event", "view") ? href("/event") : null;
+  const updatesHref = can("/profile-updates", "view") ? href("/profile-updates") : null;
+  const ur = data.update_requests ?? { received: 0, pending: 0, approved: 0, rejected: 0 };
+  const byStatus = (n: number) => (artistsHref ? `${artistsHref}?registration_status=${n}` : null);
+  const pendingShare = s.total ? Math.round((s.pending / s.total) * 100) : 0;
 
   return (
     <>
-      <section className="oh-kpis" aria-label="Key figures">
+      {/* 8 tiles: registrations by status, then profile update requests from artists. */}
+      <section className="oh-kpis oh-kpis-8" aria-label="Key figures">
         <Kpi tone="kpi-peach" icon="bi-people" label="Total Registrations" value={s.total} href={artistsHref} />
-        <Kpi tone="kpi-mint" icon="bi-clipboard-check" label="Pending Approvals" value={s.pending}
-          href={artistsHref ? `${artistsHref}?registration_status=0` : null} />
-        <Kpi tone="kpi-sky" icon="bi-calendar-event" label="Total Events" value={s.events} href={eventsHref} />
-        <Kpi tone="kpi-lilac" icon="bi-patch-check" label="Approved Artists" value={s.approved}
-          href={artistsHref ? `${artistsHref}?registration_status=1` : null} />
+        <Kpi tone="kpi-amber" icon="bi-hourglass-split" label="Under Approval" value={s.pending} href={byStatus(0)}>
+          <div className="oh-kpi-progress" role="progressbar" aria-label="Registrations awaiting review" aria-valuenow={pendingShare} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${Math.max(pendingShare, s.pending ? 6 : 0)}%` }} />
+          </div>
+          <div className="oh-kpi-foot">{pendingShare}% awaiting review</div>
+        </Kpi>
+        <Kpi tone="kpi-green" icon="bi-patch-check-fill" label="Approved Artists" value={s.approved} href={byStatus(1)} />
+        <Kpi tone="kpi-rose" icon="bi-x-octagon" label="Not Approved" value={s.rejected} href={byStatus(2)} />
+        <Kpi tone="kpi-sky" icon="bi-pencil-square" label="Changes Requested" value={s.changes_requested ?? 0} href={byStatus(3)} />
+        <Kpi tone="kpi-lilac" icon="bi-inbox" label="Update Requests Received" value={ur.received} href={updatesHref ? `${updatesHref}?status=all` : null}>
+          <div className="oh-kpi-foot">sent by artists</div>
+        </Kpi>
+        <Kpi tone="kpi-mint" icon="bi-arrow-repeat" label="Update Requests Pending" value={ur.pending} href={updatesHref ? `${updatesHref}?status=submitted` : null} />
+        <Kpi tone="kpi-teal" icon="bi-check2-circle" label="Update Requests Approved" value={ur.approved} href={updatesHref ? `${updatesHref}?status=approved` : null}>
+          <div className="oh-kpi-foot">{fmt(ur.rejected)} rejected</div>
+        </Kpi>
       </section>
 
       <div className="oh-row-2">
@@ -223,12 +287,7 @@ function AdminDashboard({ data }: { data: DashboardData }) {
           </div>
         </section>
 
-        <section className="oh-card oh-panel" aria-labelledby="category-title">
-          <div className="oh-panel-head">
-            <h2 id="category-title"><i className="bi bi-bar-chart-line-fill" aria-hidden="true" /> Registrations by Category</h2>
-          </div>
-          <CategoryDonut byType={data.by_type ?? { individual: 0, group: 0, institution: 0 }} />
-        </section>
+        <RegistrationsDonut data={data} />
       </div>
 
       <div className="oh-row-2 oh-wide-left">
@@ -254,13 +313,14 @@ function AdminDashboard({ data }: { data: DashboardData }) {
   );
 }
 
-function Kpi({ tone, icon, label, value, href }: { tone: string; icon: string; label: string; value: number; href: string | null }) {
+function Kpi({ tone, icon, label, value, href, children }: { tone: string; icon: string; label: string; value: number; href: string | null; children?: React.ReactNode }) {
   const body = (
     <>
       <i className={`bi ${icon} oh-kpi-icon`} aria-hidden="true" />
-      <div>
+      <div className="flex-grow-1 min-w-0">
         <div className="oh-kpi-label">{label}</div>
         <div className="oh-kpi-value">{fmt(value)}</div>
+        {children}
       </div>
       <i className={`bi ${icon} oh-kpi-ghost`} aria-hidden="true" />
     </>
@@ -343,12 +403,45 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
   );
 }
 
-function CategoryDonut({ byType }: { byType: { individual: number; group: number; institution: number } }) {
-  const parts = [
-    { key: "individual", label: "Individual Artist", value: byType.individual, color: COLORS.individual },
-    { key: "group", label: "Artist Group", value: byType.group, color: COLORS.group },
-    { key: "institution", label: "Organisation", value: byType.institution, color: COLORS.institution },
-  ];
+type DonutPart = { key: string; label: string; value: number; color: string };
+
+/** Colours for art forms (after the 3 category colours). */
+const ART_FORM_COLORS = [COLORS.individual, COLORS.group, COLORS.institution, COLORS.total, "#d63f6b", "#2e9e4f", "#b08a12", "#6b7a8f"];
+
+/** "Registrations by Category" with a dropdown to switch to "by Art Form". */
+function RegistrationsDonut({ data }: { data: DashboardData }) {
+  const [view, setView] = useState<"category" | "art_form">("category");
+  const byType = data.by_type ?? { individual: 0, group: 0, institution: 0 };
+  let parts: DonutPart[];
+  if (view === "category") {
+    parts = [
+      { key: "individual", label: "Individual Artist", value: byType.individual, color: COLORS.individual },
+      { key: "group", label: "Artist Group", value: byType.group, color: COLORS.group },
+      { key: "institution", label: "Organisation", value: byType.institution, color: COLORS.institution },
+    ];
+  } else {
+    // The 7 largest art forms, the rest together as "Others".
+    const rows = data.by_art_form ?? [];
+    const top = rows.slice(0, 7);
+    const rest = rows.slice(7).reduce((n, r) => n + r.count, 0);
+    parts = [...top.map((r) => ({ name: r.name, count: r.count })), ...(rest ? [{ name: "Others", count: rest }] : [])]
+      .map((r, i) => ({ key: r.name, label: r.name, value: r.count, color: ART_FORM_COLORS[i % ART_FORM_COLORS.length] }));
+  }
+  return (
+    <section className="oh-card oh-panel" aria-labelledby="category-title">
+      <div className="oh-panel-head">
+        <h2 id="category-title"><i className="bi bi-bar-chart-line-fill" aria-hidden="true" /> Registrations by {view === "category" ? "Category" : "Art Form"}</h2>
+        <select className="form-select form-select-sm oh-chip-select w-auto" aria-label="Show registrations by" value={view} onChange={(e) => setView(e.target.value as typeof view)}>
+          <option value="category">By Category</option>
+          <option value="art_form">By Art Form</option>
+        </select>
+      </div>
+      {parts.length ? <CategoryDonut parts={parts} /> : <p className="oh-empty">No registrations yet.</p>}
+    </section>
+  );
+}
+
+function CategoryDonut({ parts }: { parts: DonutPart[] }) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const pct = (v: number) => (total ? Math.round((v / total) * 1000) / 10 : 0);
   const r = 80, sw = 44, C = 2 * Math.PI * r;

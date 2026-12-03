@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\SocialLinks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 
 /** Organisation profile of an Engagement Partner account (role 11). */
@@ -26,6 +28,8 @@ class EngagementPartnerProfile extends Model
     public const REQUIRED = [
         'organisation_name', 'partner_type', 'contact_person', 'description', 'address', 'state_id', 'district_id',
         'city', 'pincode', 'official_email', 'contact_number',
+        // Supporting document (Update Profile only, after login).
+        'document_name', 'document_no', 'document_path',
     ];
 
     /**
@@ -44,50 +48,35 @@ class EngagementPartnerProfile extends Model
             'contact_number' => [$req, 'regex:/^[6-9][0-9]{9}$/'],
             'website'        => ['nullable', 'url:http,https', 'max:255'],
             'logo'           => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'document'       => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'document_name'  => ['nullable', 'string', 'max:150'],
-        ] + array_map(fn ($rule) => ['nullable', 'string', 'max:255', $rule], self::socialRules());
+        ] + SocialLinks::rules(); // social media, added one by one: [{platform, value}, ...]
     }
 
     /**
-     * Optional social media links: field => [label, allowed hosts]. Each takes a
-     * handle (@name) or a full URL on one of that platform's hosts.
+     * Supporting document: Update Profile only (not asked at registration).
+     * $final ("Save Profile"): name, number and file are required; the file only
+     * when none is on record yet ($hasFile) or the saved one is being removed.
      */
-    public const SOCIAL = [
-        'facebook'  => ['Facebook', ['facebook.com', 'fb.com', 'fb.me']],
-        'instagram' => ['Instagram', ['instagram.com', 'instagr.am']],
-        'twitter'   => ['X (Twitter)', ['x.com', 'twitter.com']],
-        'youtube'   => ['YouTube', ['youtube.com', 'youtu.be']],
-    ];
-
-    /** @return array<string, \Closure> one validation rule per social field */
-    private static function socialRules(): array
+    public static function documentRules(bool $final, bool $hasFile): array
     {
-        $rules = [];
-        foreach (self::SOCIAL as $field => [$label, $hosts]) {
-            $rules[$field] = function (string $attr, $value, \Closure $fail) use ($label, $hosts) {
-                $value = trim((string) $value);
-                if (preg_match('/^@?[A-Za-z0-9._-]{1,100}$/', $value)) {
-                    return; // handle
-                }
-                $host = strtolower((string) parse_url($value, PHP_URL_HOST));
-                $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
-                $ok = in_array($scheme, ['http', 'https'], true) && collect($hosts)
-                    ->contains(fn ($h) => $host === $h || str_ends_with($host, ".{$h}"));
-                if (! $ok) {
-                    $fail("Enter your {$label} handle (e.g. @name) or a {$label} link starting with https://.");
-                }
-            };
-        }
+        $req = $final ? 'required' : 'nullable';
 
-        return $rules;
+        return [
+            'document_name' => [$req, 'string', 'max:150'],
+            'document_no'   => [$req, 'string', 'max:100', 'regex:/^[A-Za-z0-9][A-Za-z0-9\/.\- ]*$/'],
+            'document'      => [$final && ! $hasFile ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ];
     }
 
-    /** Values for the social fields as saved: trimmed, blank -> null. */
+    /** The form sends social_links as a JSON string; turn it into an array before validation. */
+    public static function prepareSocialInput(Request $request): void
+    {
+        SocialLinks::prepare($request);
+    }
+
+    /** social_links as saved: [{platform, value}, ...], blank rows dropped (SocialLinks). */
     public static function socialValues(array $data): array
     {
-        return collect(array_keys(self::SOCIAL))
-            ->mapWithKeys(fn ($f) => [$f => trim((string) ($data[$f] ?? '')) ?: null])->all();
+        return ['social_links' => SocialLinks::normalize($data['social_links'] ?? []) ?: null];
     }
 
     public const MESSAGES = [
@@ -101,8 +90,13 @@ class EngagementPartnerProfile extends Model
         'logo.image'              => 'The logo must be a JPG, PNG or WebP image.',
         'logo.mimes'              => 'The logo must be a JPG, PNG or WebP image.',
         'logo.max'                => 'The logo may not be larger than 2 MB.',
+        'document_name.required'  => 'Please enter the document name.',
+        'document_no.required'    => 'Please enter the document number.',
+        'document_no.regex'       => 'Document number can only contain letters, numbers, spaces, / . and -.',
+        'document.required'       => 'Please upload the supporting document.',
         'document.mimes'          => 'The document must be a PDF, JPG or PNG file.',
         'document.max'            => 'The document may not be larger than 5 MB.',
+        'social_links.max'        => 'You can add up to ' . SocialLinks::MAX . ' social media links.',
     ];
 
     /** Stores an organisation logo / document upload (public_uploads/partners). */
@@ -114,13 +108,13 @@ class EngagementPartnerProfile extends Model
     protected $fillable = [
         'user_id', 'organisation_name', 'partner_type', 'contact_person', 'designation', 'description', 'address',
         'state_id', 'district_id', 'city', 'pincode', 'official_email', 'contact_number', 'website',
-        'facebook', 'instagram', 'twitter', 'youtube', 'logo_path',
-        'document_path', 'document_name', 'completed_at', 'verified_at', 'verified_by',
+        'social_links', 'logo_path',
+        'document_path', 'document_name', 'document_no', 'completed_at', 'verified_at', 'verified_by',
     ];
 
     protected function casts(): array
     {
-        return ['completed_at' => 'datetime', 'verified_at' => 'datetime'];
+        return ['completed_at' => 'datetime', 'verified_at' => 'datetime', 'social_links' => 'array'];
     }
 
     public function user(): BelongsTo

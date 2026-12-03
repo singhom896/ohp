@@ -49,6 +49,9 @@ Route::prefix('v1')->group(function () {
         Route::get('opportunities/{id}', 'opportunity')->whereNumber('id');
     });
 
+    // "What's New" announcements of the Ministry and the ZCCs (home page).
+    Route::get('public/announcements', [Console\AnnouncementController::class, 'published'])->middleware('throttle:240,1');
+
     // Newsletter (footer sign-up, confirmation and unsubscribe pages; no login).
     Route::prefix('public/newsletter')->controller(\App\Http\Controllers\Api\V1\NewsletterController::class)->group(function () {
         Route::post('subscribe', 'subscribe')->middleware('throttle:10,1');
@@ -272,6 +275,8 @@ Route::prefix('v1')->group(function () {
             ['roles',        Console\RoleController::class,        '/role',        false],
             ['modules',      Console\ModuleController::class,      '/modules',     true],
             ['menus',        Console\MenuController::class,        '/menus',       true],
+            ['announcements', Console\AnnouncementController::class, '/announcements', true],
+            ['zcc-master',   Console\ZccController::class,         '/zcc-master',  false],
         ];
 
         // Extra read endpoints some forms need (must be registered before {id}).
@@ -334,6 +339,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('form-options', 'formOptions')->middleware('api.permission:/artist,create|edit');
                 Route::post('/', 'store')->middleware('api.permission:/artist,create');
                 Route::get('{id}', 'show')->whereNumber('id')->middleware('api.permission:/artist,view');
+                Route::get('{id}/history', 'history')->whereNumber('id')->middleware('api.permission:/artist,view');
                 Route::post('{id}', 'update')->whereNumber('id')->middleware('api.permission:/artist,edit');
                 Route::patch('{id}/status', 'status')->whereNumber('id')->middleware('api.permission:/artist,edit');
             });

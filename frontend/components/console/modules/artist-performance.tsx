@@ -5,7 +5,8 @@
 import { useState } from "react";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
-import { SelectInput, TextArea, TextInput } from "../ui/fields";
+import { FormErrorNote, SelectInput, TextArea, TextInput } from "../ui/fields";
+import { liveCheck, todayIso, validateBeforeSubmit } from "@/lib/form-check";
 import { failure, promptText, success } from "../ui/alerts";
 
 export type PerformanceCall = {
@@ -57,8 +58,11 @@ export function PerformancePanel({ artistId, calls, canSchedule, canClose, onCha
       : EMPTY);
   };
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const extra: Record<string, string[]> = {};
+    if (form?.date && form.time && new Date(`${form.date}T${form.time}`) <= new Date()) extra.time = ["Choose a date and time in the future."];
+    if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra })) return;
     setBusy(true);
     setErrors({});
     try {
@@ -104,13 +108,14 @@ export function PerformancePanel({ artistId, calls, canSchedule, canClose, onCha
       ))}
 
       {form ? (
-        <form onSubmit={save} noValidate className="d-grid gap-2">
+        <form onSubmit={save} noValidate className="d-grid gap-2" {...liveCheck(setErrors)}>
+          <FormErrorNote errors={errors} className="mb-0" />
           <div><SelectInput name="mode" label="Mode" required value={form.mode} onChange={set("mode")} error={err("mode")}
             options={[{ value: "physical", label: "Physical" }, { value: "online", label: "Online" }]} /></div>
-          <div><TextInput name="date" label="Date" type="date" required value={form.date} onChange={set("date")} error={err("date")} /></div>
+          <div><TextInput name="date" label="Date" type="date" required min={todayIso()} value={form.date} onChange={set("date")} error={err("date")} /></div>
           <div><TextInput name="time" label="Time" type="time" required value={form.time} onChange={set("time")} error={err("time")} /></div>
           {form.mode === "online" ? (
-            <div><TextInput name="meeting_link" label="Meeting Link" type="url" placeholder="https://" required maxLength={2048} value={form.meeting_link} onChange={set("meeting_link")} error={err("meeting_link")} /></div>
+            <div><TextInput name="meeting_link" label="Meeting Link" type="url" placeholder="https://" required pattern="https://.+" title="Enter a meeting link starting with https://." maxLength={2048} value={form.meeting_link} onChange={set("meeting_link")} error={err("meeting_link")} /></div>
           ) : (
             <div><TextArea name="venue" label="Venue" required rows={2} maxLength={500} value={form.venue} onChange={set("venue")} error={err("venue")} /></div>
           )}

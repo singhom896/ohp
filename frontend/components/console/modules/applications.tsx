@@ -21,11 +21,12 @@ import { PerformanceDetails, type PerformanceCall } from "./artist-performance";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
+import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, zccLabel, type Attempts } from "../ui/ArtistStatus";
 
 // ------------------------------------------------------------------ types
 
-type RevStatus = "draft" | "submitted" | "approved" | "rejected";
-type Summary = { id: number; number: number; status: RevStatus; submitted_at: string | null; decided_at: string | null; updated_at?: string | null; remarks: string | null };
+export type RevStatus = "draft" | "submitted" | "approved" | "rejected";
+export type Summary = { id: number; number: number; status: RevStatus; submitted_at: string | null; decided_at: string | null; updated_at?: string | null; remarks: string | null };
 type CompareRow = { field: string; label: string; section: string; before: string; after: string; status: "unchanged" | "changed" | "added" | "removed" };
 type DocItem = { label: string; name: string; url: string | null };
 
@@ -37,6 +38,16 @@ const REV_STATUS: Record<RevStatus, [string, string]> = {
 };
 
 const EVENT_LABELS: Record<string, [string, string]> = {
+  // Registration and first review (before the profile is approved).
+  registered: ["Registered · profile in draft", "bi-person-plus"],
+  profile_submitted: ["Profile completed and submitted for review", "bi-send"],
+  profile_updated: ["Profile updated (under review)", "bi-pencil-square"],
+  changes_requested: ["Changes requested", "bi-exclamation-circle"],
+  profile_resubmitted: ["Profile corrected and resubmitted", "bi-arrow-repeat"],
+  registration_approved: ["Registration approved", "bi-patch-check"],
+  registration_rejected: ["Registration rejected", "bi-x-circle"],
+  review_pending: ["Moved back to review", "bi-hourglass-split"],
+  // Update requests after approval.
   baseline: ["Approved profile recorded", "bi-flag"],
   draft_saved: ["Draft saved", "bi-pencil-square"],
   submitted: ["Submitted for approval", "bi-send"],
@@ -45,7 +56,6 @@ const EVENT_LABELS: Record<string, [string, string]> = {
   rejected: ["Rejected", "bi-x-circle"],
 };
 
-const APP_STATUS: Record<number, string> = { 0: "bg-warning text-dark", 1: "bg-success", 2: "bg-danger", 3: "bg-info text-dark" };
 
 export function RevisionBadge({ status }: { status: RevStatus }) {
   const [label, cls] = REV_STATUS[status] ?? [status, "bg-secondary"];
@@ -156,7 +166,7 @@ function Panel({ icon, title, action, children }: { icon: string; title: string;
   );
 }
 
-function Timeline({ events }: { events: { id?: number; action: string; number?: number | null; at: string | null; by?: string; remarks: string | null; changes?: { label: string; before: string; after: string }[] }[] }) {
+export function Timeline({ events }: { events: { id?: number | string; action: string; number?: number | null; at: string | null; by?: string; remarks: string | null; changes?: { label: string; before: string; after: string }[] }[] }) {
   if (!events.length) return <p className="text-muted mb-0">No activity yet.</p>;
   return (
     <ol className="ar-timeline">
@@ -221,6 +231,9 @@ type Overview = {
   profile_completed: boolean;
   completion: number;
   mode: "direct" | "request";
+  /** ZCC of the artist's State / UT ("Under review at ..."). */
+  zcc_name?: string | null;
+  attempts?: Attempts;
   initial_rejection: string | null;
   changes_requested?: string | null;
   performance?: PerformanceCall | null;
@@ -266,7 +279,8 @@ function OverviewBody({ d }: { d: Overview }) {
         <div className="flex-grow-1 min-w-0">
           <div className="d-flex flex-wrap align-items-center gap-2">
             <h2 className="ar-hero-name">{d.profile.name || "—"}</h2>
-            <span className={`badge ${isDraft ? "bg-secondary" : APP_STATUS[d.verified_status] ?? "bg-secondary"} ar-pill`}>{isDraft ? "Draft" : d.status_label}</span>
+            {/* Verified: green tick. Not verified yet: watch icon. Incomplete: blinking black. */}
+            <ArtistStatusBadge verifiedStatus={d.verified_status} profileCompleted={d.profile_completed} zccName={d.zcc_name} />
           </div>
           <div className="ar-hero-meta">
             <span><i className="bi bi-person-badge" /> {d.type_label}</span>
@@ -286,6 +300,9 @@ function OverviewBody({ d }: { d: Overview }) {
         </div>
       </section>
 
+      {/* The ZCC reviews a registration only once the profile is complete. */}
+      {!d.profile_completed && d.verified_status !== 1 && <CompleteProfileNotice zccName={d.zcc_name} href="/artist/profile" />}
+      {d.verified_status === 2 && <AttemptsNotice a={d.attempts} />}
       {d.performance && (
         <div className="alert alert-info">
           <b><i className="bi bi-mic me-2" aria-hidden="true" />You are invited for a performance.</b>
@@ -312,13 +329,15 @@ function OverviewBody({ d }: { d: Overview }) {
 
       <div className="ar-steps">
         <Step done icon="bi-person-check" title="Registered" text={d.regno ? `Registration ${d.regno}` : "Account created"} />
-        <Step done={d.profile_completed} icon="bi-ui-checks" title="Profile completed" text={d.profile_completed ? "All required details filled" : "Some required details are missing"} />
+        <Step done={d.profile_completed} blink={!d.profile_completed} icon={d.profile_completed ? "bi-ui-checks" : "bi-exclamation-circle"} title={d.profile_completed ? "Profile completed" : "Profile incomplete"}
+          text={d.profile_completed ? "All required details filled" : "Some required details are missing"} />
         <Step
           done={d.verified_status === 1}
           warn={d.verified_status === 2 || d.verified_status === 3}
-          icon={d.verified_status === 2 ? "bi-x-circle" : d.verified_status === 3 ? "bi-pencil-square" : "bi-patch-check"}
-          title={d.verified_status === 1 ? "Approved" : d.verified_status === 2 ? "Rejected" : d.verified_status === 3 ? "Changes requested" : isDraft ? "Not yet under review" : "Under review"}
-          text={d.verified_status === 1 ? "Your profile is live" : d.verified_status === 2 ? "Correct and resubmit" : d.verified_status === 3 ? "Update your profile" : isDraft ? "Complete your profile first" : "Awaiting ZCC / Admin review"}
+          blink={isDraft}
+          icon={d.verified_status === 1 ? "bi-patch-check-fill" : d.verified_status === 2 ? "bi-x-circle" : d.verified_status === 3 ? "bi-pencil-square" : isDraft ? "bi-exclamation-circle" : "bi-stopwatch"}
+          title={d.verified_status === 1 ? "Verified" : d.verified_status === 2 ? "Rejected" : d.verified_status === 3 ? "Changes requested" : isDraft ? "Not yet under review" : "Under review"}
+          text={d.verified_status === 1 ? `Verified by ${zccLabel(d.zcc_name)}` : d.verified_status === 2 ? "Correct and resubmit" : d.verified_status === 3 ? "Update your profile" : isDraft ? "Complete your profile first" : `Under review at ${zccLabel(d.zcc_name)}`}
         />
       </div>
 
@@ -384,9 +403,9 @@ function OverviewBody({ d }: { d: Overview }) {
   );
 }
 
-function Step({ done, warn, icon, title, text }: { done: boolean; warn?: boolean; icon: string; title: string; text: string }) {
+function Step({ done, warn, blink, icon, title, text }: { done: boolean; warn?: boolean; blink?: boolean; icon: string; title: string; text: string }) {
   return (
-    <div className={`ar-step${done ? " done" : ""}${warn ? " warn" : ""}`}>
+    <div className={`ar-step${done ? " done" : ""}${warn ? " warn" : ""}${blink ? " blink" : ""}`}>
       <span className="ar-step-icon"><i className={`bi ${icon}`} aria-hidden="true" /></span>
       <div>
         <b>{title}</b>
@@ -498,7 +517,7 @@ export function ApplicationPreview() {
 
 type HistoryData = {
   revisions: (Summary & { decided_by: string | null })[];
-  events: { id: number; action: string; number: number | null; at: string | null; by: string; remarks: string | null; changes: { label: string; before: string; after: string }[] }[];
+  events: { id: number | string; action: string; number: number | null; at: string | null; by: string; remarks: string | null; changes: { label: string; before: string; after: string }[] }[];
 };
 
 /** /artist/application/history */
@@ -553,7 +572,8 @@ type ListItem = { id: number; number: number; artist_name: string | null; regno:
 type ListData = { items: ListItem[]; meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null }; counts: { submitted: number; approved: number; rejected: number }; can_decide: boolean };
 
 const TYPE_FILTER = [["5", "Individual Artist"], ["6", "Artist Group"], ["7", "Organisation / Institute"]] as const;
-const TABS: [Exclude<RevStatus, "draft">, string, string][] = [
+const TABS: [Exclude<RevStatus, "draft"> | "all", string, string][] = [
+  ["all", "All Received", "bi-inbox"],
   ["submitted", "Pending Review", "bi-hourglass-split"],
   ["approved", "Approved", "bi-check-circle"],
   ["rejected", "Rejected", "bi-x-circle"],
@@ -566,10 +586,18 @@ const NO_FILTERS: Filters = { search: "", registration_type: "", date_from: "", 
 export function ProfileUpdateList() {
   const sp = useSearchParams();
   const { href } = useConsole();
-  const [status, setStatus] = useState<string>(sp.get("status") ?? "submitted");
+  const urlStatus = sp.get("status") ?? "submitted";
+  const [status, setStatus] = useState<string>(urlStatus);
   const [form, setForm] = useState<Filters>(NO_FILTERS);
   const [applied, setApplied] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
+  // Dashboard tiles link here with ?status=; follow the link even when the list is already open.
+  const [seenStatus, setSeenStatus] = useState(urlStatus);
+  if (urlStatus !== seenStatus) {
+    setSeenStatus(urlStatus);
+    setStatus(urlStatus);
+    setPage(1);
+  }
   const qs = new URLSearchParams(Object.entries({ ...applied, status, page: String(page) }).filter(([, v]) => v !== ""));
   const { data, error, loading } = useApiData<ListData>(`/profile-updates?${qs}`);
 
@@ -582,7 +610,7 @@ export function ProfileUpdateList() {
             <button key={key} type="button" role="tab" aria-selected={status === key} className={status === key ? "active" : ""}
               onClick={() => { setStatus(key); setPage(1); }}>
               <i className={`bi ${icon}`} aria-hidden="true" /> {label}
-              <span className="ar-count">{data?.counts[key] ?? 0}</span>
+              <span className="ar-count">{key === "all" ? (data ? data.counts.submitted + data.counts.approved + data.counts.rejected : 0) : data?.counts[key] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -687,6 +715,8 @@ type ReviewData = {
   documents_proposed: DocItem[];
   history: Summary[];
   events: { action: string; at: string | null; remarks: string | null }[];
+  /** Whole artist history (registration onwards), as on the artist's My Application > History. */
+  all_events?: Parameters<typeof Timeline>[0]["events"];
   can_decide: boolean;
 };
 
@@ -798,6 +828,12 @@ export function ProfileUpdateReview() {
                     </tbody>
                   </table>
                 </div>
+              </Panel>
+            </div>
+            <div className="col-12">
+              {/* Everything since registration: profile saves, review decisions and every request. */}
+              <Panel icon="bi-clock-history" title="Artist's Full History">
+                <Timeline events={data.all_events ?? []} />
               </Panel>
             </div>
           </div>

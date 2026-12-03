@@ -14,7 +14,10 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    // EMAIL_ENABLED=false routes every message to the in-memory "array" mailer:
+    // nothing reaches SMTP and a send can never fail (safety net for any code
+    // path that does not check config('mail_notifications.enabled') itself).
+    'default' => env('EMAIL_ENABLED', true) ? env('MAIL_MAILER', 'log') : 'array',
 
     /*
     |--------------------------------------------------------------------------

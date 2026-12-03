@@ -14,7 +14,11 @@ import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, success } from "../ui/alerts";
 import Link from "next/link";
-import { FileInput, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
+import { socialErrors, socialPayload, toSocialLinks, type SocialLink } from "@/lib/social";
+import SocialLinksEditor from "@/components/common/SocialLinksEditor";
+import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, type Attempts } from "../ui/ArtistStatus";
 
 // ------------------------------------------------------------------ types
 
@@ -40,6 +44,10 @@ type Payload = {
   draft: { id: number; number: number; updated_at: string | null } | null;
   rejected: { number: number; remarks: string | null } | null;
   initial_rejection: string | null;
+  /** Identity fields already on record: read-only (only the ZCC / Admin can correct them). */
+  identity_locked?: string[];
+  attempts?: Attempts;
+  zcc_name?: string | null;
   values: Values;
   files: Record<string, string | null | Doc[]>;
   awards: Omit<Award, "key">[];
@@ -63,6 +71,8 @@ type Payload = {
     designations?: string[];
     award_suggestions: string[];
     limits: { links: number; awards: number; documents: number };
+    /** Voter ID / Driving Licence / Passport / PAN Card. */
+    id_proof_types?: string[];
   };
 };
 
@@ -74,6 +84,8 @@ const STATUS: Record<number, [string, string, string]> = {
   2: ["Rejected", "bg-danger", "Your registration was not approved. Update your details and contact the helpdesk if you need help."],
   3: ["Changes requested", "bg-info text-dark", "Your Zonal Cultural Centre has asked you to update your profile."],
 };
+
+const LOCKED_HELP = "Already on record; cannot be changed here.";
 
 /** Pending registration whose profile the artist has not completed yet. */
 const DRAFT_STATUS: [string, string, string] = ["Draft", "bg-secondary", "Your profile is not complete yet."];
@@ -156,9 +168,9 @@ function Counter({ value, max, unit = "characters" }: { value: string; max: numb
   return <small className={`ap-counter${n > max ? " over" : ""}`}>{n} / {max} {unit}</small>;
 }
 
-function PhotoField({ name, label, help, current, file, onChange, error, round }: {
+function PhotoField({ name, label, help, current, file, onChange, error, round, required, maxSizeMb = 2 }: {
   name: string; label: string; help: string; current: string | null; file: File | null;
-  onChange: (f: File | null) => void; error?: string; round?: boolean;
+  onChange: (f: File | null) => void; error?: string; round?: boolean; required?: boolean; maxSizeMb?: number;
 }) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : current), [file, current]);
   return (
@@ -167,7 +179,7 @@ function PhotoField({ name, label, help, current, file, onChange, error, round }
         {preview ? <img src={preview} alt="" /> : <i className="bi bi-image" aria-hidden="true" />}
       </div>
       <div className="flex-grow-1">
-        <FileInput name={name} label={label} icon="bi-camera" accept=".jpg,.jpeg,.png" help={help} error={error} onChange={(f) => onChange(f[0] ?? null)} />
+        <FileInput name={name} label={label} required={required && !current} maxSizeMb={maxSizeMb} icon="bi-camera" accept=".jpg,.jpeg,.png" help={help} error={error} onChange={(f) => onChange(f[0] ?? null)} />
       </div>
     </div>
   );
@@ -206,7 +218,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const [newDocs, setNewDocs] = useState<File[]>([]);
   const [keepDocs, setKeepDocs] = useState<string[]>(() => ((data.files.supporting_documents as Doc[] | undefined) ?? []).map((d) => d.path));
   const [links, setLinks] = useState<{ key: string; url: string }[]>(() => asList(data.values.portfolio_links).map((url) => ({ key: newKey(), url })));
-  const [social, setSocial] = useState<{ key: string; url: string }[]>(() => asList(data.values.social_links).map((url) => ({ key: newKey(), url })));
+  // Social media, added one by one like an Engagement Partner's: platform + handle / link.
+  const [social, setSocial] = useState<SocialLink[]>(() => toSocialLinks(data.values.social_links));
   const [awards, setAwards] = useState<Award[]>(() => data.awards.map((a) => ({ ...a, key: newKey() })));
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -247,9 +260,12 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (type !== "individual") { need("address", "Address"); need("designation", "Designation"); }
     if (text("pincode") && !/^[1-9]\d{5}$/.test(text("pincode"))) e.pincode = ["Enter a valid 6-digit PIN code."];
     links.forEach((l, i) => { if (l.url.trim() && !/^https:\/\/\S+\.\S+/.test(l.url.trim())) e[`portfolio_links.${i}`] = ["Use a full https:// link."]; });
-    social.forEach((l, i) => { if (l.url.trim() && !/^https:\/\/\S+\.\S+/.test(l.url.trim())) e[`social_links.${i}`] = ["Use a full https:// link."]; });
+    for (const [k, m] of Object.entries(socialErrors(social))) e[k] = [m];
     awards.forEach((a, i) => { if (!a.name.trim()) e[`awards.${i}.name`] = ["Enter the award / recognition name."]; });
     if (!v.declaration) e.declaration = ["Please confirm that the information is accurate."];
+    need("id_proof_type", "Identity proof");
+    if (!files.identity_document && !fileUrl("identity_document")) e.identity_document = ["Please upload a copy of the selected identity proof."];
+    if (type === "group" && !files.profile_photo && !fileUrl("profile_photo")) e.profile_photo = ["Please upload a photograph of the group."];
 
     if (type === "individual") {
       need("art_form_id", "Primary art category");
@@ -258,6 +274,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       need("years_of_practice", "Years of practice");
       need("biography", "Artist introduction");
       if (text("biography").length > 500) e.biography = ["Keep the introduction within 500 characters."];
+      if (!files.profile_photo && !fileUrl("profile_photo")) e.profile_photo = ["Please upload your profile photograph."];
     } else if (type === "group") {
       need("group_name", "Group name");
       need("group_type_id", "Group type");
@@ -297,7 +314,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     }
     if (type === "organisation" && text("hosts_programmes") === "no") fd.delete("programme_types[]");
     links.filter((l) => l.url.trim()).forEach((l) => fd.append("portfolio_links[]", l.url.trim()));
-    social.filter((l) => l.url.trim()).forEach((l) => fd.append("social_links[]", l.url.trim()));
+    fd.append("social_links", socialPayload(social)); // JSON [{platform, value}]; blank rows are skipped by the API
     awards.forEach((a, i) => {
       if (a.ref) fd.append(`awards[${i}][ref]`, a.ref);
       fd.append(`awards[${i}][name]`, a.name);
@@ -319,12 +336,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (locked) return;
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = requestMode ? (submitter?.value === "draft" ? "draft" : "submit") : "save";
-    const found = validate();
-    setErrors(found);
-    if (Object.keys(found).length) {
-      window.setTimeout(() => document.querySelector(".ap-form .text-danger, .ap-form .is-invalid")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
-      return;
-    }
+    // Field rules (required, format, file type / size) plus this form's own checks, all before sending.
+    if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra: validate() })) return;
     if (action === "submit" && !(await confirmAction("Submit for approval?", "Your changes will be sent to the ZCC Nodal Officer / Admin for approval. You cannot edit again until a decision is made.", "Yes, submit"))) return;
     setBusy(true);
     try {
@@ -350,6 +363,10 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const serverErrors = Object.values(errors).flat();
   const docs = (data.files.supporting_documents as Doc[] | undefined) ?? [];
   const fileUrl = (k: string) => (typeof data.files[k] === "string" ? (data.files[k] as string) : null);
+  // Identity details already on record are read-only (the API keeps them unchanged too).
+  const idLocked = new Set(data.identity_locked ?? []);
+  const lockedProps = (k: string, withHelp = true) =>
+    idLocked.has(k) ? { readOnly: true, className: "bg-input-disabled", ...(withHelp ? { help: LOCKED_HELP } : {}) } : {};
 
   // ---- shared sections
   const locationFields = (
@@ -399,7 +416,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
         {links.map((l, i) => (
           <div key={l.key} className="ap-repeat-row">
             <div className="flex-grow-1">
-              <TextInput name={`portfolio_links_${i}`} label={`Link ${i + 1}`} icon="bi-globe2" type="url" placeholder="https://"
+              <TextInput name={`portfolio_links_${i}`} data-error-key={`portfolio_links.${i}`} pattern="https://.+" title="Use a full https:// link." label={`Link ${i + 1}`} icon="bi-globe2" type="url" placeholder="https://"
                 value={l.url} onChange={(url) => setLinks((cur) => cur.map((x) => (x.key === l.key ? { ...x, url } : x)))} error={err(`portfolio_links.${i}`)} />
             </div>
             <button type="button" className="btn btn-outline-danger ap-remove" aria-label={`Remove link ${i + 1}`} onClick={() => setLinks((cur) => cur.filter((x) => x.key !== l.key))}>
@@ -417,25 +434,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   );
 
   const socialSection = (
-    <Section icon="bi-share" title="Social Media Link"
-      hint="Facebook, Instagram, X or any other social media profile. Use full https:// links.">
+    <Section icon="bi-share" title="Social Media"
+      hint="Optional: click “Add Social Media”, select the platform, then enter your handle (e.g. @name) or the full link to your page.">
       <div className="col-12">
-        {social.map((l, i) => (
-          <div key={l.key} className="ap-repeat-row">
-            <div className="flex-grow-1">
-              <TextInput name={`social_links_${i}`} label={`Link ${i + 1}`} icon="bi-globe2" type="url" placeholder="https://"
-                value={l.url} onChange={(url) => setSocial((cur) => cur.map((x) => (x.key === l.key ? { ...x, url } : x)))} error={err(`social_links.${i}`)} />
-            </div>
-            <button type="button" className="btn btn-outline-danger ap-remove" aria-label={`Remove social media link ${i + 1}`} onClick={() => setSocial((cur) => cur.filter((x) => x.key !== l.key))}>
-              <i className="bi bi-trash" />
-            </button>
-          </div>
-        ))}
-        {social.length < o.limits.links && (
-          <button type="button" className="border-btn rounded-2 ap-add" onClick={() => setSocial((cur) => [...cur, { key: newKey(), url: "" }])}>
-            <i className="bi bi-plus-lg me-1" /> Add link
-          </button>
-        )}
+        <SocialLinksEditor rows={social} onChange={setSocial} errors={Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, m?.[0]]))} />
+        {err("social_links") && <small className="text-danger d-block">{err("social_links")}</small>}
       </div>
     </Section>
   );
@@ -456,15 +459,15 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               </div>
               <div className="row g-3">
                 <Col size="col-lg-6">
-                  <TextInput name={`award_name_${i}`} label="Award / Recognition Name" icon="bi-award" required list="award-suggestions" value={a.name}
+                  <TextInput name={`award_name_${i}`} data-error-key={`awards.${i}.name`} label="Award / Recognition Name" icon="bi-award" required list="award-suggestions" value={a.name}
                     onChange={(name) => upd({ name })} maxLength={255} error={err(`awards.${i}.name`)} />
                 </Col>
                 <Col size="col-lg-2 col-md-4">
-                  <TextInput name={`award_year_${i}`} label="Award Year" icon="bi-calendar" inputMode="numeric" placeholder="YYYY" value={a.year}
+                  <TextInput name={`award_year_${i}`} data-error-key={`awards.${i}.year`} pattern="(19|20)[0-9]{2}" title="Enter a 4-digit year." label="Award Year" icon="bi-calendar" inputMode="numeric" placeholder="YYYY" value={a.year}
                     onChange={(year) => upd({ year: year.replace(/\D/g, "").slice(0, 4) })} error={err(`awards.${i}.year`)} />
                 </Col>
                 <Col size="col-lg-4 col-md-8">
-                  <FileInput name={`award_certificate_${i}`} label="Certificate" accept=".pdf,.jpg,.jpeg,.png" help="PDF/JPG/PNG, max 2 MB."
+                  <FileInput name={`award_certificate_${i}`} errorKey={`awards.${i}.certificate`} label="Certificate" maxSizeMb={2} accept=".pdf,.jpg,.jpeg,.png" help="PDF/JPG/PNG, max 2 MB."
                     currentUrl={a.certificate_url} currentLabel="View current certificate" error={err(`awards.${i}.certificate`)} onChange={(f) => upd({ file: f[0] ?? null })} />
                 </Col>
                 <div className="col-12">
@@ -486,9 +489,24 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     </Section>
   );
 
+  // Voter ID / Driving Licence / Passport / PAN Card and a copy of it (mandatory).
+  const idProofFields = (
+    <>
+      <Col>
+        <SelectInput name="id_proof_type" label={type === "individual" ? "Identity Proof" : "Identity Proof of the Representative"} icon="bi-person-vcard" required
+          value={text("id_proof_type")} onChange={set("id_proof_type")} options={strings(o.id_proof_types)} placeholder="Select" error={err("id_proof_type")} />
+      </Col>
+      <Col size="col-lg-6">
+        <FileInput name="identity_document" label="Copy of the Identity Proof" required={!fileUrl("identity_document")} maxSizeMb={2} accept=".pdf,.jpg,.jpeg,.png"
+          help="PDF/JPG/PNG, max 2 MB. Voter ID, Driving Licence, Passport or PAN Card." currentUrl={fileUrl("identity_document")} currentLabel="View current document"
+          error={err("identity_document")} onChange={(f) => setFiles((c) => ({ ...c, identity_document: f[0] ?? null }))} />
+      </Col>
+    </>
+  );
+
   const documentsField = (
     <div className="col-12">
-      <FileInput name="supporting_documents" label="Supporting Documents" accept=".pdf,.jpg,.jpeg,.png" multiple
+      <FileInput name="supporting_documents" label="Supporting Documents" maxSizeMb={2} accept=".pdf,.jpg,.jpeg,.png" multiple
         help={`PDF/JPG/PNG. Up to ${o.limits.documents} files in total.`} error={err("supporting_documents") ?? err("supporting_documents.0")}
         onChange={(f) => setNewDocs(f)} />
       {docs.length > 0 && (
@@ -523,8 +541,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
             <span><i className="bi bi-envelope" /> {data.email}</span>
           </div>
         </div>
-        {status && <span className={`badge ${status[1]} ap-status`}>{status[0]}</span>}
+        {data.verified_status !== null && (
+          <ArtistStatusBadge verifiedStatus={data.verified_status} profileCompleted={data.profile_completed} zccName={data.zcc_name} className="ap-status" />
+        )}
       </div>
+      {data.verified_status === 2 && <AttemptsNotice a={data.attempts} />}
       {locked && data.pending ? (
         <div className="alert alert-info d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-hourglass-split" aria-hidden="true" />
@@ -534,7 +555,10 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
           <Link href="/artist/application/preview" className="border-btn rounded-2 py-1 px-3">View request</Link>
         </div>
       ) : !data.profile_completed ? (
-        <div className="alert alert-warning"><i className="bi bi-info-circle me-2" />Complete your profile so organisers can discover you. Fields marked <span className="text-danger">*</span> are required.</div>
+        <>
+          {data.verified_status !== 1 && <CompleteProfileNotice zccName={data.zcc_name} />}
+          <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />Complete your profile so organisers can discover you. Fields marked <span className="text-danger">*</span> are required.</div>
+        </>
       ) : null}
       {data.verified_status === 3 && (
         <div className="alert alert-warning">
@@ -583,25 +607,33 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
         </div>
       )}
 
-      <form className="form-box ap-form" noValidate onSubmit={submit}>
+      <form className="form-box ap-form" noValidate onSubmit={submit} {...liveCheck(setErrors)}>
+        <FormErrorNote errors={errors} />
         <fieldset disabled={locked} className="ap-fieldset">
         {type === "individual" && (
           <>
-            <Section icon="bi-person-vcard" title="Artist Identity">
+            <Section icon="bi-person-vcard" title="Artist Identity"
+              hint={idLocked.size ? "Identity details already on record cannot be changed here. Contact your Zonal Cultural Centre to correct them." : undefined}>
               <Col>
-                <TextInput name="full_name" label="Artist's Full Name" icon="bi-person" required value={text("full_name")} onChange={set("full_name")} maxLength={150} error={err("full_name")} />
+                <TextInput name="full_name" label="Artist's Full Name" icon="bi-person" required value={text("full_name")} onChange={set("full_name")} maxLength={150} error={err("full_name")}
+                  {...lockedProps("full_name")} />
               </Col>
               <Col>
                 <TextInput name="stage_name" label="Artist / Stage Name" icon="bi-stars" value={text("stage_name")} onChange={set("stage_name")} maxLength={150}
-                  error={err("stage_name")} help="If you are known professionally by another name." />
+                  error={err("stage_name")} help={idLocked.has("stage_name") ? LOCKED_HELP : "If you are known professionally by another name."} {...lockedProps("stage_name", false)} />
               </Col>
               <Col size="col-lg-2 col-md-6">
                 <TextInput name="dob" label="Date of Birth" type="date" icon="bi-calendar-event" value={text("dob")} onChange={set("dob")}
-                  max={new Date().toISOString().slice(0, 10)} error={err("dob")} help="Optional." />
+                  max={new Date().toISOString().slice(0, 10)} error={err("dob")} help={idLocked.has("dob") ? LOCKED_HELP : "Optional."} {...lockedProps("dob", false)} />
               </Col>
               <Col size="col-lg-2 col-md-6">
-                <SelectInput name="gender" label="Gender" icon="bi-gender-ambiguous" value={text("gender")} onChange={set("gender")} options={o.genders ?? []} placeholder="Select" error={err("gender")} />
+                <SelectInput name="gender" label="Gender" icon="bi-gender-ambiguous" value={text("gender")} onChange={set("gender")} options={o.genders ?? []} placeholder="Select" error={err("gender")}
+                  disabled={idLocked.has("gender")} help={idLocked.has("gender") ? LOCKED_HELP : undefined} />
               </Col>
+            </Section>
+
+            <Section icon="bi-shield-check" title="Identity Proof" hint="Mandatory. Your Zonal Cultural Centre verifies it before approving the registration.">
+              {idProofFields}
             </Section>
 
             <Section icon="bi-palette" title="Artistic Profile">
@@ -651,7 +683,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
             <Section icon="bi-images" title="Artist Materials">
               <Col size="col-lg-6">
-                <PhotoField name="profile_photo" label="Profile Photograph" help="JPG/JPEG/PNG, max 2 MB." round current={fileUrl("profile_photo")}
+                <PhotoField name="profile_photo" label="Profile Photograph" required round current={fileUrl("profile_photo")}
+                  help="Mandatory: a clear, recent photograph of yourself (not a logo, poster or scenery). JPG/JPEG/PNG, max 2 MB."
                   file={files.profile_photo ?? null} onChange={(f) => setFiles((c) => ({ ...c, profile_photo: f }))} error={err("profile_photo")} />
               </Col>
               <Col size="col-lg-6">
@@ -727,15 +760,13 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <TextArea name="address" label="Address" required rows={2} maxLength={500} value={text("address")} onChange={set("address")} error={err("address")} />
               </div>
               {locationFields}
-              <Col size="col-lg-6">
-                <FileInput name="identity_document" label="Identity / Authorisation Document" accept=".pdf,.jpg,.jpeg,.png" help="PDF/JPG/PNG, max 2 MB."
-                  currentUrl={fileUrl("identity_document")} error={err("identity_document")} onChange={(f) => setFiles((c) => ({ ...c, identity_document: f[0] ?? null }))} />
-              </Col>
+              {idProofFields}
             </Section>
 
             <Section icon="bi-images" title="Portfolio">
               <Col size="col-lg-6">
-                <PhotoField name="profile_photo" label="Group Photograph" help="JPG/JPEG/PNG, max 2 MB." current={fileUrl("profile_photo")}
+                <PhotoField name="profile_photo" label="Group Photograph" required current={fileUrl("profile_photo")}
+                  help="Mandatory: a clear photograph of the group members (not a logo or poster). JPG/JPEG/PNG, max 2 MB."
                   file={files.profile_photo ?? null} onChange={(f) => setFiles((c) => ({ ...c, profile_photo: f }))} error={err("profile_photo")} />
               </Col>
               {documentsField}
@@ -791,6 +822,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               </Col>
               <div className="w-100" />
               {contactFields}
+              <div className="w-100" />
+              {idProofFields}
             </Section>
 
             <Section icon="bi-geo-alt" title="Organisation Location">
@@ -851,11 +884,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
             <Section icon="bi-folder2-open" title="Institutional Portfolio">
               <Col size="col-lg-6">
-                <PhotoField name="institution_logo" label="Organisation Logo" help="JPG/JPEG/PNG, max 5 MB." current={fileUrl("institution_logo")}
+                <PhotoField name="institution_logo" label="Organisation Logo" maxSizeMb={5} help="JPG/JPEG/PNG, max 5 MB." current={fileUrl("institution_logo")}
                   file={files.institution_logo ?? null} onChange={(f) => setFiles((c) => ({ ...c, institution_logo: f }))} error={err("institution_logo")} />
               </Col>
               <Col size="col-lg-6">
-                <FileInput name="brochure" label="Brochure / Organisation Profile" accept=".pdf" help="PDF, max 5 MB." currentUrl={fileUrl("brochure")}
+                <FileInput name="brochure" label="Brochure / Organisation Profile" maxSizeMb={5} accept=".pdf" help="PDF, max 5 MB." currentUrl={fileUrl("brochure")}
                   currentLabel="View current brochure" error={err("brochure")} onChange={(f) => setFiles((c) => ({ ...c, brochure: f[0] ?? null }))} />
               </Col>
               <div className="col-12">
@@ -919,7 +952,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
             {requestMode ? (
               <>
                 <button type="submit" name="action" value="draft" className="border-btn rounded-2" disabled={busy}>
-                  <i className="bi bi-save me-2" aria-hidden="true" />Save Draft
+                  <i className="bi bi-save me-2" aria-hidden="true" />Save as Draft
                 </button>
                 <button type="submit" name="action" value="submit" className="cms-btn rounded-2" disabled={busy}>
                   {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className="bi bi-send me-2" aria-hidden="true" />}

@@ -1,7 +1,11 @@
 For Export
-"C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -U postgres -d oph_db -F p -f "D:\xampp\htdocs\php\php db.sql"
+"C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -U postgres -d ohp_db -F p -f "C:\xampp\htdocs\ohp\ohp_db.sql"
 
 
 For Import
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d ohp_db -f "C:\xampp\htdocs\ohp\ohp_db.sql"
+
+
+upadhyay.pk@govconsultant.nic.in
+N3R#+WJ=C
 

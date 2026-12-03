@@ -62,6 +62,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
                 'mobile'              => $a->mobile,
                 'art_form_names'      => $a->art_form_names,
                 'verified_status'     => $a->verified_status === null ? null : (int) $a->verified_status,
+                'pending_update_id'   => $a->pending_update_id ? (int) $a->pending_update_id : null,
                 'registration_status' => $a->registration_status,
                 'submitted_at'        => $a->submitted_at,
             ])->values(),
@@ -91,6 +92,26 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         }
 
         return $this->success($data + ['type_labels' => self::TYPE_LABELS]);
+    }
+
+    /**
+     * GET artists/{id}/history: the artist's whole history (registration, profile
+     * saves, review decisions, update requests), as on the artist's My Application
+     * > History, for the Registered Artist list. Same access rules as show().
+     */
+    public function history(int $id, \App\Services\ArtistRevisionService $revisions): JsonResponse
+    {
+        $artist = \App\Models\User::query()->whereIn('role_id', [5, 6, 7])->findOrFail($id);
+
+        if (ZccScope::isZcc()) {
+            ZccScope::authorize($artist);
+        } elseif (hasCountryAccess()) {
+            abort_if((int) $artist->country_id !== (int) $this->countryId(), 403, 'You can view registrations only for your assigned country.');
+        }
+
+        return $this->success([
+            'artist' => ['id' => $artist->id, 'name' => $artist->full_name, 'regno' => $artist->regno],
+        ] + $revisions->timeline($artist, (int) auth()->id()));
     }
 
     public function show(int $id): JsonResponse
@@ -130,6 +151,8 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $data['changesRequested'] = (int) $artist->verified_status === 3
             ? \DB::table('artist_status_histories')->where('user_id', $artist->id)->where('new_status', 3)->latest('id')->value('remarks')
             : null;
+        // Submission x of 3, 1-year lock and permanent block after the 3rd rejection.
+        $data['attempts'] = \App\Support\RegistrationAttempts::state($artist);
         // Every ZCC whose member States include this artist's State / UT.
         $data['zccs'] = ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($artist))->orderBy('position')
             ->get(['id', 'code', 'name', 'headquarters']);

@@ -199,6 +199,7 @@ export function EngagementPartnerView() {
                   <div><dt>Address</dt><dd>{[p.address, p.city, p.district, p.state, p.pincode].filter(Boolean).join(", ") || "—"}</dd></div>
                   <div><dt>Website</dt><dd>{p.website ? <a href={p.website} target="_blank" rel="noopener noreferrer">{p.website}</a> : "—"}</dd></div>
                   <div><dt>Supporting Document</dt><dd>{p.document ? <a href={p.document} target="_blank" rel="noopener noreferrer">{p.document_name || "View document"}</a> : "—"}</dd></div>
+                  <div><dt>Document No.</dt><dd>{p.document_no || "—"}</dd></div>
                   <div><dt>Registered On</dt><dd>{formatDate(data.account.registered_at)}</dd></div>
                   <div><dt>Last Login</dt><dd>{formatDate(data.account.last_login_at, true)}</dd></div>
                 </dl>

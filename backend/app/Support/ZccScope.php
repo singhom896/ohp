@@ -130,6 +130,14 @@ final class ZccScope
         return $q->distinct()->pluck('zcc_id')->map(fn ($v) => (int) $v)->all();
     }
 
+    /** Name of the (first) ZCC that reviews this artist, e.g. "North Central Zone Cultural Centre". */
+    public static function nameFor(object $artist): ?string
+    {
+        $ids = self::zccIdsFor($artist);
+
+        return $ids ? ZonalCulturalCentre::query()->whereIn('id', $ids)->orderBy('position')->value('name') : null;
+    }
+
     /** Active ZCC officials responsible for this artist (for review notifications). */
     public static function officialsFor(object $artist): Collection
     {

@@ -38,7 +38,7 @@ class ProfileUpdateController extends Controller
     public function index(Request $request): JsonResponse
     {
         $f = $request->validate([
-            'status'            => ['nullable', Rule::in(['submitted', 'approved', 'rejected'])],
+            'status'            => ['nullable', Rule::in(['all', 'submitted', 'approved', 'rejected'])],
             'search'            => ['nullable', 'string', 'max:100'],
             'registration_type' => ['nullable', Rule::in(['5', '6', '7'])],
             'date_from'         => ['nullable', 'date'],
@@ -49,7 +49,7 @@ class ProfileUpdateController extends Controller
 
         $base = $this->baseQuery($f);
         $counts = (clone $base)->select('r.status', DB::raw('COUNT(*) as total'))->groupBy('r.status')->pluck('total', 'status');
-        $page = (clone $base)->where('r.status', $status)
+        $page = (clone $base)->when($status !== 'all', fn ($q) => $q->where('r.status', $status))
             ->orderByDesc(DB::raw('COALESCE(r.submitted_at, r.updated_at)'))
             ->select(['r.id', 'r.user_id', 'r.registration_type', 'r.revision_number', 'r.status', 'r.submitted_at', 'r.decided_at', 'r.remarks',
                 'u.regno', 'u.email', 'u.verified_status', DB::raw("COALESCE(ag.group_name, ai.institution_name, u.full_name) as artist_name")])
@@ -109,6 +109,8 @@ class ProfileUpdateController extends Controller
                     'submitted_at' => optional($r->submitted_at)->toIso8601String(), 'decided_at' => optional($r->decided_at)->toIso8601String(), 'remarks' => $r->remarks]),
             'events' => RevisionEvent::query()->where('revision_id', $rev->id)->latest('id')->get(['action', 'actor_id', 'remarks', 'created_at'])
                 ->map(fn ($e) => ['action' => $e->action, 'at' => optional($e->created_at)->toIso8601String(), 'remarks' => $e->remarks]),
+            // The artist's whole history (registration, profile saves, review decisions, all requests).
+            'all_events' => $this->revisions->timeline($user, (int) auth()->id())['events'],
             'can_decide' => $rev->status === Revision::STATUS_SUBMITTED && $this->can('/profile-updates', 'edit'),
         ]);
     }

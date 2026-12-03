@@ -16,6 +16,7 @@ import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { SelectInput, TextInput } from "../ui/fields";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import type { Meta } from "./bookings";
 
 // ================================================================ notifications
@@ -106,8 +107,9 @@ export function GroupMembers() {
   const [busy, setBusy] = useState(false);
   const canAdd = can("/group-members", "create");
 
-  async function lookup(e: React.FormEvent) {
+  async function lookup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     setErrors({});
     setFound(null);
@@ -157,12 +159,12 @@ export function GroupMembers() {
       {canAdd && (
         <section className="oh-card oh-panel ar-panel">
           <div className="alert alert-warning py-2"><i className="bi bi-info-circle me-2" />Only registered individual artists can be added. Enter the Registration ID shown on the artist&apos;s Opportunity Hub profile.</div>
-          <form className="row g-3 align-items-end" onSubmit={lookup} noValidate>
+          <form className="row g-3 align-items-end" onSubmit={lookup} noValidate {...liveCheck(setErrors)}>
             <div className="col-lg-5 col-md-6"><TextInput name="regno" label="Artist Registration ID" icon="bi-hash" required maxLength={50} placeholder="e.g. OH-AI-00012" value={regno} onChange={setRegno} error={errors.regno?.[0]} /></div>
             <div className="col-lg-4 col-md-6"><SelectInput name="member_role" label="Member Role" icon="bi-person-badge" required value={role} onChange={setRole} options={(data?.roles ?? []).map((r) => ({ value: r, label: r }))} error={errors.member_role?.[0]} /></div>
             <div className="col-lg-3 d-flex gap-2">
               <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setRegno(""); setFound(null); setErrors({}); }}>Clear</button>
-              <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy || !regno.trim()}>Find Artist</button>
+              <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy}>Find Artist</button>
             </div>
           </form>
           {found && (
@@ -208,6 +210,8 @@ export function GroupMembers() {
 
 type Card = {
   regno: string | null; name: string; holder: string; stage_name: string | null; individual: boolean; type: string; art_forms: string[]; location: string; photo: string | null;
+  /** Card colour: individual green, group saffron (bhagwa), organisation white. */
+  type_key?: "individual" | "group" | "organisation";
   status: number; status_label: string; valid: boolean; issued_on: string; member_since: string; verify_url: string | null;
 };
 
@@ -232,7 +236,7 @@ export function RegistrationCard() {
               onClick={flip}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } }}
             >
-            <article className={`rc-card rc-front${data.valid ? "" : " pending"}`} aria-hidden={back}>
+            <article className={`rc-card rc-front rc-kind-${data.type_key ?? "individual"}${data.valid ? "" : " pending"}`} aria-hidden={back}>
               <header className="rc-head">
                 <img className="rc-logo" src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
                 <div>
@@ -260,7 +264,7 @@ export function RegistrationCard() {
                 <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}{data.valid ? ", Ministry of Culture" : ""}</span>
               </footer>
             </article>
-            <article className={`rc-card rc-back${data.valid ? "" : " pending"}`} aria-hidden={!back}>
+            <article className={`rc-card rc-back rc-kind-${data.type_key ?? "individual"}${data.valid ? "" : " pending"}`} aria-hidden={!back}>
               <header className="rc-back-head">
                 <span className="rc-back-logo"><img src="/assets/console/oh-mark.png" alt="" width={46} height={50} /></span>
                 <b>Opportunity Hub</b>

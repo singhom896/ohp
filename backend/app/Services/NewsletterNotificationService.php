@@ -59,6 +59,7 @@ class NewsletterNotificationService
         $subject = $category->find($referenceId);
 
         $summary['reason'] = match (true) {
+            ! EmailService::enabled() => 'Email is switched off (EMAIL_ENABLED=false).',
             $subject === null => 'The record no longer exists.',
             ! $category->enabled() => $category->label().' notification emails are disabled.',
             default => $category->blockReason($subject),

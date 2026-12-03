@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Artist;
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
+use App\Models\ArtistProfileRevisionEvent as RevisionEvent;
 use App\Models\User;
 use App\Services\ArtistProfileService;
 use App\Services\ArtistRevisionService;
@@ -65,10 +66,23 @@ class ArtistProfileController extends Controller
             if ($approval) {
                 $this->revisions->save($user, $base, $snapshot, $action, $request->ip());
             } else {
+                $wasCompleted = (bool) $user->profile_completed;
+                $wasChangesRequested = (int) $user->verified_status === 3;
                 $this->profiles->apply($user, $snapshot, $user->id);
-                if ((int) $user->verified_status === 3) {
+                if ($wasChangesRequested) {
                     $this->resubmitAfterChanges($user);
                 }
+                // My Application > History: every save before the first approval is recorded too.
+                RevisionEvent::query()->create([
+                    'revision_id' => null, 'user_id' => $user->id, 'actor_id' => $user->id,
+                    'action' => match (true) {
+                        $wasChangesRequested => 'profile_resubmitted',
+                        ! $wasCompleted      => 'profile_submitted',
+                        default              => 'profile_updated',
+                    },
+                    'changes' => $this->profiles->changesBetween($base, $snapshot),
+                    'ip_address' => $request->ip(),
+                ]);
             }
         } catch (Throwable $e) {
             foreach ($stored as $path) {
@@ -146,6 +160,11 @@ class ArtistProfileController extends Controller
             'draft'           => $editable && $editable->status === 'draft' ? ['id' => $editable->id, 'number' => $editable->revision_number, 'updated_at' => optional($editable->updated_at)->toIso8601String()] : null,
             'rejected'        => $editable && $editable->status === 'rejected' ? ['number' => $editable->revision_number, 'remarks' => $editable->remarks] : null,
             'initial_rejection' => $this->revisions->initialRejection($user),
+            // Identity details already on record are read-only for the artist.
+            'identity_locked' => $this->profiles->lockedIdentityFields($user),
+            // Rejected registration: 1-year lock, 3 submissions at most.
+            'attempts'        => \App\Support\RegistrationAttempts::state($user),
+            'zcc_name'        => \App\Support\ZccScope::nameFor($user),
         ] + $this->profiles->formPayload($snapshot, fn (?string $p) => $this->uploadUrl($p));
     }
 }

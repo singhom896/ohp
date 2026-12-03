@@ -5,6 +5,7 @@
 // (users/changePassword.blade.php). Available to every role.
 import { useState } from "react";
 import { http } from "@/lib/api/http";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
 import { useApiData } from "../crud/useApi";
@@ -107,7 +108,7 @@ function useSubmit() {
       setBusy(false);
     }
   }
-  return { busy, errors, message, run };
+  return { busy, errors, message, run, setErrors };
 }
 
 const PROFILE_FIELDS = ["firstname", "lastname", "gender", "email", "mobile", "designation", "region_id", "city", "pincode", "address"] as const;
@@ -137,8 +138,10 @@ export function ProfilePage() {
       <form
         className="form-box"
         noValidate
+        {...liveCheck(s.setErrors)}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (!validateBeforeSubmit(e.currentTarget, s.setErrors)) return;
           const ok = await s.run(() => http.put("/console/profile", { ...v, region_id: v.region_id || null }));
           if (ok) verify(); // refresh the name shown in the top bar
         }}
@@ -159,10 +162,10 @@ export function ProfilePage() {
             )}
           </div>
           <div className="col-lg-3 mb-3">
-            <TextInput name="firstname" label="First Name" icon="bi-person" required value={v.firstname} onChange={set("firstname")} maxLength={100} error={err("firstname")} />
+            <TextInput name="firstname" label="First Name" icon="bi-person" required value={v.firstname} onChange={set("firstname")} maxLength={100} pattern="[A-Za-z ]+" title="First Name must contain letters and spaces only." error={err("firstname")} />
           </div>
           <div className="col-lg-3 mb-3">
-            <TextInput name="lastname" label="Last Name" icon="bi-person" required value={v.lastname} onChange={set("lastname")} maxLength={100} error={err("lastname")} />
+            <TextInput name="lastname" label="Last Name" icon="bi-person" required value={v.lastname} onChange={set("lastname")} maxLength={100} pattern="[A-Za-z ]+" title="Last Name must contain letters and spaces only." error={err("lastname")} />
           </div>
           <div className="col-lg-3 mb-3">
             <SelectInput name="gender" label="Gender" icon="bi-gender-ambiguous" required value={v.gender} onChange={set("gender")} options={GENDER_OPTIONS} placeholder="Select Gender" error={err("gender")} />
@@ -179,7 +182,7 @@ export function ProfilePage() {
             {mobileLocked ? (
               <TextInput name="mobile" label="Mobile Number" icon="bi-telephone" required value={v.mobile} onChange={() => undefined} disabled className="bg-input-disabled" error={err("mobile")} help="Verified — cannot be changed." />
             ) : (
-              <TextInput name="mobile" label="Mobile Number" icon="bi-telephone" required value={v.mobile} onChange={set("mobile")} maxLength={10} error={err("mobile")} />
+              <TextInput name="mobile" label="Mobile Number" icon="bi-telephone" required value={v.mobile} onChange={set("mobile")} maxLength={10} inputMode="numeric" pattern="[0-9]{10}" title="Mobile number must be exactly 10 digits." error={err("mobile")} />
             )}
           </div>
           <div className="col-lg-3 mb-3">
@@ -226,8 +229,11 @@ export function ChangePasswordPage() {
       <form
         className="form-box"
         noValidate
+        {...liveCheck(s.setErrors)}
         onSubmit={async (e) => {
           e.preventDefault();
+          const mismatch: Record<string, string[]> = v.password_confirmation && v.password !== v.password_confirmation ? { password_confirmation: ["Passwords do not match."] } : {};
+          if (!validateBeforeSubmit(e.currentTarget, s.setErrors, { extra: mismatch })) return;
           const ok = await s.run(() => http.put("/console/password", v));
           if (ok) setV({ current_password: "", password: "", password_confirmation: "" });
         }}
@@ -250,7 +256,7 @@ export function ChangePasswordPage() {
                 autoComplete="new-password"
                 value={v.password_confirmation}
                 onChange={(x) => setV({ ...v, password_confirmation: x })}
-                error={v.password_confirmation && v.password !== v.password_confirmation ? "Passwords do not match." : undefined}
+                error={err("password_confirmation") ?? (v.password_confirmation && v.password !== v.password_confirmation ? "Passwords do not match." : undefined)}
               />
             </div>
             <div className="form-check mb-3">

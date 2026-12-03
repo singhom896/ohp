@@ -51,6 +51,11 @@ class User extends Authenticatable implements JWTSubject
         // Rejected (2) or Changes Requested (3): they complete / correct the profile
         // from the dashboard. Approval (1) is what lists them publicly and makes them
         // bookable (checked where that happens), not what lets them log in.
+        // Third rejection by the ZCC: blocked permanently (App\Support\RegistrationAttempts).
+        if (in_array((int) $this->role_id, [5, 6, 7], true) && $this->registration_blocked_at) {
+            return 'Your registration was rejected '.\App\Support\RegistrationAttempts::MAX.' times by the Zonal Cultural Centre and this account is permanently blocked.';
+        }
+
         $artistReviewable = in_array((int) $this->role_id, [5, 6, 7], true)
             && in_array((int) $this->verified_status, [0, 2, 3], true);
 

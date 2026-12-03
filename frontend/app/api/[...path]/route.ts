@@ -67,7 +67,7 @@ async function forward(request: Request, ctx: Ctx) {
 }
 
 /** Console API resources whose changes affect the public website. */
-const CMS_RESOURCES = new Set(["content", "menus", "gallery", "banners"]);
+const CMS_RESOURCES = new Set(["content", "menus", "gallery", "banners", "announcements"]);
 
 export const GET = forward;
 export const POST = forward;

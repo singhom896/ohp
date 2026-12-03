@@ -94,6 +94,10 @@ class ArtistRevisionService
             }
 
             $submit = $action === 'submit';
+            if ($submit) {
+                // Rejected registration: 1-year lock, at most 3 submissions.
+                \App\Support\RegistrationAttempts::assertCanResubmit($locked);
+            }
             $data = [
                 'snapshot'          => $snapshot,
                 'registration_type' => (int) $locked->role_id,
@@ -168,6 +172,11 @@ class ArtistRevisionService
                 'revision_id' => $rev->id, 'user_id' => $user->id, 'actor_id' => $actor->id,
                 'action' => $decision, 'changes' => $changes, 'remarks' => $remarks, 'ip_address' => $ip,
             ]);
+
+            // A corrected application rejected again counts as another rejection (lock / block).
+            if ($initial && $decision === 'rejected') {
+                \App\Support\RegistrationAttempts::recordRejection((int) $user->id);
+            }
 
             if ($initial && $decision === 'approved') {
                 DB::table('users')->where('id', $user->id)->update(['verified_status' => 1, 'updated_by' => $actor->id, 'updated_at' => now()]);
@@ -251,5 +260,91 @@ class ArtistRevisionService
                 [$name, $user->regno, (string) $remarks, $initial, $this->frontend('/login'), $revision->decided_at],
                 (bool) config('mail_notifications.artist_rejection', true));
         }
+    }
+
+    /**
+     * The artist's whole history, newest first: registration (a draft until the
+     * profile is completed), profile saves before approval, the ZCC / Admin
+     * decisions on the registration, and every update request and action on it.
+     * Used by the artist (My Application > History) and by ZCC / Admin
+     * (Registered Artist > History). $viewerId's own actions read "You".
+     *
+     * @return array{revisions: array, events: array}
+     */
+    public function timeline(User $user, int $viewerId): array
+    {
+        $revisions = Revision::query()->where('user_id', $user->id)->orderByDesc('revision_number')->get();
+        $events = RevisionEvent::query()->where('user_id', $user->id)->latest('id')->limit(200)->get();
+        // Registration review decisions (approve / reject / changes requested / resubmitted).
+        $statuses = DB::table('artist_status_histories')->where('user_id', $user->id)
+            ->where('registration_type', (int) $user->role_id)->orderByDesc('id')->get();
+        $people = User::query()->whereIn('id', array_filter($revisions->pluck('decided_by')->merge($events->pluck('actor_id'))
+            ->merge($statuses->pluck('created_by'))->push($user->created_by, $user->id)->all()))->pluck('full_name', 'id');
+        $numbers = $revisions->pluck('revision_number', 'id');
+        $by = fn ($actorId) => match (true) {
+            ! $actorId => 'System',
+            (int) $actorId === $viewerId => 'You',
+            default => $people[$actorId] ?? 'Reviewer',
+        };
+
+        $timeline = $events->map(fn ($e) => [
+            'id'      => 'e'.$e->id,
+            'action'  => $e->action,
+            'number'  => $numbers[$e->revision_id] ?? null,
+            'at'      => optional($e->created_at)->toIso8601String(),
+            'by'      => $by($e->actor_id),
+            'remarks' => $e->remarks,
+            'changes' => collect($e->changes ?? [])->map(fn ($c) => ['label' => $c['label'], 'before' => $c['before'], 'after' => $c['after']])->values()->all(),
+        ]);
+
+        // A status row written together with an event (same step, within a few seconds) is not shown twice:
+        // the resubmission after "Changes Requested" and the approval of a corrected rejected application.
+        $near = fn ($row, array $actions) => $events->contains(fn ($e) => in_array($e->action, $actions, true)
+            && $e->created_at && abs($e->created_at->diffInSeconds(\Illuminate\Support\Carbon::parse($row->created_at), false)) <= 10);
+        foreach ($statuses as $s) {
+            $old = (int) $s->old_status;
+            $new = (int) $s->new_status;
+            if (($old === 3 && $new === 0 && $near($s, ['profile_resubmitted'])) || ($new === 1 && $near($s, ['approved']))) {
+                continue;
+            }
+            $timeline->push([
+                'id'      => 's'.$s->id,
+                'action'  => match (true) {
+                    $new === 1 => 'registration_approved',
+                    $new === 2 => 'registration_rejected',
+                    $new === 3 => 'changes_requested',
+                    $old === 3 => 'profile_resubmitted',
+                    default    => 'review_pending',
+                },
+                'number'  => null,
+                'at'      => $s->created_at ? \Illuminate\Support\Carbon::parse($s->created_at)->toIso8601String() : null,
+                'by'      => $by($s->created_by),
+                'remarks' => $s->remarks,
+                'changes' => [],
+            ]);
+        }
+
+        // Where it all starts: the registration (by the artist, or by the official who registered them).
+        if ($user->created_at) {
+            $timeline->push([
+                'id' => 'registered', 'action' => 'registered', 'number' => null,
+                'at' => $user->created_at->toIso8601String(),
+                'by' => $by($user->created_by ?: $user->id),
+                'remarks' => null, 'changes' => [],
+            ]);
+        }
+
+        return [
+            'revisions' => $revisions->map(fn ($r) => [
+                'id' => $r->id, 'number' => (int) $r->revision_number, 'status' => $r->status,
+                'submitted_at' => optional($r->submitted_at)->toIso8601String(),
+                'decided_at' => optional($r->decided_at)->toIso8601String(),
+                'updated_at' => optional($r->updated_at)->toIso8601String(),
+                'remarks' => $r->remarks,
+                'decided_by' => $people[$r->decided_by] ?? null,
+            ])->values()->all(),
+            // Newest first; the registration is always the last (oldest) entry.
+            'events' => $timeline->sortByDesc(fn ($e) => [$e['at'] ?? '', $e['id'] === 'registered' ? 0 : 1])->values()->all(),
+        ];
     }
 }

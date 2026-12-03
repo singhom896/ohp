@@ -18,8 +18,19 @@ use Illuminate\Support\Facades\Log;
  */
 class SmsService
 {
+    /** Master switch: MOBILE_SMS_ENABLED in backend/.env. */
+    public static function enabled(): bool
+    {
+        return (bool) config('otp.sms.enabled', true);
+    }
+
     public function send(string $mobile, string $message): bool
     {
+        if (! self::enabled()) {
+            Log::info('SMS skipped: MOBILE_SMS_ENABLED=false', ['mobile' => $mobile]);
+            return false;
+        }
+
         $driver = (string) config('otp.sms.driver', 'log');
 
         if ($driver === 'log') {

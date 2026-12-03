@@ -3,7 +3,7 @@
 import { formatTime } from "@/lib/time";
 import Image from "next/image";
 import Link from "next/link";
-import { getGallery, getHomeData, type GalleryPhoto } from "@/lib/api/public";
+import { getAnnouncements, getGallery, getHomeData, type GalleryPhoto } from "@/lib/api/public";
 import { getOpportunities } from "@/lib/api/pages";
 import { opportunities, steps, galleryItems, artistTestimonials, organizerTestimonials } from "@/lib/data/home";
 import { CountUp, TestimonialTabs } from "./HomeClient";
@@ -397,6 +397,62 @@ export function CtaBand() {
           <Link className="btn btn-marigold" href="/register?as=partner">
             Post Opportunity
           </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- What's New
+
+const shortDate = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1] ?? ""} ${y}`;
+};
+
+/**
+ * Important announcements posted by the Ministry / Admin and by each Zonal
+ * Cultural Centre (console: What's New). Hidden when there are none.
+ */
+export async function WhatsNewSection() {
+  const items = await getAnnouncements();
+  if (!items.length) return null;
+  return (
+    <section className="whats-new" id="whats-new" aria-labelledby="whats-new-title">
+      <div className="container">
+        <div className="wn-box">
+          <div className="wn-label">
+            <i className="bi bi-megaphone-fill" aria-hidden="true" />
+            <h2 id="whats-new-title">What&apos;s New</h2>
+          </div>
+          <ul className="wn-list">
+            {items.map((a) => {
+              const href = a.link_url ?? a.attachment;
+              const title = href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer">{a.title}</a>
+              ) : (
+                <span>{a.title}</span>
+              );
+              return (
+                <li key={a.id}>
+                  <div className="wn-title">
+                    {a.is_new && <span className="wn-new">New</span>}
+                    {title}
+                    {a.attachment && a.link_url && (
+                      <a href={a.attachment} target="_blank" rel="noopener noreferrer" className="wn-file" aria-label={`Attachment: ${a.title}`}>
+                        <i className="bi bi-paperclip" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                  {a.body && <p className="wn-body">{a.body}</p>}
+                  <div className="wn-meta">
+                    <span><i className="bi bi-bank" aria-hidden="true" /> {a.posted_code ?? a.posted_by}</span>
+                    <time dateTime={a.date}>{shortDate(a.date)}</time>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
     </section>

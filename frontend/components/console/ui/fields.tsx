@@ -255,9 +255,13 @@ type FileInputProps = Base & {
   /** Link to the file already stored (edit forms). */
   currentUrl?: string | null;
   currentLabel?: string;
+  /** Largest allowed file in MB, checked before submit (lib/form-check). */
+  maxSizeMb?: number;
+  /** Key this field's error is shown under, when it differs from `name` (lib/form-check). */
+  errorKey?: string;
 };
 
-export function FileInput({ name, label, required, error, help, icon = "bi-upload", accept, multiple, onChange, currentUrl, currentLabel = "View current file" }: FileInputProps) {
+export function FileInput({ name, label, required, error, help, icon = "bi-upload", accept, multiple, onChange, currentUrl, currentLabel = "View current file", maxSizeMb, errorKey }: FileInputProps) {
   return (
     <>
       <Label name={name} label={label} required={required} />
@@ -273,6 +277,11 @@ export function FileInput({ name, label, required, error, help, icon = "bi-uploa
           accept={accept}
           multiple={multiple}
           aria-label={label}
+          aria-invalid={!!error || undefined}
+          // Required only while nothing is on record yet (an edit keeps the stored file).
+          required={required && !currentUrl}
+          data-max-mb={maxSizeMb}
+          data-error-key={errorKey}
           onChange={(e) => onChange(Array.from(e.target.files ?? []))}
         />
       </div>
@@ -284,6 +293,16 @@ export function FileInput({ name, label, required, error, help, icon = "bi-uploa
       )}
       <Feedback error={error} help={help} />
     </>
+  );
+}
+
+/** "Please correct the highlighted fields." while a form has field errors (as on the Registration page). */
+export function FormErrorNote({ errors, className = "" }: { errors: Record<string, string[] | undefined>; className?: string }) {
+  if (!Object.values(errors).some((e) => e?.length)) return null;
+  return (
+    <div className={`alert alert-danger py-2 ${className}`} role="alert">
+      <i className="bi bi-exclamation-circle me-2" aria-hidden="true" />Please correct the highlighted fields.
+    </div>
   );
 }
 

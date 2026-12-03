@@ -40,6 +40,7 @@ class BookingRequirement extends Model
     {
         return [
             'event_date' => 'date', 'event_end_date' => 'date', 'respond_by' => 'date',
+            'contact_email_verified_at' => 'datetime', 'contact_mobile_verified_at' => 'datetime',
             'published_at' => 'datetime', 'closed_at' => 'datetime',
         ];
     }

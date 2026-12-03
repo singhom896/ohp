@@ -17,8 +17,10 @@ import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
-import { SOCIAL_FIELDS } from "@/lib/social";
-import { FileInput, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
+import { socialErrors, socialPayload, type SocialLink } from "@/lib/social";
+import SocialLinksEditor from "@/components/common/SocialLinksEditor";
+import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import {
   BOOKING_BADGE, INTEREST_BADGE, Kpi, Panel, Stars, StatusTabs, dateRange,
   type MatchState, type Meta, type Requirement,
@@ -127,19 +129,21 @@ export function PartnerDashboard() {
 
 type ProfileData = {
   profile: Record<string, string | null>;
+  social_links: SocialLink[];
   completion: number; complete: boolean; verified: boolean; missing: string[];
   options: { partner_types: string[]; genders: { value: string; label: string }[]; states: IdName[]; districts: (IdName & { state_id: number })[] };
   account: { regno: string | null; role: string | null; email_verified: boolean; mobile_verified: boolean };
 };
 const PROFILE_FIELDS = ["first_name", "last_name", "gender", "email", "mobile",
   "organisation_name", "partner_type", "designation", "description", "address", "state_id", "district_id",
-  "city", "pincode", "official_email", "contact_number", "website", "document_name", ...SOCIAL_FIELDS.map((s) => s.key)] as const;
+  "city", "pincode", "official_email", "contact_number", "website", "document_name", "document_no"] as const;
 type ProfileForm = Record<(typeof PROFILE_FIELDS)[number], string>;
 
 const FIELD_LABELS: Record<string, string> = {
   organisation_name: "Organisation Name", partner_type: "Organisation Type", contact_person: "Contact Person (first / last name)", description: "Organisation Description",
   address: "Registered Address", state_id: "State / UT", district_id: "District", city: "City", pincode: "PIN Code",
   official_email: "Official Email", contact_number: "Contact Number",
+  document_name: "Document Name", document_no: "Document No.", document_path: "Supporting Document (upload)",
 };
 
 /** /partner/profile: Update Profile (organisation + account / login details in one form). */
@@ -153,6 +157,8 @@ export function PartnerProfile() {
 function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d: ProfileData) => void }) {
   const initial = useMemo(() => Object.fromEntries(PROFILE_FIELDS.map((k) => [k, data.profile[k] ?? ""])) as ProfileForm, [data.profile]);
   const [f, setF] = useState<ProfileForm>(initial);
+  const initialSocial = useMemo(() => data.social_links ?? [], [data.social_links]);
+  const [social, setSocial] = useState<SocialLink[]>(initialSocial);
   const [logo, setLogo] = useState<File | null>(null);
   const [doc, setDoc] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -167,11 +173,16 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = submitter?.value === "draft" ? "draft" : "save";
+    // Check every rule before sending; "Save Progress" may leave required fields empty (as the API allows).
+    const socialErr = Object.fromEntries(Object.entries(socialErrors(social)).map(([k, m]) => [k, [m]]));
+    if (!validateBeforeSubmit(e.currentTarget, setErrors, { skipRequired: action === "draft", extra: socialErr })) return;
     setBusy(true);
     setErrors({});
     try {
-      const res = await http.post<Omit<ProfileData, "options">>("/partner/profile", toFormData({ ...f, action, logo: logo ?? undefined, document: doc ?? undefined }));
+      const res = await http.post<Omit<ProfileData, "options">>("/partner/profile",
+        toFormData({ ...f, social_links: socialPayload(social), action, logo: logo ?? undefined, document: doc ?? undefined }));
       onSaved({ ...data, ...res.data });
+      setSocial(res.data.social_links ?? []);
       setLogo(null); setDoc(null); setFileKey((k) => k + 1);
       verify(); // refresh the name shown in the top bar
       await success(res.message, "Saved");
@@ -209,7 +220,8 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
         <div className="alert alert-warning"><i className="bi bi-info-circle me-2" />Still needed: {data.missing.map((m) => FIELD_LABELS[m] ?? m).join(", ")}. You can save your progress and finish later.</div>
       )}
 
-      <form className="form-box ap-form pt-profile" noValidate onSubmit={save}>
+      <form className="form-box ap-form pt-profile" noValidate onSubmit={save} {...liveCheck(setErrors)}>
+        <FormErrorNote errors={errors} />
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-building" aria-hidden="true" /><div><h2>Organisation</h2></div></header>
           <div className="row g-3">
@@ -217,7 +229,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
             <div className="col-md-6"><SelectInput name="partner_type" label="Organisation Type" icon="bi-tags" required value={f.partner_type} onChange={set("partner_type")} options={data.options.partner_types.map((t) => ({ value: t, label: t }))} error={err("partner_type")} /></div>
             <div className="col-12"><TextArea name="description" label="Organisation Description" required rows={4} maxLength={3000} placeholder="What your organisation does and the kind of events you host" value={f.description} onChange={set("description")} error={err("description")} /></div>
             <div className="col-md-6"><TextInput name="website" label="Website" icon="bi-globe" type="url" maxLength={255} placeholder="https://" value={f.website} onChange={set("website")} error={err("website")} /></div>
-            <div className="col-md-6"><FileInput key={`logo-${fileKey}`} name="logo" label="Organisation Logo" icon="bi-image" accept="image/jpeg,image/png,image/webp" onChange={(fs) => setLogo(fs[0] ?? null)} error={err("logo")} help="JPG, PNG or WebP, up to 2 MB." currentUrl={data.profile.logo} currentLabel="View current logo" /></div>
+            <div className="col-md-6"><FileInput key={`logo-${fileKey}`} name="logo" label="Organisation Logo" maxSizeMb={2} icon="bi-image" accept="image/jpeg,image/png,image/webp" onChange={(fs) => setLogo(fs[0] ?? null)} error={err("logo")} help="JPG, PNG or WebP, up to 2 MB." currentUrl={data.profile.logo} currentLabel="View current logo" /></div>
           </div>
         </section>
 
@@ -228,7 +240,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
             <div className="col-md-6"><TextInput name="last_name" label="Last Name" icon="bi-person" required maxLength={100} value={f.last_name} onChange={set("last_name")} error={err("last_name")} /></div>
             <div className="col-md-6"><SelectInput name="gender" label="Gender" icon="bi-gender-ambiguous" value={f.gender} onChange={set("gender")} options={data.options.genders} placeholder="Select Gender" error={err("gender")} /></div>
             <div className="col-md-6"><TextInput name="designation" label="Designation" icon="bi-briefcase" maxLength={100} value={f.designation} onChange={set("designation")} error={err("designation")} /></div>
-            <div className="col-md-6"><TextInput name="contact_number" label="Contact Number" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_number} onChange={(v) => set("contact_number")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_number")} /></div>
+            <div className="col-md-6"><TextInput name="contact_number" label="Contact Number" icon="bi-phone" required inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number." value={f.contact_number} onChange={(v) => set("contact_number")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_number")} /></div>
             <div className="col-md-6"><TextInput name="official_email" label="Official Email" icon="bi-envelope" type="email" required maxLength={191} value={f.official_email} onChange={set("official_email")} error={err("official_email")} /></div>
           </div>
         </section>
@@ -247,7 +259,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
             <div className="col-md-6">
               {data.account.mobile_verified
                 ? <TextInput name="mobile" label="Login Mobile" icon="bi-telephone" required value={f.mobile} onChange={() => undefined} disabled className="bg-input-disabled" error={err("mobile")} help="Verified — cannot be changed." />
-                : <TextInput name="mobile" label="Login Mobile" icon="bi-telephone" required inputMode="numeric" maxLength={10} value={f.mobile} onChange={(v) => set("mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("mobile")} />}
+                : <TextInput name="mobile" label="Login Mobile" icon="bi-telephone" required inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number." value={f.mobile} onChange={(v) => set("mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("mobile")} />}
             </div>
           </div>
         </section>
@@ -259,31 +271,26 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
             <div className="col-md-6"><SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(data.options.states)} placeholder="Select State / UT" error={err("state_id")} /></div>
             <div className="col-md-6"><SelectInput name="district_id" label="District" icon="bi-geo" required value={f.district_id} onChange={set("district_id")} options={toOptions(districts)} placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={!f.state_id} error={err("district_id")} /></div>
             <div className="col-md-6"><TextInput name="city" label="City" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
-            <div className="col-md-6"><TextInput name="pincode" label="PIN Code" icon="bi-mailbox" required inputMode="numeric" maxLength={6} value={f.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} error={err("pincode")} /></div>
+            <div className="col-md-6"><TextInput name="pincode" label="PIN Code" icon="bi-mailbox" required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit PIN code." value={f.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} error={err("pincode")} /></div>
           </div>
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-share" aria-hidden="true" /><div><h2>Social Media</h2><p>Optional: a handle (e.g. @name) or the full link to your page.</p></div></header>
-          <div className="row g-3">
-            {SOCIAL_FIELDS.map((s) => (
-              <div key={s.key} className="col-md-6">
-                <TextInput name={s.key} label={s.label} icon={s.icon} maxLength={255} placeholder={s.placeholder} value={f[s.key]} onChange={set(s.key)} error={err(s.key)} />
-              </div>
-            ))}
-          </div>
+          <header className="ap-section-head"><i className="bi bi-share" aria-hidden="true" /><div><h2>Social Media</h2><p>Optional: click &ldquo;Add Social Media&rdquo;, select the platform, then enter your handle (e.g. @name) or the full link to your page.</p></div></header>
+          <SocialLinksEditor rows={social} onChange={setSocial} errors={Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v[0]]))} />
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-file-earmark-text" aria-hidden="true" /><div><h2>Supporting Document</h2><p>Optional: registration certificate, GST / trade licence or an authorisation letter.</p></div></header>
+          <header className="ap-section-head"><i className="bi bi-file-earmark-text" aria-hidden="true" /><div><h2>Supporting Document</h2><p>Registration certificate, GST / trade licence or an authorisation letter.</p></div></header>
           <div className="row g-3">
-            <div className="col-md-6"><TextInput name="document_name" label="Document Name" icon="bi-card-heading" maxLength={150} placeholder="e.g. Registration Certificate" value={f.document_name} onChange={set("document_name")} error={err("document_name")} /></div>
-            <div className="col-md-6"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB." currentUrl={data.profile.document} currentLabel="View current document" /></div>
+            <div className="col-md-4"><TextInput name="document_name" label="Document Name" icon="bi-card-heading" required maxLength={150} placeholder="e.g. Registration Certificate" value={f.document_name} onChange={set("document_name")} error={err("document_name")} /></div>
+            <div className="col-md-4"><TextInput name="document_no" label="Document No." icon="bi-hash" required maxLength={100} pattern={String.raw`[A-Za-z0-9][A-Za-z0-9\/.\- ]*`} title="Document number can only contain letters, numbers, spaces, / . and -." placeholder="e.g. REG/2024/12345 or GSTIN" value={f.document_no} onChange={set("document_no")} error={err("document_no")} /></div>
+            <div className="col-md-4"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" required maxSizeMb={5} accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB." currentUrl={data.profile.document} currentLabel="View current document" /></div>
           </div>
         </section>
 
         <div className="ap-actions">
-          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setErrors({}); }}>Reset</button>
+          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSocial(initialSocial); setErrors({}); }}>Reset</button>
           <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save Progress</button>
           <button type="submit" value="save" className="cms-btn rounded-2" disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className="bi bi-check2 me-2" />}Save Profile
@@ -311,9 +318,9 @@ function InviteDialog({ artists, presetRequirement, onClose, onSent }: { artists
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
 
-  async function send(e: React.FormEvent) {
+  async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!requirementId) { setErrors({ requirement_id: ["Select the opportunity."] }); return; }
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     setErrors({});
     try {
@@ -332,7 +339,7 @@ function InviteDialog({ artists, presetRequirement, onClose, onSent }: { artists
     <>
       <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="pt-invite-title" tabIndex={-1}>
         <div className="modal-dialog modal-dialog-centered">
-          <form className="modal-content bk-dialog" onSubmit={send} noValidate>
+          <form className="modal-content bk-dialog" onSubmit={send} noValidate {...liveCheck(setErrors)}>
             <div className="modal-header">
               <h2 className="modal-title h5" id="pt-invite-title"><i className="bi bi-send-plus me-2" />Send Engagement Request</h2>
               <button type="button" className="btn-close" aria-label="Close" onClick={onClose} disabled={busy} />

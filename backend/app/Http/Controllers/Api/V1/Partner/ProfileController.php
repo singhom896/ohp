@@ -54,6 +54,7 @@ class ProfileController extends Controller
         $req = $final ? 'required' : 'nullable';
         $emailLocked = $partner->email_verified_at && $partner->email;
         $mobileLocked = $partner->mobile_verified_at && $partner->mobile;
+        Profile::prepareSocialInput($request);
 
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
 
@@ -79,7 +80,8 @@ class ProfileController extends Controller
             'pincode'           => [$req, 'regex:/^[1-9][0-9]{5}$/'],
             'remove_logo'       => ['nullable', 'boolean'],
             'remove_document'   => ['nullable', 'boolean'],
-        ] + Profile::organisationRules($final), Profile::MESSAGES + [
+        ] + Profile::organisationRules($final)
+          + Profile::documentRules($final, (bool) $profile->document_path && ! $request->boolean('remove_document')), Profile::MESSAGES + [
             'first_name.regex'        => 'First name can only contain letters, spaces, dots, hyphens and apostrophes.',
             'last_name.regex'         => 'Last name can only contain letters, spaces, dots, hyphens and apostrophes.',
             'email.in'                => 'Your login email is verified and cannot be changed.',
@@ -106,7 +108,7 @@ class ProfileController extends Controller
             DB::transaction(function () use ($request, $profile, $partner, $data, $squash, $first, $last, $emailLocked, $mobileLocked, &$old, &$stored) {
                 $values = collect($data)->only([
                     'organisation_name', 'partner_type', 'designation', 'address', 'state_id', 'district_id', 'city', 'pincode',
-                    'official_email', 'contact_number', 'website', 'document_name',
+                    'official_email', 'contact_number', 'website', 'document_name', 'document_no',
                 ])->map($squash)->all();
                 $values['description'] = isset($data['description']) ? (trim($data['description']) ?: null) : null;
                 $values['contact_person'] = trim("$first $last");
@@ -163,9 +165,8 @@ class ProfileController extends Controller
                 'state_id' => $p->state_id ? (string) $p->state_id : '', 'district_id' => $p->district_id ? (string) $p->district_id : '',
                 'city' => $p->city, 'pincode' => $p->pincode, 'official_email' => $p->official_email, 'contact_number' => $p->contact_number,
                 'website' => $p->website,
-                'facebook' => $p->facebook, 'instagram' => $p->instagram, 'twitter' => $p->twitter, 'youtube' => $p->youtube,
                 'logo' => $this->uploadUrl($p->logo_path), 'document' => $this->uploadUrl($p->document_path),
-                'document_name' => $p->document_name,
+                'document_name' => $p->document_name, 'document_no' => $p->document_no,
             ],
             'account' => [
                 'regno' => $u->regno, 'role' => $u->role?->name,
@@ -173,6 +174,7 @@ class ProfileController extends Controller
                 'email_verified' => (bool) ($u->email_verified_at && $u->email),
                 'mobile_verified' => (bool) ($u->mobile_verified_at && $u->mobile),
             ],
+            'social_links' => $p->social_links ?? [],
             'completion' => $p->completion(),
             'complete' => $p->completed_at !== null,
             'verified' => $p->verified_at !== null,

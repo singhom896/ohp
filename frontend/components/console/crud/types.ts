@@ -15,6 +15,14 @@ export type FieldDef = {
   placeholder?: string;
   help?: React.ReactNode;
   maxLength?: number;
+  /** Checked before submit (lib/form-check): regex the whole value must match, and its message. */
+  pattern?: string;
+  patternMessage?: string;
+  /** number / date fields: lowest / highest value. */
+  min?: number | string;
+  max?: number | string;
+  /** File fields: largest allowed file in MB. */
+  maxSizeMb?: number;
   rows?: number;
   accept?: string;
   multiple?: boolean;

@@ -47,6 +47,12 @@ class OtpService
         return isset(self::CHANNELS[$channel]) && (bool) config(self::CHANNELS[$channel][2]);
     }
 
+    /** Whether the OTP can actually be delivered (EMAIL_ENABLED / MOBILE_SMS_ENABLED). */
+    public static function deliverable(string $channel): bool
+    {
+        return $channel === 'email' ? EmailService::enabled() : SmsService::enabled();
+    }
+
     public static function normalise(string $channel, string $value): string
     {
         return $channel === 'email' ? Str::lower(trim($value)) : trim($value);
@@ -81,8 +87,19 @@ class OtpService
             ]
         );
 
-        $sent = $channel === 'email' ? $this->mail($value, $otp, $purpose) : $this->sms($value, $otp);
         $data = ['expires_in' => self::OTP_MINUTES * 60, 'resend_after' => self::RESEND_SECONDS];
+        $where = $channel === 'email' ? 'email address' : 'mobile number';
+
+        // Delivery switched off (EMAIL_ENABLED / MOBILE_SMS_ENABLED = false):
+        // the OTP step still runs, but nothing is sent - the code is returned
+        // and shown on the form so it can still be verified, with no error.
+        if (! self::deliverable($channel)) {
+            $data['debug_otp'] = $otp;
+
+            return ['ok' => true, 'data' => $data, 'message' => "OTP generated (sending to your {$where} is switched off)."];
+        }
+
+        $sent = $channel === 'email' ? $this->mail($value, $otp, $purpose) : $this->sms($value, $otp);
 
         // Local development only: return the code so forms can be tested
         // without a mailbox / SMS gateway.
@@ -93,8 +110,6 @@ class OtpService
 
             return $this->fail('Unable to send the OTP right now. Please try again later.', 503, 'otp_send_failed');
         }
-
-        $where = $channel === 'email' ? 'email address' : 'mobile number';
 
         return ['ok' => true, 'data' => $data, 'message' => "OTP has been sent to your {$where}."];
     }
@@ -167,7 +182,7 @@ class OtpService
 
     private function mail(string $email, string $otp, string $purpose): bool
     {
-        if (! config('mail_notifications.otp', true)) {
+        if (! EmailService::enabled() || ! config('mail_notifications.otp', true)) {
             return false;
         }
         try {

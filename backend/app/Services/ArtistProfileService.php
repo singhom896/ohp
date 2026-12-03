@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ArtistRegistration;
 use App\Models\User;
+use App\Support\SocialLinks;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -101,10 +102,16 @@ class ArtistProfileService
 
     /** Snapshot file slot => [detail table column, upload folder]. */
     private const FILE_COLUMNS = [
-        'individual'   => ['profile_photo' => ['profile_photo', 'artist-registrations']],
+        'individual'   => ['profile_photo' => ['profile_photo', 'artist-registrations'], 'identity_document' => ['identity_document', 'artist-registrations']],
         'group'        => ['profile_photo' => ['profile_photo', 'artists'], 'identity_document' => ['identity_document', 'artists']],
-        'organisation' => ['institution_logo' => ['institution_logo', 'artists'], 'brochure' => ['brochure_path', 'artists']],
+        'organisation' => ['institution_logo' => ['institution_logo', 'artists'], 'brochure' => ['brochure_path', 'artists'], 'identity_document' => ['identity_document', 'artists']],
     ];
+
+    /** Identity proof of the artist / representative; a copy is uploaded as identity_document. */
+    public const ID_PROOF_TYPES = ['Voter ID', 'Driving Licence', 'Passport', 'PAN Card'];
+
+    /** Individual artists cannot change these once they are filled in (the ZCC / Admin can). */
+    public const LOCKED_IDENTITY_FIELDS = ['full_name', 'stage_name', 'dob', 'gender'];
 
     private const BOOLEAN_VALUES = ['public_profile', 'declaration', 'privacy', 'authorisation'];
 
@@ -202,9 +209,9 @@ class ArtistProfileService
         }
 
         $values = collect($data)->except(['awards', 'keep_documents', 'supporting_documents', ...array_keys(self::FILE_COLUMNS[$type])])->all();
-        foreach (['portfolio_links', 'social_links'] as $key) {
-            $values[$key] = array_values(array_unique(array_filter(array_map('trim', $data[$key] ?? []))));
-        }
+        $values['portfolio_links'] = array_values(array_unique(array_filter(array_map('trim', $data['portfolio_links'] ?? []))));
+        // Social media, added one by one like an Engagement Partner's: [{platform, value}, ...].
+        $values['social_links'] = SocialLinks::normalize($data['social_links'] ?? []);
 
         return [
             'type'   => $type,
@@ -250,9 +257,10 @@ class ArtistProfileService
             }
 
             DB::table('artist_social_links')->where('registration_type', $roleId)->where('registration_id', $detailId)->delete();
-            foreach ($v['social_links'] ?? [] as $url) {
+            foreach (SocialLinks::normalize($v['social_links'] ?? []) as $link) {
                 DB::table('artist_social_links')->insert([
-                    'registration_type' => $roleId, 'registration_id' => $detailId, 'social_link' => $url,
+                    'registration_type' => $roleId, 'registration_id' => $detailId,
+                    'platform' => $link['platform'], 'social_link' => $link['value'],
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
@@ -312,9 +320,9 @@ class ArtistProfileService
     {
         $v = $snapshot['values'];
         $keys = match ($snapshot['type']) {
-            'individual'   => ['full_name', 'mobile', 'state_id', 'district_id', 'art_form_id', 'subgenre_id', 'biography', 'language_ids', 'portfolio_links', 'dob', 'gender', 'city'],
-            'group'        => ['group_name', 'group_type_id', 'total_members', 'primary_art_form_id', 'group_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'language_ids', 'portfolio_links'],
-            default        => ['institution_name', 'category', 'institution_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'hosts_programmes', 'art_form_ids', 'language_ids', 'portfolio_links'],
+            'individual'   => ['full_name', 'mobile', 'state_id', 'district_id', 'art_form_id', 'subgenre_id', 'biography', 'language_ids', 'portfolio_links', 'dob', 'gender', 'city', 'id_proof_type'],
+            'group'        => ['group_name', 'group_type_id', 'total_members', 'primary_art_form_id', 'group_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'language_ids', 'portfolio_links', 'id_proof_type'],
+            default       => ['institution_name', 'category', 'institution_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'hosts_programmes', 'art_form_ids', 'language_ids', 'portfolio_links', 'id_proof_type'],
         };
         // A category without sub-categories (Theatre, Exhibitions...) has no specific art form to fill.
         if ($snapshot['type'] === 'individual' && ! empty($v['art_form_id'])
@@ -414,7 +422,8 @@ class ArtistProfileService
             'gender'        => (string) (genderOptions()[(string) $value] ?? ''),
             'hosts_programmes' => (string) (self::HOSTS_PROGRAMMES[(string) $value] ?? ''),
             'public_profile', 'declaration', 'privacy', 'authorisation' => $value ? 'Yes' : 'No',
-            'portfolio_links', 'social_links' => implode("\n", (array) $value),
+            'portfolio_links' => implode("\n", (array) $value),
+            'social_links'  => SocialLinks::display($value),
             default         => is_array($value) ? implode(', ', $value) : trim((string) $value),
         };
     }
@@ -437,6 +446,7 @@ class ArtistProfileService
         $common = [
             'language_ids' => ['Languages', 'Profile'], 'portfolio_links' => ['Performance Link', 'Links'],
             'social_links' => ['Social Media Link', 'Links'],
+            'id_proof_type' => ['Identity Proof', 'Identity Proof'],
             'public_profile' => ['Public Profile Consent', 'Declarations'],
         ];
 
@@ -474,22 +484,39 @@ class ArtistProfileService
     public function fileLabels(string $type): array
     {
         return match ($type) {
-            'individual' => ['profile_photo' => 'Profile Photograph'],
-            'group'      => ['profile_photo' => 'Group Photograph', 'identity_document' => 'Identity / Authorisation Document', 'supporting_documents' => 'Supporting Documents'],
-            default      => ['institution_logo' => 'Organisation Logo', 'brochure' => 'Brochure', 'supporting_documents' => 'Supporting Documents'],
+            'individual' => ['profile_photo' => 'Profile Photograph', 'identity_document' => 'Identity Proof Document'],
+            'group'      => ['profile_photo' => 'Group Photograph', 'identity_document' => 'Identity Proof (Representative)', 'supporting_documents' => 'Supporting Documents'],
+            default      => ['institution_logo' => 'Organisation Logo', 'brochure' => 'Brochure', 'identity_document' => 'Identity Proof (Contact Person)', 'supporting_documents' => 'Supporting Documents'],
         };
     }
 
     // =================================================================== validation
 
+    /** Identity fields of an individual artist that are already filled in, and so read-only. */
+    public function lockedIdentityFields(User $user): array
+    {
+        if ($this->typeFor($user) !== 'individual') {
+            return [];
+        }
+        $live = $this->snapshotFor($user)['values'];
+
+        return array_values(array_filter(self::LOCKED_IDENTITY_FIELDS, fn ($f) => trim((string) ($live[$f] ?? '')) !== ''));
+    }
+
     /** Validate a submitted profile form. $base = snapshot the edit starts from (for kept documents). */
     public function validate(Request $request, User $user, array $base): array
     {
+        SocialLinks::prepare($request); // social_links arrives as a JSON string
         $type = $this->typeFor($user);
         $year = (int) now()->year;
         $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
         $topArtForm = Rule::exists('art_forms', 'id')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0);
         $optionalPlace = 'required'; // City / Town / Village and PIN Code: required for every type (also at registration)
+
+        // Identity details already on record cannot be changed by the artist: kept as they are.
+        if ($type === 'individual' && ($locked = $this->lockedIdentityFields($user))) {
+            $request->merge(array_intersect_key($this->snapshotFor($user)['values'], array_flip($locked)));
+        }
 
         $rules = [
             // A verified mobile number is locked (it is a login identifier).
@@ -506,8 +533,7 @@ class ArtistProfileService
 
             'portfolio_links'   => ['nullable', 'array', 'max:'.self::MAX_LINKS],
             'portfolio_links.*' => ['nullable', 'url:https', 'max:2048'],
-            'social_links'      => ['nullable', 'array', 'max:'.self::MAX_LINKS],
-            'social_links.*'    => ['nullable', 'url:https', 'max:2048'],
+            // Social media links ([{platform, value}, ...]) are added to $rules below (SocialLinks::rules()).
 
             'awards'               => ['nullable', 'array', 'max:'.self::MAX_AWARDS],
             'awards.*.ref'         => ['nullable', 'string', 'max:10'],
@@ -516,19 +542,26 @@ class ArtistProfileService
             'awards.*.description' => ['nullable', 'string', 'max:500'],
             'awards.*.certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
 
+            // Voter ID / Driving Licence / Passport / PAN Card, with a copy (required once).
+            'id_proof_type'     => ['required', Rule::in(self::ID_PROOF_TYPES)],
+            'identity_document' => [empty($base['files']['identity_document']) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+
             'public_profile' => ['nullable', 'boolean'],
             'declaration'    => ['accepted'],
-        ];
+        ] + SocialLinks::rules();
 
-        $messages = [
+        $messages = SocialLinks::messages() + [
             'mobile.regex'          => 'Enter a valid 10-digit Indian mobile number.',
             'mobile.unique'         => 'This mobile number is already registered with another account.',
             'mobile.in'             => 'Your mobile number is verified and cannot be changed.',
             'pincode.regex'         => 'Enter a valid 6-digit PIN code.',
             'district_id.exists'    => 'Select a district of the selected State / UT.',
             'portfolio_links.*.url' => 'Each link must be a valid https:// address.',
-            'social_links.*.url'    => 'Each link must be a valid https:// address.',
             'declaration.accepted'  => 'Please confirm that the information is accurate.',
+            'profile_photo.required'=> 'Please upload a photograph. A clear photograph of the artist(s) is mandatory (not a logo, poster or scenery).',
+            'id_proof_type.required'=> 'Select the identity proof: Voter ID, Driving Licence, Passport or PAN Card.',
+            'id_proof_type.in'      => 'Select the identity proof: Voter ID, Driving Licence, Passport or PAN Card.',
+            'identity_document.required' => 'Please upload a copy of the selected identity proof.',
             'privacy.accepted'      => 'Please accept the Privacy Policy / data processing consent.',
             'authorisation.accepted'=> 'Please confirm that you are authorised to manage this organisation account.',
             'awards.*.name.required'=> 'Enter the award / recognition name.',
@@ -561,7 +594,8 @@ class ArtistProfileService
                 'years_of_practice' => ['required', 'integer', 'between:0,100'],
                 'biography'       => ['required', 'string', 'max:500'],
                 'institutional_affiliation' => ['nullable', 'string', 'max:255'],
-                'profile_photo'   => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+                // Required: a new upload, unless a photograph is already on record.
+                'profile_photo'   => [empty($base['files']['profile_photo']) ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             ];
         } elseif ($type === 'group') {
             $groupType = DB::table('art_group_types')->where('id', $request->integer('group_type_id'))->value('name');
@@ -589,8 +623,8 @@ class ArtistProfileService
                 'full_name'       => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::NAME_REGEX],
                 'designation'     => ['required', 'string', 'max:100'],
                 'address'         => ['required', 'string', 'max:500'],
-                'identity_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-                'profile_photo'   => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+                // Group photograph: required, unless one is already on record.
+                'profile_photo'   => [empty($base['files']['profile_photo']) ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
                 'supporting_documents'   => ['nullable', 'array'],
                 'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
                 'keep_documents'  => ['nullable', 'array'],
@@ -675,7 +709,7 @@ class ArtistProfileService
             'registration_number' => 'registration number', 'establishment_year' => 'year of establishment',
             'awards.*.year' => 'award year', 'awards.*.description' => 'award description', 'awards.*.certificate' => 'award certificate',
             'supporting_documents.*' => 'supporting document', 'institution_logo' => 'organisation logo', 'brochure' => 'brochure',
-            'identity_document' => 'identity / authorisation document', 'profile_photo' => 'photograph',
+            'identity_document' => 'identity proof document', 'profile_photo' => 'photograph', 'id_proof_type' => 'identity proof',
         ];
     }
 
@@ -715,7 +749,9 @@ class ArtistProfileService
                 $ids = array_values(array_unique(array_map('intval', (array) $value)));
                 sort($ids);
                 $v[$k] = $ids;
-            } elseif (in_array($k, ['programme_types', 'venue_types', 'venue_facilities', 'portfolio_links', 'social_links'], true)) {
+            } elseif ($k === 'social_links') {
+                $v[$k] = SocialLinks::normalize($value); // also turns older plain URLs into {platform, value}
+            } elseif (in_array($k, ['programme_types', 'venue_types', 'venue_facilities', 'portfolio_links'], true)) {
                 $v[$k] = array_values(array_filter(array_map(fn ($x) => trim((string) $x), (array) $value), 'strlen'));
             } elseif (is_array($value)) {
                 $v[$k] = $value;
@@ -737,7 +773,8 @@ class ArtistProfileService
             : [];
         $socialLinks = $detail
             ? DB::table('artist_social_links')->where('registration_type', (int) $user->role_id)
-                ->where('registration_id', $detail->id)->orderBy('id')->pluck('social_link')->all()
+                ->where('registration_id', $detail->id)->orderBy('id')->get(['platform', 'social_link'])
+                ->map(fn ($r) => ['platform' => $r->platform ?: SocialLinks::detect((string) $r->social_link), 'value' => (string) $r->social_link])->all()
             : [];
 
         $common = [
@@ -750,6 +787,7 @@ class ArtistProfileService
             'language_ids'    => $ids($detail->language_id ?? null),
             'portfolio_links' => $links,
             'social_links'    => $socialLinks,
+            'id_proof_type'   => (string) ($detail->id_proof_type ?? ''),
             'public_profile'  => (bool) ($detail->public_profile ?? false),
             'declaration'     => (bool) ($detail->declaration_accepted_at ?? false),
         ];
@@ -864,6 +902,7 @@ class ArtistProfileService
         foreach (self::FILE_COLUMNS[$type] as $slot => [$column]) {
             $uploads[$column] = $files[$slot] ?? null;
         }
+        $uploads['id_proof_type'] = $blank($v['id_proof_type'] ?? null);
         if ($type === 'group') {
             $uploads['supporting_document'] = $list($files['supporting_documents'] ?? []);
         } elseif ($type === 'organisation') {
@@ -976,6 +1015,7 @@ class ArtistProfileService
             'art_forms' => $artForms->where('parent_id', 0)->values(),
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
             'limits'    => ['links' => self::MAX_LINKS, 'awards' => self::MAX_AWARDS, 'documents' => self::MAX_DOCUMENTS],
+            'id_proof_types' => self::ID_PROOF_TYPES,
         ];
 
         return $options + match ($type) {

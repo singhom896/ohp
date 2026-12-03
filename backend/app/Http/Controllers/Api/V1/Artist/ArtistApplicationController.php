@@ -61,6 +61,10 @@ class ArtistApplicationController extends Controller
             'profile_completed' => (bool) $user->profile_completed,
             'completion'      => $this->profiles->completion($live),
             'mode'            => $approval ? 'request' : 'direct',
+            // The Zonal Cultural Centre of the artist's State / UT ("Under review at ...").
+            'zcc_name'        => \App\Support\ZccScope::nameFor($user),
+            // Rejected registration: 1-year lock, 3 submissions at most.
+            'attempts'        => \App\Support\RegistrationAttempts::state($user),
             'initial_rejection' => $this->revisions->initialRejection($user),
             'changes_requested' => (int) $user->verified_status === 3
                 ? DB::table('artist_status_histories')->where('user_id', $user->id)->where('new_status', 3)->latest('id')->value('remarks')
@@ -124,24 +128,8 @@ class ArtistApplicationController extends Controller
     public function history(Request $request): JsonResponse
     {
         $user = $this->artist($request);
-        $names = fn ($ids) => User::query()->whereIn('id', array_filter($ids))->pluck('full_name', 'id');
-        $revisions = Revision::query()->where('user_id', $user->id)->orderByDesc('revision_number')->get();
-        $events = RevisionEvent::query()->where('user_id', $user->id)->latest('id')->limit(100)->get();
-        $people = $names($revisions->pluck('decided_by')->merge($events->pluck('actor_id'))->all());
-        $numbers = $revisions->pluck('revision_number', 'id');
 
-        return $this->success([
-            'revisions' => $revisions->map(fn ($r) => $this->summary($r) + ['decided_by' => $people[$r->decided_by] ?? null])->values(),
-            'events'    => $events->map(fn ($e) => [
-                'id'        => $e->id,
-                'action'    => $e->action,
-                'number'    => $numbers[$e->revision_id] ?? null,
-                'at'        => optional($e->created_at)->toIso8601String(),
-                'by'        => $e->actor_id === $user->id ? 'You' : ($people[$e->actor_id] ?? ($e->actor_id ? 'Reviewer' : 'System')),
-                'remarks'   => $e->remarks,
-                'changes'   => collect($e->changes ?? [])->map(fn ($c) => ['label' => $c['label'], 'before' => $c['before'], 'after' => $c['after']])->values(),
-            ])->values(),
-        ]);
+        return $this->success($this->revisions->timeline($user, (int) $user->id));
     }
 
     private function artist(Request $request): User

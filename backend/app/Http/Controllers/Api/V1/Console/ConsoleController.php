@@ -109,7 +109,11 @@ class ConsoleController extends Controller
         $artists = User::query()
             ->whereIn('role_id', [5, 6, 7])
             ->when($isZcc, fn ($q) => ZccScope::apply($q, 'users', $user))
-            ->when($country && ! $isZcc, fn ($q) => $q->where('country_id', $country->id));
+            ->when($country && ! $isZcc, fn ($q) => $q->where('country_id', $country->id))
+            // Same rows as the Registered Artist list: accounts with registration details.
+            ->where(fn ($w) => $w->whereExists(fn ($q) => $q->from('artist_registrations')->whereColumn('user_id', 'users.id'))
+                ->orWhereExists(fn ($q) => $q->from('artist_group_details')->whereColumn('user_id', 'users.id'))
+                ->orWhereExists(fn ($q) => $q->from('artist_institution_details')->whereColumn('user_id', 'users.id')));
 
         // "Your modules": leaf modules of the sidebar, same as the Blade dashboard.
         $modules = collect($this->menuData($user)['menu'])
@@ -165,11 +169,14 @@ class ConsoleController extends Controller
                 'upcoming_events' => (clone $events)->where('event_date', '>=', now()->startOfDay())->count(),
                 'events_change'   => $change($events),
             ],
+            // Profile update requests sent by artists and received for review (same scope as the artists).
+            'update_requests' => $this->updateRequestCounts($isZcc ? $user : null, $isZcc ? null : $country?->id),
             'by_type' => [
                 'individual'  => (int) ($byType[5] ?? 0),
                 'group'       => (int) ($byType[6] ?? 0),
                 'institution' => (int) ($byType[7] ?? 0),
             ],
+            'by_art_form'     => $this->registrationsByArtForm($artists, $total),
             'trend'           => $this->registrationTrend($artists),
             'recent_activity' => $this->recentActivity($isZcc ? null : $country?->id, $isZcc ? $user : null),
             'upcoming_events' => $this->can('/event', 'view') ? $this->upcomingEvents($events) : null,
@@ -201,7 +208,52 @@ class ConsoleController extends Controller
         return $out;
     }
 
-    /** Latest approvals / rejections, new registrations and new events, newest first. */
+    /** Profile update requests submitted by artists: received (all), pending, approved, rejected. */
+    private function updateRequestCounts(?User $zccViewer, ?int $countryId): array
+    {
+        $q = DB::table('artist_profile_revisions as r')->join('users as u', 'u.id', '=', 'r.user_id')
+            // Same rows as Update Requests (ProfileUpdateController::baseQuery).
+            ->whereIn('u.role_id', [5, 6, 7])->whereNotNull('r.submitted_at')
+            ->whereIn('r.status', ['submitted', 'approved', 'rejected'])
+            ->when($zccViewer, fn ($w) => ZccScope::apply($w, 'u', $zccViewer))
+            ->when($countryId, fn ($w) => $w->where('u.country_id', $countryId));
+        $by = (clone $q)->selectRaw('r.status, count(*) as c')->groupBy('r.status')->pluck('c', 'status');
+
+        return [
+            'received' => (int) $by->sum(),
+            'pending'  => (int) ($by['submitted'] ?? 0),
+            'approved' => (int) ($by['approved'] ?? 0),
+            'rejected' => (int) ($by['rejected'] ?? 0),
+        ];
+    }
+
+    /**
+     * Registrations by (primary) art form: individual = art category, group = primary
+     * art form, organisation = first preferred art form. Largest first.
+     */
+    private function registrationsByArtForm($artists, int $total): array
+    {
+        $ids = (clone $artists)->select('users.id')->toBase();
+        $first = fn ($csv) => (int) strtok((string) $csv, ',');
+
+        $forms = DB::table('artist_registrations')->whereIn('user_id', $ids)->pluck('art_form_id')
+            ->concat(DB::table('artist_group_details')->whereIn('user_id', $ids)->get(['primary_art_form_id', 'art_form_id'])
+                ->map(fn ($r) => $r->primary_art_form_id ?: $first($r->art_form_id)))
+            ->concat(DB::table('artist_institution_details')->whereIn('user_id', $ids)->pluck('art_form_id')->map($first))
+            ->map(fn ($v) => (int) $v)->filter()->countBy();
+
+        $names = DB::table('art_forms')->whereIn('id', $forms->keys())->pluck('name', 'id');
+        $rows = $forms->map(fn ($c, $id) => ['name' => $names[$id] ?? 'Other', 'count' => (int) $c])
+            ->groupBy('name')->map(fn ($g, $name) => ['name' => $name, 'count' => (int) $g->sum('count')])
+            ->sortByDesc('count')->values();
+        $unknown = $total - (int) $rows->sum('count');
+        if ($unknown > 0) {
+            $rows->push(['name' => 'Not specified', 'count' => $unknown]);
+        }
+
+        return $rows->all();
+    }
+
     /** The signed-in official's ZCC, member States / UTs and review queue. */
     private function zccSummary(User $user): array
     {
@@ -230,6 +282,8 @@ class ConsoleController extends Controller
             'name'            => $zcc->name,
             'headquarters'    => $zcc->headquarters,
             'contact_person'  => $zcc->contact_person,
+            // Photo of the centre's building (ZCC master): each ZCC sees its own.
+            'building_photo'  => $this->uploadUrl($zcc->building_photo),
             'states'          => $states,
             'pending_review'  => $queue,
             'pending_updates' => $updates,
@@ -467,11 +521,23 @@ class ConsoleController extends Controller
             ->where('m.artist_id', $user->id)->where('r.status', '!=', 'draft');
         $live = fn ($q) => $q->whereIn('r.status', ['open', 'booked'])->whereDate('r.event_date', '>=', $today);
 
+        // Profile photograph (group photo / organisation logo for those types) for the welcome card.
+        try {
+            $files = app(\App\Services\ArtistProfileService::class)->snapshotFor($user)['files'] ?? [];
+        } catch (\Throwable) {
+            $files = [];
+        }
+        $photo = $files['profile_photo'] ?? $files['institution_logo'] ?? null;
+
         return [
+            'photo' => is_string($photo) ? $this->uploadUrl($photo) : null,
             'regno' => $user->regno,
             'type' => [5 => 'Individual Artist', 6 => 'Artist Group', 7 => 'Organisation / Institute'][(int) $user->role_id] ?? null,
             'verified_status' => (int) $user->verified_status,
             'profile_completed' => (bool) $user->profile_completed,
+            // The Zonal Cultural Centre of the artist's State / UT ("Under review at ...").
+            'zcc_name' => ZccScope::nameFor($user),
+            'attempts' => \App\Support\RegistrationAttempts::state($user),
             'open_opportunities' => $live(clone $m)->whereNull('m.booking_status')->count(),
             'pending_requests' => $live(clone $m)->whereNotNull('m.invited_at')->where('m.interest', 'pending')->whereNull('m.booking_status')->count(),
             'confirmed' => (clone $m)->where('m.booking_status', 'confirmed')->count(),

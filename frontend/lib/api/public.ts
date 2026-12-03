@@ -107,3 +107,26 @@ export async function getHomeData(): Promise<HomeData | null> {
   const res = await backendFetch<HomeData>("/public/home");
   return res.body.success ? res.body.data : null;
 }
+
+export type Announcement = {
+  id: number;
+  title: string;
+  body: string | null;
+  link_url: string | null;
+  attachment: string | null;
+  date: string;
+  /** "Ministry of Culture" or the ZCC's name. */
+  posted_by: string;
+  posted_code: string | null;
+  is_new: boolean;
+};
+
+/** "What's New": published announcements of the Ministry and the ZCCs (GET /public/announcements). */
+export async function getAnnouncements(): Promise<Announcement[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CMS_TAG);
+
+  const res = await backendFetch<{ items: Announcement[] }>("/public/announcements");
+  return res.body.success ? res.body.data.items ?? [] : [];
+}

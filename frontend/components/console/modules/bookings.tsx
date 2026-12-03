@@ -25,7 +25,8 @@ import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, confirmDelete, failure, promptText, deleted, success, type Tone } from "../ui/alerts";
-import { FileInput, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { FileInput, FormErrorNote, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 
 // ------------------------------------------------------------------ types
 
@@ -43,7 +44,9 @@ export type Requirement = {
   visibility: "public" | "invite_only"; visibility_label: string | null;
   audience_size: string | null; budget: string | null; description: string; technical_requirements: string | null;
   artist_requirements: string | null; additional_instructions: string | null; respond_by: string | null;
-  contact_name: string; contact_mobile: string; contact_email: string; published_at: string | null; closed_at: string | null;
+  contact_name: string; contact_mobile: string; contact_email: string;
+  /** OTP-verified for the saved value (also a draft saved after verifying): publishing needs no new OTP. */
+  contact_email_verified?: boolean; contact_mobile_verified?: boolean; published_at: string | null; closed_at: string | null;
   close_reason: string | null; created_at: string | null;
   /** Artists / groups asked for ("+ Add Artist / Group"); each row has one or more art forms. */
   slots?: ReqSlot[];
@@ -344,8 +347,10 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
   );
 }
 
-function Dialog({ title, icon, busy, onClose, onSubmit, submitLabel, children }: {
-  title: string; icon: string; busy: boolean; onClose: () => void; onSubmit: (e: React.FormEvent) => void; submitLabel: string; children: React.ReactNode;
+function Dialog({ title, icon, busy, onClose, onSubmit, submitLabel, children, errors, setErrors }: {
+  title: string; icon: string; busy: boolean; onClose: () => void; onSubmit: (e: React.FormEvent<HTMLFormElement>) => void; submitLabel: string; children: React.ReactNode;
+  /** Pass both to re-check fields live after the first submit (lib/form-check) and show the error note. */
+  errors?: Record<string, string[]>; setErrors?: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
@@ -356,12 +361,12 @@ function Dialog({ title, icon, busy, onClose, onSubmit, submitLabel, children }:
     <>
       <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="bk-dialog-title" tabIndex={-1}>
         <div className="modal-dialog modal-dialog-centered">
-          <form className="modal-content bk-dialog" onSubmit={onSubmit} noValidate>
+          <form className="modal-content bk-dialog" onSubmit={onSubmit} noValidate {...(setErrors ? liveCheck(setErrors) : {})}>
             <div className="modal-header">
               <h2 className="modal-title h5" id="bk-dialog-title"><i className={`bi ${icon} me-2`} />{title}</h2>
               <button type="button" className="btn-close" aria-label="Close" onClick={onClose} disabled={busy} />
             </div>
-            <div className="modal-body">{children}</div>
+            <div className="modal-body">{errors && <FormErrorNote errors={errors} />}{children}</div>
             <div className="modal-footer">
               <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={onClose} disabled={busy}>Cancel</button>
               <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy}>
@@ -383,8 +388,9 @@ function BookingDialog({ match, requirementId, onClose, onSaved }: { match: Matc
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     try {
       const res = await http.post(`/partner/requirements/${requirementId}/matches/${match.match_id}/booking`, f);
@@ -399,7 +405,7 @@ function BookingDialog({ match, requirementId, onClose, onSaved }: { match: Matc
   }
 
   return (
-    <Dialog title="Record Booking" icon="bi-check2-circle" busy={busy} onClose={onClose} onSubmit={save} submitLabel="Confirm Booking">
+    <Dialog title="Record Booking" icon="bi-check2-circle" busy={busy} onClose={onClose} onSubmit={save} submitLabel="Confirm Booking" errors={errors} setErrors={setErrors}>
       <p className="mb-3">Booking <b>{match.name}</b> ({match.type}). Record it once you have confirmed the programme with the artist on call or by email; the artist is informed.</p>
       <fieldset className="mb-3">
         <legend className="form-label fw-bold mb-2">Confirmed via <sup className="text-danger">*</sup></legend>
@@ -437,8 +443,9 @@ function FeedbackDialog({ match, requirementId, onClose, onSaved }: { match: Mat
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     try {
       const res = await http.post(`/partner/requirements/${requirementId}/matches/${match.match_id}/feedback`, { rating, feedback: text || null });
@@ -453,14 +460,14 @@ function FeedbackDialog({ match, requirementId, onClose, onSaved }: { match: Mat
   }
 
   return (
-    <Dialog title="Performance Feedback" icon="bi-star" busy={busy} onClose={onClose} onSubmit={save} submitLabel="Save Feedback">
+    <Dialog title="Performance Feedback" icon="bi-star" busy={busy} onClose={onClose} onSubmit={save} submitLabel="Save Feedback" errors={errors} setErrors={setErrors}>
       <p className="mb-2">How was the performance of <b>{match.name}</b>? The artist sees your rating and feedback in their engagement history.</p>
       <fieldset className="mb-3">
         <legend className="form-label fw-bold mb-1">Rating <sup className="text-danger">*</sup></legend>
         <div className="bk-rate" role="radiogroup" aria-label="Rating">
           {[1, 2, 3, 4, 5].map((n) => (
             <label key={n} className={n <= rating ? "on" : ""}>
-              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
+              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} required title="Please select a rating." />
               <i className={`bi ${n <= rating ? "bi-star-fill" : "bi-star"}`} aria-hidden="true" />
               <span className="visually-hidden">{n} star{n > 1 ? "s" : ""}</span>
             </label>
@@ -483,8 +490,9 @@ function MediaPanel({ requirementId, items, onChange }: { requirementId: number;
   const [busy, setBusy] = useState(false);
   const [inputKey, setInputKey] = useState(0);
 
-  async function upload(e: React.FormEvent) {
+  async function upload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     setErrors({});
     try {
@@ -516,20 +524,21 @@ function MediaPanel({ requirementId, items, onChange }: { requirementId: number;
   return (
     <Panel icon="bi-images" title="Event Photos & Videos">
       <MediaGallery items={items} onDelete={remove} />
-      <form className="row g-2 align-items-end mt-2" onSubmit={upload} noValidate>
+      <form className="row g-2 align-items-end mt-2" onSubmit={upload} noValidate {...liveCheck(setErrors)}>
+        <div className="col-12"><FormErrorNote errors={errors} className="mb-0" /></div>
         <div className="col-md-3">
           <SelectInput name="media_type" label="Type" value={type} onChange={(v) => setType(v as typeof type)}
             options={[{ value: "photo", label: "Photo (max 5 MB)" }, { value: "video", label: "Video MP4 (max 50 MB)" }, { value: "youtube", label: "YouTube link" }]} />
         </div>
         <div className="col-md-4">
           {type === "youtube" ? (
-            <TextInput name="media_url" label="YouTube Link" type="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={setUrl} error={errors.url?.[0]} />
+            <TextInput name="media_url" label="YouTube Link" type="url" required pattern="https://(www\.|m\.)?(youtube\.com|youtu\.be)/.+" title="Enter a YouTube link (https://www.youtube.com/... or https://youtu.be/...)." placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={setUrl} error={errors.url?.[0] ?? errors.media_url?.[0]} />
           ) : (
-            <FileInput key={inputKey} name="media_file" label={type === "photo" ? "Photo" : "Video"} accept={type === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm"}
-              onChange={(fs) => setFile(fs[0] ?? null)} error={errors.file?.[0]} />
+            <FileInput key={inputKey} name="media_file" label={type === "photo" ? "Photo" : "Video"} maxSizeMb={type === "photo" ? 5 : 50} accept={type === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm"}
+              required onChange={(fs) => setFile(fs[0] ?? null)} error={errors.file?.[0] ?? errors.media_file?.[0]} />
           )}
         </div>
-        <div className="col-md-3"><TextInput name="media_caption" label="Caption" maxLength={255} value={caption} onChange={setCaption} error={errors.caption?.[0]} /></div>
+        <div className="col-md-3"><TextInput name="media_caption" label="Caption" maxLength={255} value={caption} onChange={setCaption} error={errors.caption?.[0] ?? errors.media_caption?.[0]} /></div>
         <div className="col-md-2">
           <button type="submit" className="cms-btn rounded-2 py-2 px-3 w-100" disabled={busy || (type === "youtube" ? !url : !file)}>
             {busy ? <span className="spinner-border spinner-border-sm" aria-hidden="true" /> : <><i className="bi bi-upload me-1" />Add</>}
@@ -760,10 +769,11 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
   const [count, setCount] = useState<number | null>(null);
   const isDraft = !existing || existing.status === "draft";
   // Contact email / mobile OTP: needed to publish; a published opportunity's saved contacts count as verified.
-  const initialToken = (on: boolean) => (on && !isDraft ? VERIFIED_BEFORE : "");
-  const [emailToken, setEmailToken] = useState(() => initialToken(otpOn.email));
-  const [mobileToken, setMobileToken] = useState(() => initialToken(otpOn.mobile));
-  const resetOtp = () => { setEmailToken(initialToken(otpOn.email)); setMobileToken(initialToken(otpOn.mobile)); };
+  // Already verified: a published opportunity, or a draft saved after verifying (same email / mobile).
+  const initialToken = (on: boolean, verified?: boolean) => (on && (!isDraft || verified) ? VERIFIED_BEFORE : "");
+  const [emailToken, setEmailToken] = useState(() => initialToken(otpOn.email, existing?.contact_email_verified));
+  const [mobileToken, setMobileToken] = useState(() => initialToken(otpOn.mobile, existing?.contact_mobile_verified));
+  const resetOtp = () => { setEmailToken(initialToken(otpOn.email, existing?.contact_email_verified)); setMobileToken(initialToken(otpOn.mobile, existing?.contact_mobile_verified)); };
   const clearOtpError = (k: string) => setErrors((c) => { if (!c[k]) return c; const n = { ...c }; delete n[k]; return n; });
   const isPublic = f.visibility === "public";
   const set = (k: keyof FormState) => (v: string) => setF((c) => ({ ...c, [k]: v }));
@@ -776,7 +786,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
   const setSlot = (key: number, patch: Partial<SlotForm>) => setSlots((cur) => cur.map((s) => (s.key === key ? { ...s, ...patch } : s)));
   /** First error of a slot field, incl. per-item errors (slots.0.art_form_ids.1). */
   const slotErr = (i: number, field: string) =>
-    errors[`slots.${i}.${field}`]?.[0] ?? Object.entries(errors).find(([k]) => k.startsWith(`slots.${i}.${field}.`))?.[1]?.[0];
+    errors[`slots.${i}.${field}`]?.[0] ?? errors[`slots_${i}_${field}`]?.[0] ?? Object.entries(errors).find(([k]) => k.startsWith(`slots.${i}.${field}.`))?.[1]?.[0];
 
   // Live "N artists match" preview (public opportunities): an artist matches if they fit any row.
   const filledSlots = slots.filter((s) => s.art_form_ids.length);
@@ -806,17 +816,14 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = submitter?.value === "draft" ? "draft" : "publish";
-    // Posting (or saving a published opportunity) needs the contact email / mobile OTP-verified.
+    // Every rule is checked in the browser first; posting (or saving a published
+    // opportunity) also needs the contact email / mobile OTP-verified.
+    const missing: Record<string, string[]> = {};
     if (action === "publish") {
-      const missing: Record<string, string[]> = {};
       if (otpOn.email && !emailToken) missing.contact_email_otp = ["Please verify the contact email with the OTP before publishing."];
       if (otpOn.mobile && !mobileToken) missing.contact_mobile_otp = ["Please verify the contact mobile number with the OTP before publishing."];
-      if (Object.keys(missing).length) {
-        setErrors(missing);
-        window.setTimeout(() => document.getElementById(missing.contact_mobile_otp ? "contact_mobile" : "contact_email")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
-        return;
-      }
     }
+    if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra: missing })) return;
     if (action === "publish" && isDraft) {
       const ok = await confirmAction("Publish this opportunity?", isPublic
         ? `${count ?? "Matching"} artist(s) will be emailed about it. You can still edit it afterwards; newly matching artists are emailed too.`
@@ -854,7 +861,8 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
       {existing && !isDraft && (
         <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />This opportunity is published. {isPublic ? "Saving re-checks the matching; artists who newly match are emailed." : "Invited artists stay on the list."}</div>
       )}
-      <form className="form-box ap-form bk-form" noValidate onSubmit={save}>
+      <form className="form-box ap-form bk-form" noValidate onSubmit={save} {...liveCheck(setErrors)}>
+        <FormErrorNote errors={errors} />
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-calendar-event" aria-hidden="true" /><div><h2>Event Details</h2></div></header>
           <div className="row g-3">
@@ -862,11 +870,11 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
             <div className="col-md-6"><SelectInput name="programme_type" label="Event Category" icon="bi-tags" required value={f.programme_type} onChange={set("programme_type")} options={strings(o.programme_types)} placeholder="Select" error={err("programme_type")} /></div>
             <div className="col-md-6">
               <TextInput name="event_start" label="Event Start Date and Time" type="datetime-local" icon="bi-calendar-event" required min={`${today}T00:00`} max="9999-12-31T23:59"
-                value={dateTimeValue(f.event_date, f.event_time, "00:00")} onChange={setDateTime("event_date", "event_time")} error={err("event_date") ?? err("event_time")} help="Choose when the event begins." />
+                value={dateTimeValue(f.event_date, f.event_time, "00:00")} onChange={setDateTime("event_date", "event_time")} error={err("event_start") ?? err("event_date") ?? err("event_time")} help="Choose when the event begins." />
             </div>
             <div className="col-md-6">
               <TextInput name="event_end" label="Event End Date and Time" type="datetime-local" icon="bi-calendar-check" min={f.event_date ? dateTimeValue(f.event_date, f.event_time, "00:00") : `${today}T00:00`} max="9999-12-31T23:59"
-                value={dateTimeValue(f.event_end_date || (f.end_time ? f.event_date : ""), f.end_time, "23:59")} onChange={setDateTime("event_end_date", "end_time")} error={err("event_end_date") ?? err("end_time")} help="For multi-day events, pick the last day and time." />
+                value={dateTimeValue(f.event_end_date || (f.end_time ? f.event_date : ""), f.end_time, "23:59")} onChange={setDateTime("event_end_date", "end_time")} error={err("event_end") ?? err("event_end_date") ?? err("end_time")} help="For multi-day events, pick the last day and time." />
             </div>
             <div className="col-md-6"><TextInput name="duration" label="Performance Duration" icon="bi-hourglass-split" maxLength={100} placeholder="e.g. 45 minutes" value={f.duration} onChange={set("duration")} error={err("duration")} /></div>
             <div className="col-md-6"><SelectInput name="audience_size" label="Expected Audience" icon="bi-people" value={f.audience_size} onChange={set("audience_size")} options={strings(o.audience_sizes)} placeholder="Select" error={err("audience_size")} /></div>
@@ -1023,7 +1031,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                   token={mobileToken} onToken={(t) => { setMobileToken(t); clearOtpError("contact_mobile_otp"); }}
                   valueError={err("contact_mobile")} otpError={err("contact_mobile_otp")} />
               ) : (
-                <TextInput name="contact_mobile" label="Mobile" icon="bi-phone" required inputMode="numeric" maxLength={10} value={f.contact_mobile} onChange={(v) => set("contact_mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_mobile")} />
+                <TextInput name="contact_mobile" label="Mobile" icon="bi-phone" required inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number." value={f.contact_mobile} onChange={(v) => set("contact_mobile")(v.replace(/\D/g, "").slice(0, 10))} error={err("contact_mobile")} />
               )}
             </div>
             <div className="col-md-6 otp-console">

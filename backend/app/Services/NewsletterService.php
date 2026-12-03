@@ -63,6 +63,16 @@ class NewsletterService
 
         $plainToken = $this->issueToken($subscriber, $request);
 
+        // EMAIL_ENABLED=false: no confirmation email can be sent, so confirm
+        // the subscription straight away instead of reporting a failure.
+        if (! EmailService::enabled()) {
+            $verified = $this->verify($plainToken);
+
+            return $verified['success']
+                ? $this->result(true, 'Thank you! You are now subscribed to Opportunity Hub updates.')
+                : $verified;
+        }
+
         $sent = $this->emailService->send(
             $subscriber->email,
             NewsletterVerificationMail::class,

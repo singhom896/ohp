@@ -385,8 +385,11 @@ class PublicPagesController extends Controller
 
         $links = DB::table('artist_portfolio_links')->where('registration_type', $a->role_id)->where('registration_id', $detail->id)
             ->orderBy('id')->pluck('portfolio_link')->filter(fn ($u) => preg_match('#^https?://#i', $u))->values();
+        // Platform + handle / link -> clickable URL (a handle becomes the platform's profile URL).
         $socialLinks = DB::table('artist_social_links')->where('registration_type', $a->role_id)->where('registration_id', $detail->id)
-            ->orderBy('id')->pluck('social_link')->filter(fn ($u) => preg_match('#^https?://#i', $u))->values();
+            ->orderBy('id')->get(['platform', 'social_link'])
+            ->map(fn ($r) => \App\Support\SocialLinks::url(['platform' => $r->platform ?: \App\Support\SocialLinks::detect((string) $r->social_link), 'value' => $r->social_link]))
+            ->filter()->values();
         $awards = DB::table('artist_awards as aw')->leftJoin('art_award_masters as m', 'm.id', '=', 'aw.award_id')
             ->where('aw.registration_type', $a->role_id)->where('aw.registration_id', $detail->id)->orderBy('aw.award_year', 'desc')
             ->get([DB::raw('COALESCE(m.name, aw.award_name) as name'), 'aw.award_year as year', 'aw.description'])

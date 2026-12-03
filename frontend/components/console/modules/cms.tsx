@@ -51,10 +51,10 @@ const bannersCrud = makeCrud<Row>(
     defaults: { title: "", ordering: "", status: "1" },
     fromItem: (i) => ({ title: i.title ?? "", ordering: i.ordering, status: String(i.status) }),
     fields: [
-      { name: "title", label: "Banner Title", type: "text", col: "col-md-6", icon: "bi-card-heading", help: "Optional. Letters, numbers and spaces only." },
+      { name: "title", label: "Banner Title", type: "text", pattern: "[A-Za-z0-9 ]+", patternMessage: "Use letters, numbers and spaces only.", col: "col-md-6", icon: "bi-card-heading", help: "Optional. Letters, numbers and spaces only." },
       { name: "ordering", label: "Priority Ordering", type: "number", col: "col-md-6", icon: "bi-sort-numeric-down", required: true },
       { ...statusField(), col: "col-md-6" },
-      { name: "file", label: "Banner Image", type: "file", col: "col-md-6", icon: "bi-image", preview: true, accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
+      { name: "file", label: "Banner Image", type: "file", maxSizeMb: 5, col: "col-md-6", icon: "bi-image", preview: true, accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
     ],
   }
 );
@@ -103,11 +103,11 @@ export const { List: MinistersList, Create: MinistersCreate, Edit: MinistersEdit
     defaults: { title: "", designation: "", ordering: "", status: "1" },
     fromItem: (i) => ({ title: i.title, designation: i.designation ?? "", ordering: i.ordering, status: String(i.status) }),
     fields: [
-      { name: "title", label: "Minister Name", type: "text", icon: "bi-person", required: true },
+      { name: "title", label: "Minister Name", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-person", required: true },
       { name: "designation", label: "Designation", type: "text", icon: "bi-briefcase" },
       { name: "ordering", label: "Priority Ordering", type: "number", icon: "bi-sort-numeric-down", required: true },
       statusField(),
-      { name: "file", label: "Photo", type: "file", icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
+      { name: "file", label: "Photo", type: "file", maxSizeMb: 5, icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG, JPEG or PNG, max 5MB." },
     ],
   }
 );
@@ -212,7 +212,7 @@ export const { List: DocumentsList, Create: DocumentsCreate, Edit: DocumentsEdit
     defaults: { title: "", description: "", menu: "", document_type: "1", document_url: "", publish_start_date: "", publish_end_date: "", status: "1" },
     fromItem: (i) => ({ ...i, menu: String(i.menu ?? ""), document_type: String(i.document_type), document_url: i.document_url ?? "", description: i.description ?? "", status: String(i.status) }),
     fields: [
-      { name: "title", label: "Document Title", type: "text", icon: "bi-type", required: true },
+      { name: "title", label: "Document Title", type: "text", pattern: String.raw`[A-Za-z0-9 .\-_]+`, patternMessage: "Use letters, numbers, spaces and . - _ only.", icon: "bi-type", required: true },
       {
         name: "menu",
         label: "Menu",
@@ -234,7 +234,7 @@ export const { List: DocumentsList, Create: DocumentsCreate, Edit: DocumentsEdit
         ],
       },
       statusField(),
-      { name: "file", label: "PDF Document", type: "file", icon: "bi-file-earmark-pdf", accept: ".pdf", required: true, currentUrlKey: "file_url", showIf: (v) => v.document_type === "1", help: "PDF only, max 10MB." },
+      { name: "file", label: "PDF Document", type: "file", maxSizeMb: 10, icon: "bi-file-earmark-pdf", accept: ".pdf", required: true, currentUrlKey: "file_url", showIf: (v) => v.document_type === "1", help: "PDF only, max 10MB." },
       { name: "document_url", label: "Document URL", type: "url", icon: "bi-link-45deg", required: true, showIf: (v) => v.document_type === "2", maxLength: 555 },
       { name: "publish_start_date", label: "Publish Start Date", type: "datetime-local", icon: "bi-calendar-event", required: true },
       { name: "publish_end_date", label: "Publish End Date", type: "datetime-local", icon: "bi-calendar-x", required: true },
@@ -270,12 +270,12 @@ export const { List: TestimonialsList, Create: TestimonialsCreate, Edit: Testimo
     defaults: { name: "", age: "", address: "", testimonial: "", sortorder: "0", status: "1" },
     fromItem: (i) => ({ ...i, age: i.age ?? "", address: i.address ?? "", status: String(i.status) }),
     fields: [
-      { name: "name", label: "Name", type: "text", icon: "bi-person", required: true, maxLength: 150 },
+      { name: "name", label: "Name", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-person", required: true, maxLength: 150 },
       { name: "age", label: "Age", type: "number", icon: "bi-123" },
       { name: "address", label: "Address", type: "text", icon: "bi-geo-alt", maxLength: 250 },
       sortorderField,
       statusField(),
-      { name: "photo", label: "Photo", type: "file", icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "photo_url", help: "JPG/PNG, max 2MB, max 400x400 px.", col: "col-lg-6" },
+      { name: "photo", label: "Photo", type: "file", maxSizeMb: 2, icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "photo_url", help: "JPG/PNG, max 2MB, max 400x400 px.", col: "col-lg-6" },
       { name: "testimonial", label: "Testimonial", type: "textarea", required: true, maxLength: 1000, col: "col-lg-12" },
     ],
   }
@@ -320,7 +320,7 @@ export const { List: GalleryList, Create: GalleryCreate, Edit: GalleryEdit } = m
       { name: "date", label: "Date", type: "date", icon: "bi-calendar" },
       sortorderField,
       statusField(),
-      { name: "image", label: "Image", type: "file", icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG/PNG, max 2MB." },
+      { name: "image", label: "Image", type: "file", maxSizeMb: 2, icon: "bi-image", accept: ".jpg,.jpeg,.png", required: true, currentUrlKey: "image_url", help: "JPG/PNG, max 2MB." },
     ],
   }
 );
@@ -381,10 +381,107 @@ export const { List: VideosList, Create: VideosCreate, Edit: VideosEdit } = make
         ],
       },
       { name: "video_url", label: "YouTube URL", type: "url", icon: "bi-youtube", required: true, showIf: (v) => v.video_type === "1", maxLength: 500 },
-      { name: "video", label: "MP4 Video", type: "file", icon: "bi-film", accept: ".mp4", required: true, currentUrlKey: "file_url", showIf: (v) => v.video_type === "2", help: "MP4 only, max 10MB." },
+      { name: "video", label: "MP4 Video", type: "file", maxSizeMb: 10, icon: "bi-film", accept: ".mp4", required: true, currentUrlKey: "file_url", showIf: (v) => v.video_type === "2", help: "MP4 only, max 10MB." },
       { name: "date", label: "Date", type: "date", icon: "bi-calendar" },
       sortorderField,
       statusField(),
+    ],
+  }
+);
+
+// ---- What's New (announcements on the home page) ------------------------
+// Decentralised: the Ministry / Admin and every ZCC post their own; a ZCC
+// official sees only the own centre's announcements (AnnouncementController).
+export const { List: AnnouncementsList, Create: AnnouncementsCreate, Edit: AnnouncementsEdit } = makeCrud<Row>(
+  {
+    endpoint: "/announcements",
+    module: "/announcements",
+    title: "What's New – Announcements",
+    entity: "Announcement",
+    createHref: "/admin/announcements/create",
+    editHref: (r) => `/admin/announcements/edit?id=${r.id}`,
+    deletable: true,
+    statusLabel: "Published",
+    columns: [
+      { key: "title", header: "Title", render: (r) => <span className="oh-wrap">{String(r.title)}</span> },
+      { key: "posted_by", header: "Posted By", render: (r) => dash(r.posted_by) },
+      { key: "publish_from", header: "Show From", render: (r) => formatDate(r.publish_from) },
+      { key: "publish_to", header: "Show Until", render: (r) => (r.publish_to ? formatDate(r.publish_to) : "No end date") },
+      {
+        key: "attachment_url",
+        header: "Link / File",
+        sortable: false,
+        render: (r) => (
+          <>
+            {r.link_url ? <a href={String(r.link_url)} target="_blank" rel="noopener noreferrer" className="d-block">Link</a> : null}
+            {r.attachment_url ? <a href={String(r.attachment_url)} target="_blank" rel="noopener noreferrer" className="d-block">Attachment</a> : null}
+            {!r.link_url && !r.attachment_url ? "—" : null}
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    endpoint: "/announcements",
+    listHref: "/admin/announcements",
+    entity: "Announcement",
+    multipart: true,
+    defaults: { title: "", body: "", link_url: "", publish_from: new Date().toISOString().slice(0, 10), publish_to: "", status: "1" },
+    fromItem: (i) => ({ ...i, body: i.body ?? "", link_url: i.link_url ?? "", publish_to: i.publish_to ?? "", status: String(i.status) }),
+    fields: [
+      { name: "title", label: "Title", type: "text", icon: "bi-megaphone", required: true, maxLength: 255, col: "col-lg-8" },
+      { ...statusField(), col: "col-lg-4" },
+      { name: "body", label: "Details", type: "textarea", rows: 4, maxLength: 2000, col: "col-lg-12", help: "Optional. Shown under the title on the home page." },
+      { name: "link_url", label: "Link", type: "url", icon: "bi-link-45deg", maxLength: 2048, col: "col-lg-6", placeholder: "https://", help: "Optional. Opens when the announcement is clicked." },
+      { name: "attachment", label: "Attachment", type: "file", maxSizeMb: 5, icon: "bi-paperclip", accept: ".pdf,.jpg,.jpeg,.png", currentUrlKey: "attachment_url", col: "col-lg-6", help: "Optional. PDF, JPG or PNG, max 5MB." },
+      { name: "publish_from", label: "Show From", type: "date", icon: "bi-calendar-check", required: true, col: "col-lg-3" },
+      { name: "publish_to", label: "Show Until", type: "date", icon: "bi-calendar-x", col: "col-lg-3", help: "Leave empty to keep it on the home page." },
+    ],
+  }
+);
+
+// ---- Zonal Cultural Centres (master) ------------------------------------
+// The 7 centres are fixed: no create / delete. The building photo is shown
+// to the centre's own officials on their dashboard.
+export const { List: ZccMasterList, Edit: ZccMasterEdit } = makeCrud<Row>(
+  {
+    endpoint: "/zcc-master",
+    module: "/zcc-master",
+    title: "Zonal Cultural Centres",
+    entity: "Zonal Cultural Centre",
+    editHref: (r) => `/admin/zcc-master/edit?id=${r.id}`,
+    columns: [
+      { key: "building_photo_url", header: "Building", sortable: false, render: (r) => thumb(r.building_photo_url, `Building of ${String(r.name)}`) },
+      { key: "code", header: "Code" },
+      { key: "name", header: "Name", render: (r) => <span className="oh-wrap">{String(r.name)}, {String(r.headquarters)}</span> },
+      { key: "contact_person", header: "Contact", render: (r) => <>{dash(r.contact_person)}{r.contact_mobile ? <small className="d-block text-muted">{String(r.contact_mobile)}</small> : null}</> },
+      { key: "states", header: "Member States / UTs", sortable: false, render: (r) => <small className="oh-wrap">{dash(r.states)}</small> },
+    ],
+  },
+  {
+    endpoint: "/zcc-master",
+    listHref: "/admin/zcc-master",
+    entity: "Zonal Cultural Centre",
+    multipart: true,
+    defaults: { name: "", headquarters: "", contact_person: "", contact_designation: "", contact_mobile: "", contact_email: "", status: "1" },
+    fromItem: (i) => ({
+      ...i,
+      contact_person: i.contact_person ?? "", contact_designation: i.contact_designation ?? "",
+      contact_mobile: i.contact_mobile ?? "", contact_email: i.contact_email ?? "", status: String(i.status),
+    }),
+    fields: [
+      { name: "name", label: "Centre Name", type: "text", icon: "bi-bank", required: true, maxLength: 150, col: "col-lg-6" },
+      { name: "headquarters", label: "Headquarters", type: "text", icon: "bi-geo-alt", required: true, maxLength: 100, col: "col-lg-3" },
+      { ...statusField(), col: "col-lg-3" },
+      { name: "contact_person", label: "Contact Person", type: "text", icon: "bi-person", maxLength: 150, col: "col-lg-3" },
+      { name: "contact_designation", label: "Designation", type: "text", icon: "bi-briefcase", maxLength: 150, col: "col-lg-3" },
+      { name: "contact_mobile", label: "Phone", type: "text", icon: "bi-telephone", maxLength: 15, col: "col-lg-3" },
+      { name: "contact_email", label: "Email", type: "email", icon: "bi-envelope", maxLength: 191, col: "col-lg-3" },
+      {
+        name: "building_photo", label: "Photo of the ZCC Building", type: "file", maxSizeMb: 5, icon: "bi-image", preview: true,
+        accept: ".jpg,.jpeg,.png,.webp", currentUrlKey: "building_photo_url", col: "col-lg-6",
+        help: "JPG, PNG or WEBP, max 5MB. Shown to this centre's officials on their dashboard.",
+      },
     ],
   }
 );

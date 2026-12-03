@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { ErrorList, FileInput, FormButtons, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
 import { success } from "../ui/alerts";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import RichTextEditor from "../ui/RichTextEditor";
 import { fetchCached, useApiData } from "./useApi";
 import { INDIA_COUNTRY_ID } from "./common";
@@ -64,8 +65,20 @@ export default function ResourceForm({ config, id }: Props) {
     });
   };
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Check every rule in the browser first; nothing is sent while a field is wrong.
+    const extra: Record<string, string[]> = {};
+    for (const f of config.fields) {
+      if (f.type !== "richtext" || f.hidden || (f.showIf && !f.showIf(effective))) continue;
+      const req = typeof f.required === "function" ? f.required(effective) : !!f.required;
+      const text = String(effective[f.name] ?? "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+      if (req && !text) extra[f.name] = [`Please enter the ${f.label}.`];
+    }
+    if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra })) {
+      setMessage(null);
+      return;
+    }
     setBusy(true);
     setErrors({});
     setMessage(null);
@@ -115,7 +128,7 @@ export default function ResourceForm({ config, id }: Props) {
 
       <div className="row justify-content-between py-2">
         <div className="col-xl-12 col-12 mb-md-0 mb-3">
-          <form onSubmit={submit} className="form-box" noValidate>
+          <form onSubmit={submit} className="form-box" noValidate {...liveCheck(setErrors)}>
             <div className="row">
               {config.fields.map((f) => {
                 if (f.hidden || (f.showIf && !f.showIf(effective))) return null;
@@ -160,6 +173,7 @@ export default function ResourceForm({ config, id }: Props) {
                         accept={f.accept}
                         multiple={f.multiple}
                         currentUrl={f.currentUrlKey ? (item.data?.item?.[f.currentUrlKey] as string | null) : null}
+                        maxSizeMb={f.maxSizeMb}
                         onChange={(list) => setFiles((x) => ({ ...x, [f.name]: list }))}
                       />
                     ) : (
@@ -170,6 +184,10 @@ export default function ResourceForm({ config, id }: Props) {
                         value={effective[f.name] as string}
                         placeholder={f.placeholder ?? f.label}
                         maxLength={f.maxLength}
+                        pattern={f.pattern}
+                        title={f.patternMessage}
+                        min={f.min}
+                        max={f.max}
                         disabled={disabled}
                         autoComplete="off"
                         onChange={(v) => set(f, v)}

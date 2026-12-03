@@ -107,8 +107,8 @@ class AuthController extends Controller
      *                 first_name, last_name, designation          (authorised contact)
      *   partner:      organisation_name, partner_type, designation?, description,
      *                 address, official_email?, contact_number?, website?,
-     *                 facebook?, instagram?, twitter?, youtube?,
-     *                 logo?, document?, document_name?   (full organisation profile;
+     *                 social_links? (JSON [{platform, value}], see AppSupportSocialLinks),
+     *                 logo?   (organisation profile; the supporting document is added after login;
      *                 multipart when a file is attached)
      * Common: mobile, email, email_otp_token (when email OTP is on, see
      * config/otp.php), password + confirmation, terms, privacy, captcha.
@@ -158,6 +158,7 @@ class AuthController extends Controller
             $rules += EngagementPartnerProfile::organisationRules();
             $rules['official_email'][0] = 'nullable';
             $rules['contact_number'][0] = 'nullable';
+            EngagementPartnerProfile::prepareSocialInput($request);
         }
 
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
@@ -225,11 +226,11 @@ class AuthController extends Controller
         $first = $clean($data['first_name']);
         $last = $clean($data['last_name']);
 
-        // Partner logo / supporting document: stored before the transaction and
+        // Partner logo: stored before the transaction and
         // removed again if the account could not be created.
         $uploads = [];
         if ($type === 'partner') {
-            foreach (['logo', 'document'] as $f) {
+            foreach (['logo'] as $f) {
                 if ($request->hasFile($f)) {
                     $uploads[$f] = EngagementPartnerProfile::storeUpload($request->file($f));
                 }
@@ -252,7 +253,7 @@ class AuthController extends Controller
         );
     }
 
-    /** @param array<string, string> $uploads stored partner files (logo, document) */
+    /** @param array<string, string> $uploads stored partner files (logo) */
     private function createAccount(array $data, string $type, string $first, string $last, \Closure $clean, bool $otpOn, bool $mobileOtpOn, array $uploads): User
     {
         return DB::transaction(function () use ($data, $type, $first, $last, $clean, $otpOn, $mobileOtpOn, $uploads) {
@@ -320,8 +321,6 @@ class AuthController extends Controller
                     'website'           => trim((string) ($data['website'] ?? '')) ?: null,
                     ...EngagementPartnerProfile::socialValues($data),
                     'logo_path'         => $uploads['logo'] ?? null,
-                    'document_path'     => $uploads['document'] ?? null,
-                    'document_name'     => $clean($data['document_name'] ?? null) ?: null,
                 ]);
                 if ($profile->isComplete()) {
                     $profile->forceFill(['completed_at' => now()])->save();

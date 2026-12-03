@@ -69,6 +69,11 @@ class PasswordResetController extends Controller
             'token' => $token,
             'email' => $user->email,
         ]);
+        if (! \App\Services\EmailService::enabled()) {
+            Log::info('Password reset email skipped: EMAIL_ENABLED=false', ['user_id' => $user->id]);
+
+            return $url;
+        }
         try {
             Mail::to($user->email)->send(new ResetPasswordLinkMail(
                 name: (string) ($user->full_name ?: $user->firstname ?: 'User'),

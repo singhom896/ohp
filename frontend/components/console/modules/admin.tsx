@@ -49,8 +49,8 @@ export const { List: UsersList, Create: UsersCreate, Edit: UsersEdit } = makeCru
     fromItem: (i) =>
       Object.fromEntries(Object.entries(i).map(([k, v]) => [k, v === null || v === undefined ? "" : String(v)])),
     fields: [
-      { name: "firstname", label: "First Name", type: "text", icon: "bi-person", required: true, maxLength: 100 },
-      { name: "lastname", label: "Last Name", type: "text", icon: "bi-person", required: true, maxLength: 100 },
+      { name: "firstname", label: "First Name", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-person", required: true, maxLength: 100 },
+      { name: "lastname", label: "Last Name", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-person", required: true, maxLength: 100 },
       { name: "email", label: "Email", type: "email", icon: "bi-envelope", required: true, maxLength: 255 },
       { name: "mobile", label: "Mobile Number", type: "text", icon: "bi-telephone", required: true, maxLength: 10 },
       { name: "gender", label: "Gender", type: "select", icon: "bi-gender-ambiguous", required: true, options: GENDER_OPTIONS, emptyOption: "Select Gender" },
@@ -105,7 +105,7 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
     defaults: { roleid: "", role: "", status: "1" },
     fields: [
       { name: "roleid", label: "Role ID", type: "number", icon: "bi-hash", required: true },
-      { name: "role", label: "Role Name", type: "text", icon: "bi-person-gear", required: true },
+      { name: "role", label: "Role Name", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-person-gear", required: true },
       statusField(),
     ],
   }
@@ -130,7 +130,7 @@ const moduleForm = {
         pick: (d: unknown) => toOptions((d as { parents: unknown }).parents),
       },
     },
-    { name: "name", label: "Module Name", type: "text" as const, icon: "bi-type", required: true },
+    { name: "name", label: "Module Name", type: "text" as const, pattern: "[A-Za-z &]+", patternMessage: "Use letters, spaces and & only.", icon: "bi-type", required: true },
     { name: "url", label: "Page URL", type: "text" as const, icon: "bi-link-45deg", required: true, placeholder: "/module-url or #" },
     { name: "position", label: "Position", type: "number" as const, icon: "bi-sort-numeric-down", required: true },
     { name: "icon", label: "Icon (Bootstrap Icons)", type: "text" as const, icon: "bi-emoji-smile", required: true, placeholder: "bi bi-speedometer2", help: <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener noreferrer">Browse icons</a> },
@@ -228,7 +228,7 @@ const menusCrud = makeCrud<Row>(menusList(null), {
   entity: "Menu Item",
   defaults: { title: "", url: "", parent: "", target: "_self", page_type: "", menu_type: "", ordering: "", status: "1" },
   fields: [
-    { name: "title", label: "Title", type: "text", icon: "bi-type", required: true },
+    { name: "title", label: "Title", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-type", required: true },
     { name: "url", label: "URL", type: "text", icon: "bi-link-45deg", required: true },
     {
       name: "parent",

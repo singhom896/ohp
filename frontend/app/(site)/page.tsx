@@ -11,6 +11,7 @@ import {
   GalleryPlaceholder,
   Testimonials,
   ZccSection,
+  WhatsNewSection,
   CtaBand,
 } from "@/components/home/HomeSections";
 import { ScrollReveal } from "@/components/home/HomeClient";
@@ -20,6 +21,9 @@ export default function HomePage() {
     <main id="main-content" className="home">
       <Suspense fallback={<HomeBannersPlaceholder />}>
         <HomeBanners />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WhatsNewSection />
       </Suspense>
       <Suspense fallback={<CategoryGridPlaceholder />}>
         <CategoryGrid />

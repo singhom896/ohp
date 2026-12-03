@@ -15,7 +15,8 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import CaptchaField, { useCaptcha } from "@/components/auth/Captcha";
 import OtpField from "@/components/auth/OtpField";
-import { SOCIAL_FIELDS, socialError } from "@/lib/social";
+import { SOCIAL_MAX, socialErrors, socialPayload, type SocialLink } from "@/lib/social";
+import SocialLinksEditor from "@/components/common/SocialLinksEditor";
 
 type AccountType = "artist" | "group" | "organisation" | "partner";
 export type RegisterPath = "artist" | "partner";
@@ -31,11 +32,8 @@ type Values = {
   official_email: string;
   contact_number: string;
   website: string;
-  document_name: string;
-  facebook: string;
-  instagram: string;
-  twitter: string;
-  youtube: string;
+  // Social media, added one by one (platform + handle / link).
+  social_links: SocialLink[];
   first_name: string;
   last_name: string;
   designation: string;
@@ -52,10 +50,12 @@ type Values = {
   terms: boolean;
   captcha: string;
 };
-type Field = keyof Values | "email_otp" | "mobile_otp" | "logo" | "document";
+// `social_links.{i}`: one social media row (ids match SocialLinksEditor).
+type Field = keyof Values | "email_otp" | "mobile_otp" | "logo" | `social_links.${number}`;
 /** Optional partner uploads. */
-type Files = { logo: File | null; document: File | null };
-const NO_FILES: Files = { logo: null, document: null };
+// The supporting document is added after login (Update Profile), not here.
+type Files = { logo: File | null };
+const NO_FILES: Files = { logo: null };
 
 /** Which OTPs are on, and the verified tokens. */
 type Otp = { emailOn: boolean; mobileOn: boolean; emailToken: string; mobileToken: string };
@@ -73,7 +73,7 @@ type Options = {
 
 const EMPTY: Values = {
   group_name: "", organisation_name: "", organisation_type: "", partner_type: "", address: "",
-  description: "", official_email: "", contact_number: "", website: "", document_name: "", facebook: "", instagram: "", twitter: "", youtube: "", first_name: "", last_name: "", designation: "",
+  description: "", official_email: "", contact_number: "", website: "", social_links: [], first_name: "", last_name: "", designation: "",
   mobile: "", email: "", password: "", password_confirmation: "", state_id: "", district_id: "", city: "", pincode: "", terms: false, captcha: "",
 };
 
@@ -154,15 +154,9 @@ function validate(type: AccountType, v: Values, otp: Otp, files: Files = NO_FILE
     if (cn && !/^[6-9][0-9]{9}$/.test(cn)) e.contact_number = "Enter a valid 10-digit Indian mobile number.";
     const web = v.website.trim();
     if (web && (web.length > 255 || !/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(web))) e.website = "Enter a valid website address starting with http:// or https://.";
-    if (squash(v.document_name).length > 150) e.document_name = "Document name may not be greater than 150 characters.";
-    for (const s of SOCIAL_FIELDS) {
-      const m = socialError(s.key, v[s.key]);
-      if (m) e[s.key] = m;
-    }
+    Object.assign(e, socialErrors(v.social_links));
     if (files.logo && (!["image/jpeg", "image/png", "image/webp"].includes(files.logo.type) || files.logo.size > 2 * 1024 * 1024))
       e.logo = "The logo must be a JPG, PNG or WebP image of up to 2 MB.";
-    if (files.document && (!["application/pdf", "image/jpeg", "image/png"].includes(files.document.type) || files.document.size > 5 * 1024 * 1024))
-      e.document = "The document must be a PDF, JPG or PNG file of up to 5 MB.";
   }
 
   if (!v.mobile.trim()) e.mobile = "Please enter the mobile number.";
@@ -204,7 +198,7 @@ const ORDER: Record<AccountType, Field[]> = {
   // Follows the grouped sections: Organisation, Contact Person, Login Details, Address, Social Media, Document.
   partner: ["organisation_name", "partner_type", "description", "website", "logo", "first_name", "last_name", "designation", "contact_number", "official_email",
     "mobile", "mobile_otp", "email", "email_otp", "password", "password_confirmation", "address", ...LOCATION,
-    "facebook", "instagram", "twitter", "youtube", "document_name", "document", "captcha", "terms"],
+    "social_links", ...Array.from({ length: SOCIAL_MAX }, (_, i) => `social_links.${i}` as const), "captcha", "terms"],
 };
 
 /** A titled group of fields (same sections as the partner Update Profile page). */
@@ -343,12 +337,12 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
                   organisation_name: squash(values.organisation_name), partner_type: values.partner_type, designation: squash(values.designation) || undefined,
                   description: values.description.trim(), address: squash(values.address),
                   official_email: values.official_email.trim() || undefined, contact_number: values.contact_number.trim() || undefined,
-                  website: values.website.trim() || undefined, document_name: squash(values.document_name) || undefined,
-                  ...Object.fromEntries(SOCIAL_FIELDS.map((s) => [s.key, values[s.key].trim() || undefined])),
+                  website: values.website.trim() || undefined,
+                  social_links: values.social_links.length ? socialPayload(values.social_links) : undefined,
                 }
               : {};
       const payload: Record<string, string | boolean | undefined | null> = { ...common, ...extra };
-      if (accountType === "partner" && (files.logo || files.document)) {
+      if (accountType === "partner" && files.logo) {
         // Multipart only when a file is attached (the BFF route forwards both forms).
         const fd = new FormData();
         for (const [k, v] of Object.entries(payload)) {
@@ -356,7 +350,6 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
           fd.append(k, typeof v === "boolean" ? (v ? "1" : "0") : v);
         }
         if (files.logo) fd.append("logo", files.logo);
-        if (files.document) fd.append("document", files.document);
         await api.post("/auth/register", fd);
       } else {
         await api.post("/auth/register", payload);
@@ -374,7 +367,10 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
         const byField: Errors = {};
         for (const [field, messages] of Object.entries(err.errors)) {
           const key = field.split(".")[0];
-          const f = (SERVER_FIELDS[key] ?? key) as Field;
+          // Social rows keep their index: social_links.{i}.value -> social_links.{i}
+          const f = (key === "social_links" && /^social_links\.\d+/.test(field)
+            ? field.split(".").slice(0, 2).join(".")
+            : SERVER_FIELDS[key] ?? key) as Field;
           if (!byField[f]) byField[f] = messages[0];
         }
         // A spent / expired OTP token must be verified again.
@@ -400,7 +396,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
     "aria-describedby": err[f] ? `${f}-error` : undefined,
   });
 
-  type TextKey = "group_name" | "organisation_name" | "first_name" | "last_name" | "designation" | "address" | "official_email" | "contact_number" | "website" | "document_name" | (typeof SOCIAL_FIELDS)[number]["key"];
+  type TextKey = "group_name" | "organisation_name" | "first_name" | "last_name" | "designation" | "address" | "official_email" | "contact_number" | "website";
   const textField = (f: TextKey, label: string, opts: { max: number; placeholder: string; autoComplete?: string; full?: boolean; optional?: boolean; type?: string; numeric?: boolean; hint?: string }) => (
     <div className={`field${opts.full ? " full-row" : ""}`} key={f}>
       <label htmlFor={f}>
@@ -786,13 +782,11 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
                 {locationFields}
               </RegSection>
 
-              <RegSection icon="bi-share" title="Social Media" note="Optional: a handle (e.g. @name) or the full link to your page.">
-                {SOCIAL_FIELDS.map((s) => textField(s.key, s.label, { max: 255, placeholder: s.placeholder, optional: true }))}
-              </RegSection>
-
-              <RegSection icon="bi-file-earmark-text" title="Supporting Document" note="Optional: registration certificate, GST / trade licence or an authorisation letter.">
-                {textField("document_name", "Document Name", { max: 150, placeholder: "e.g. Registration Certificate", optional: true })}
-                {fileField("document", "Upload Document", "application/pdf,image/jpeg,image/png", "PDF, JPG or PNG, up to 5 MB.")}
+              <RegSection icon="bi-share" title="Social Media" note="Optional: click “Add Social Media”, select the platform, then enter your handle (e.g. @name) or the full link to your page.">
+                <div className="full-row">
+                  <SocialLinksEditor rows={values.social_links} onChange={(rows) => change("social_links", rows)} errors={err} />
+                  <FieldError id="social_links" message={err.social_links} />
+                </div>
               </RegSection>
 
               <div className="form-grid">

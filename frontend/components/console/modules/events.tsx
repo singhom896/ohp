@@ -18,6 +18,7 @@ import StatusSwitch from "../ui/StatusSwitch";
 import SafeHtml from "../ui/SafeHtml";
 import { confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { ErrorList, FileInput, SelectInput, TextInput } from "../ui/fields";
+import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { ApiError } from "@/lib/api/client";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
@@ -233,8 +234,11 @@ function MediaUpload({ eventId, limits, onUploaded }: { eventId: number; limits:
     <form
       key={formKey}
       className="form-box pv-upload"
-      onSubmit={async (ev) => {
+      noValidate
+      {...liveCheck(setErrors)}
+      onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
+        if (!validateBeforeSubmit(ev.currentTarget, setErrors)) { setMessage(null); return; }
         setBusy(true);
         setErrors({});
         setMessage(null);
@@ -279,18 +283,20 @@ function MediaUpload({ eventId, limits, onUploaded }: { eventId: number; limits:
           />
         </div>
         <div className="col-lg-4 mb-3">
-          <TextInput name="caption" label="Caption" icon="bi-chat-text" required value={caption} onChange={setCaption} maxLength={250} />
+          <TextInput name="caption" label="Caption" icon="bi-chat-text" required value={caption} onChange={setCaption} minLength={3} maxLength={250} error={errors.caption?.[0]} />
         </div>
         <div className="col-lg-3 mb-3">
           {type === "youtube" ? (
-            <TextInput name="youtube_url" label="YouTube URL" icon="bi-youtube" type="url" required value={youtube} onChange={setYoutube} />
+            <TextInput name="youtube_url" label="YouTube URL" icon="bi-youtube" type="url" required maxLength={500} value={youtube} onChange={setYoutube} error={errors.youtube_url?.[0]} />
           ) : (
             <FileInput
               name={type === "photo" ? "photos" : "videos"}
               label={type === "photo" ? "Photos (JPG/PNG, 2MB each)" : "Videos (MP4, 10MB each)"}
               accept={type === "photo" ? ".jpg,.jpeg,.png" : ".mp4"}
               multiple
+              maxSizeMb={type === "photo" ? 2 : 10}
               required
+              error={(type === "photo" ? errors.photos : errors.videos)?.[0] ?? Object.entries(errors).find(([k]) => k.startsWith(type === "photo" ? "photos." : "videos."))?.[1]?.[0]}
               onChange={setFiles}
             />
           )}

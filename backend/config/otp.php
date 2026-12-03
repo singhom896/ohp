@@ -25,6 +25,9 @@ return [
     'mobile_enabled' => (bool) env('OTP_MOBILE_ENABLED', true),
 
     'sms' => [
+        // Master switch (MOBILE_SMS_ENABLED in backend/.env). false = no SMS is
+        // sent anywhere on OHP and the mobile OTP step is hidden (no errors).
+        'enabled'     => (bool) env('MOBILE_SMS_ENABLED', true),
         'driver'      => env('SMS_DRIVER', 'log'),     // log | http
         'http_url'    => env('SMS_HTTP_URL', ''),      // {mobile} and {message} are replaced
         'http_method' => env('SMS_HTTP_METHOD', 'GET'),

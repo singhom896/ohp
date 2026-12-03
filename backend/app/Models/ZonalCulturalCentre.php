@@ -16,7 +16,7 @@ class ZonalCulturalCentre extends Model
 
     protected $fillable = [
         'code', 'name', 'headquarters', 'contact_person', 'contact_designation',
-        'contact_mobile', 'contact_mobile_alt', 'contact_email', 'position', 'status',
+        'contact_mobile', 'contact_mobile_alt', 'contact_email', 'building_photo', 'position', 'status',
     ];
 
     public function stateLinks(): HasMany

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    // Master switch (EMAIL_ENABLED in backend/.env). false = no email is sent
+    // anywhere on OHP: every switch below is ignored, email OTP steps are
+    // hidden and flows that need an email carry on without one (no errors).
+    'enabled' => (bool) env('EMAIL_ENABLED', true),
+
     // Set any value to false to disable that email without changing controller code.
     'otp' => env('MAIL_NOTIFY_OTP', true),
     'registration_confirmation' => env('MAIL_NOTIFY_REGISTRATION_CONFIRMATION', true),

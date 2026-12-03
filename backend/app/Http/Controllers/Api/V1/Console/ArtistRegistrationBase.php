@@ -99,6 +99,8 @@ protected function artistList(array $filters, int $perPage = 15)
             'u.region_id',
             'u.state',
             'u.verified_status',
+            // Open profile update request (submitted, awaiting approval), if any.
+            DB::raw("(SELECT pr.id FROM artist_profile_revisions pr WHERE pr.user_id = u.id AND pr.status = 'submitted' ORDER BY pr.revision_number DESC LIMIT 1) as pending_update_id"),
             'c.name as country_name',
             DB::raw('COALESCE((SELECT st."StateName" FROM states st WHERE st.id = u.state), r.name) as region_name'),
 
@@ -495,8 +497,13 @@ protected function artistList(array $filters, int $perPage = 15)
             }
         }
 
-        if ($activationToken !== null) {
-            $artist->notify(new SetArtistPassword($activationToken));
+        if ($activationToken !== null && \App\Services\EmailService::enabled()) {
+            try {
+                $artist->notify(new SetArtistPassword($activationToken));
+            } catch (\Throwable $e) {
+                // The registration is saved; a mail failure must not turn it into an error.
+                \Illuminate\Support\Facades\Log::error('Set-password email failed', ['user_id' => $artist->id, 'error' => $e->getMessage()]);
+            }
         }
 
         return [$artist, ! $userId];
@@ -594,6 +601,11 @@ protected function artistList(array $filters, int $perPage = 15)
                     'updated_at' => now(),
                 ]);
 
+            // Rejection: 1-year lock before resubmitting; the 3rd rejection blocks permanently.
+            if ($newStatus === 2) {
+                \App\Support\RegistrationAttempts::recordRejection((int) $user->id);
+            }
+
             // Common audit history for Individual (5), Group (6), and Institution (7).
             DB::table('artist_status_histories')->insert([
                 'user_id' => $user->id,
@@ -641,10 +653,13 @@ protected function artistList(array $filters, int $perPage = 15)
             ->where('registration_type', $typeId)
             ->where('registration_id', $detailId)
             ->pluck('portfolio_link');
+        // Platform + handle / link -> clickable URL (a handle becomes the platform's profile URL).
         $socialLinks = DB::table('artist_social_links')
             ->where('registration_type', $typeId)
             ->where('registration_id', $detailId)
-            ->pluck('social_link');
+            ->orderBy('id')->get(['platform', 'social_link'])
+            ->map(fn ($r) => \App\Support\SocialLinks::url(['platform' => $r->platform ?: \App\Support\SocialLinks::detect((string) $r->social_link), 'value' => $r->social_link]))
+            ->filter()->values();
         $languageIds = array_filter(explode(',', (string) ($individual->language_id ?? $group->language_id ?? $institution->language_id ?? '')));
         $languages = $languageIds
             ? DB::table('art_languages')->whereIn('id', $languageIds)->pluck('name')
@@ -1049,6 +1064,7 @@ protected function artistList(array $filters, int $perPage = 15)
                 'id', 'regno', 'role_id', 'country_id', 'region_id', 'state', 'district', 'city', 'full_name',
                 'email', 'mobile', 'gender', 'dob', 'designation', 'address', 'pincode',
                 'active', 'verified_status', 'created_at',
+                'registration_rejections', 'resubmit_after', 'registration_blocked_at',
             ])
             ->whereIn('role_id', array_values(self::TYPES))
             ->findOrFail($id);

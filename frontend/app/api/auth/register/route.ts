@@ -18,11 +18,7 @@ const FIELDS = [
   "official_email",
   "contact_number",
   "website",
-  "document_name",
-  "facebook",
-  "instagram",
-  "twitter",
-  "youtube",
+  "social_links", // JSON string: [{ platform, value }, ...]
   "state_id",
   "district_id",
   "city",
@@ -40,11 +36,11 @@ const FIELDS = [
 ] as const;
 
 /** Engagement Partner uploads (multipart only). */
-const FILES = ["logo", "document"] as const;
+const FILES = ["logo"] as const;
 
 /**
  * POST /api/auth/register - passes the registration through to Laravel.
- * JSON, or multipart/form-data when a partner attaches a logo / document.
+ * JSON, or multipart/form-data when a partner attaches a logo.
  */
 export async function POST(request: Request) {
   let body: Record<string, unknown> | FormData;

@@ -6,7 +6,7 @@
 // ZCC officials (role 8) only get the artists of their member States / UTs (API-side).
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { useConsole } from "@/context/ConsoleContext";
@@ -17,6 +17,8 @@ import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { PreviewCard, RowGrid, type Row } from "../ui/Preview";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { PerformancePanel, type PerformanceCall } from "./artist-performance";
+import type { Attempts } from "../ui/ArtistStatus";
+import { RevisionBadge, Timeline, type Summary } from "./applications";
 
 const TYPES = { individual: "Individual Artist", group: "Artist Group", institutional: "Institute / Organization" } as const;
 /** users.verified_status (3 = returned to the artist by "Request Changes"). */
@@ -41,6 +43,8 @@ type ArtistRow = {
   region_name?: string | null;
   verified_status: number | null;
   submitted_at: string | null;
+  /** Profile update request waiting for approval (opens Update Requests > Review). */
+  pending_update_id?: number | null;
 };
 type ListData = {
   items: ArtistRow[];
@@ -54,18 +58,31 @@ const EMPTY: Filters = { registration_type: "", registration_status: "", state_i
 /** /admin/artist - wrap in <Suspense> (dashboard cards link here with ?registration_status=). */
 export function ArtistList() {
   const sp = useSearchParams();
-  const { can } = useConsole();
-  const initial: Filters = { ...EMPTY, registration_status: sp.get("registration_status") ?? "" };
+  const { can, href } = useConsole();
+  // Pending profile update requests open in Update Requests > Review (approve / reject there).
+  const reviewHref = can("/profile-updates", "view") ? href("/profile-updates/review") : null;
+  const urlStatus = sp.get("registration_status") ?? "";
+  const initial: Filters = { ...EMPTY, registration_status: urlStatus };
   const [form, setForm] = useState<Filters>(initial);
   const [applied, setApplied] = useState<Filters>(initial);
   const [page, setPage] = useState(1);
+  // Dashboard tiles link here with ?registration_status=; follow the link even when the list is already open.
+  const [seenStatus, setSeenStatus] = useState(urlStatus);
+  if (urlStatus !== seenStatus) {
+    setSeenStatus(urlStatus);
+    setForm(initial);
+    setApplied(initial);
+    setPage(1);
+  }
 
   const qs = new URLSearchParams(Object.entries({ ...applied, page: String(page) }).filter(([, v]) => v !== ""));
   const { data, error, loading } = useApiData<ListData>(`/artists?${qs}`);
   const canEdit = can("/artist", "edit");
+  const [historyFor, setHistoryFor] = useState<{ id: number; name: string; regno: string | null } | null>(null);
 
   return (
     <div className="container-fluid artist-registration-list">
+      {historyFor && <ArtistHistoryDialog artist={historyFor} reviewHref={reviewHref} onClose={() => setHistoryFor(null)} />}
       <PageHeader title="Artist Registration Management" />
       <ErrorBox message={error} />
       {data?.zcc && (
@@ -190,6 +207,15 @@ export function ArtistList() {
                             <Link href={`/admin/artist/preview?id=${a.user_id}`} className="btn btn-sm btn-outline-info" title="Preview" aria-label="Preview registration">
                               <i className="bi bi-eye" />
                             </Link>
+                            <button type="button" className="btn btn-sm btn-outline-secondary ms-1" title="History" aria-label={`View history of ${a.display_name ?? a.regno}`}
+                              onClick={() => setHistoryFor({ id: a.user_id, name: a.display_name ?? "", regno: a.regno })}>
+                              <i className="bi bi-clock-history" />
+                            </button>
+                            {a.pending_update_id && reviewHref && (
+                              <Link href={`${reviewHref}?id=${a.pending_update_id}`} className="btn btn-sm btn-warning ms-1" title="Pending update request: review and confirm" aria-label={`Review the update request of ${a.display_name ?? a.regno}`}>
+                                <i className="bi bi-arrow-repeat me-1" />Update Request
+                              </Link>
+                            )}
                             {canEdit && a.verified_status === 0 && (
                               <span className="ms-1 badge bg-light text-dark border" title="Pending review">Review</span>
                             )}
@@ -241,6 +267,8 @@ type PreviewData = {
   performances: PerformanceCall[];
   changesRequested?: string | null;
   zccs?: { id: number; code: string; name: string; headquarters: string }[];
+  /** Submission x of 3; 1-year lock / permanent block after rejections. */
+  attempts?: Attempts;
 };
 
 const GENDERS: Record<string, string> = Object.fromEntries(GENDER_OPTIONS.map((g) => [String(g.value), g.label]));
@@ -260,7 +288,7 @@ function FileLink({ url, label }: { url: unknown; label: string }) {
 const ART_ROWS = ["Other Art Form", "Other Subgenre", "Art Form Details / Tradition", "Years of Practice", "Teacher / Guru", "Institutional Affiliation",
   "Hosts Cultural Programmes", "Types of Programmes", "Typical Audience Size", "Venue Availability", "Venue Types", "Venue Facilities", "Venue Locations", "Associated Artists"];
 const ABOUT_ROWS = ["Biography", "Description", "Cultural Activities", "Training / Research", "Major Events", "Collaborations"];
-const FILE_ROWS = ["Identity Document", "Identity / Authorisation Document", "Authorization Letter", "Registration Certificate", "Brochure", "Organisation Logo"];
+const FILE_ROWS = ["Identity Proof", "Identity Document", "Identity / Authorisation Document", "Authorization Letter", "Registration Certificate", "Brochure", "Organisation Logo"];
 const CONTACT_ROWS = ["State / UT", "District", "City / Town / Village", "Email", "Phone", "Mailing Address"];
 
 function LinkList({ links }: { links: string[] }) {
@@ -292,6 +320,15 @@ export function ArtistPreview() {
   const decide = async (status: "approved" | "rejected" | "returned") => {
     let remarks: string | null = "";
     if (status === "rejected") {
+      const at = data.attempts;
+      const last = at ? at.rejections + 1 >= at.max : false;
+      if (!(await confirmAction(
+        "Reject registration?",
+        last
+          ? `This is rejection ${at!.max} of ${at!.max}: the artist will be blocked permanently.`
+          : `The artist will be locked for one year before the profile can be sent again (rejection ${(at?.rejections ?? 0) + 1} of ${at?.max ?? 3}; after ${at?.max ?? 3} the account is blocked permanently).`,
+        "Yes, reject",
+      ))) return;
       remarks = await promptText("Reject registration", "Reason for rejection (sent to the applicant)", true);
       if (remarks === null) return;
     } else if (status === "returned") {
@@ -338,6 +375,7 @@ export function ArtistPreview() {
           ["Institutional Affiliation", dash(d.institutional_affiliation)],
           ["Public Profile", d.public_profile ? "Yes" : "No"],
           ["Biography", dash(d.biography)],
+          ["Identity Proof", dash(d.id_proof_type)],
           ["Identity Document", <FileLink key="id" url={d.identity_document_url} label="View document" />],
         ]
       : data.type === "group"
@@ -351,6 +389,7 @@ export function ArtistPreview() {
             ["Other Art Form", dash(d.other_art_form)],
             ["Description", dash(d.group_description)],
             ["Public Profile", d.public_profile ? "Yes" : "No"],
+            ["Identity Proof", dash(d.id_proof_type)],
             ["Identity / Authorisation Document", <FileLink key="id" url={d.identity_document_url} label="View document" />],
           ]
         : [
@@ -378,6 +417,7 @@ export function ArtistPreview() {
             ["Registration Certificate", <FileLink key="rc" url={d.registration_certificate_url} label="View certificate" />],
             ["Brochure", <FileLink key="br" url={d.brochure_path_url} label="View brochure" />],
             ["Organisation Logo", <FileLink key="lg" url={d.institution_logo_url} label="View logo" />],
+            ["Identity Proof", dash(d.id_proof_type)],
             ["Identity Document", <FileLink key="id" url={d.identity_document_url} label="View document" />],
           ];
 
@@ -458,6 +498,31 @@ export function ArtistPreview() {
             <div className="pv-regno"><span>Registration Number</span><b>{dash(a.regno)}</b></div>
           </div>
 
+          {/* What the ZCC checks before deciding: the art form and the performance link(s). */}
+          <div className="pv-verify">
+            <h2><i className="bi bi-clipboard2-check me-1" aria-hidden="true" />Verify before deciding</h2>
+            <div className="pv-verify-row"><span>Art Form</span><b>{artForms || "—"}</b></div>
+            <div className="pv-verify-row">
+              <span>Performance Link</span>
+              {data.portfolioLinks?.length ? (
+                data.portfolioLinks.map((l, i) => (
+                  <a key={l} href={l} target="_blank" rel="noopener noreferrer" className="pv-verify-link">
+                    <i className="bi bi-play-circle me-1" aria-hidden="true" />Watch performance{data.portfolioLinks.length > 1 ? ` ${i + 1}` : ""}
+                  </a>
+                ))
+              ) : (
+                <b className="text-danger">No performance link provided</b>
+              )}
+            </div>
+            {data.attempts && (
+              <div className="pv-verify-row">
+                <span>Submission</span>
+                <b>{data.attempts.blocked ? "Permanently blocked" : `${data.attempts.submission} of ${data.attempts.max}`}</b>
+                {data.attempts.rejections > 0 && <small className="text-muted">Rejected {data.attempts.rejections} time{data.attempts.rejections > 1 ? "s" : ""} before.</small>}
+              </div>
+            )}
+          </div>
+
           {data.can_change_status && (
             <div className="d-grid gap-2 mt-3">
               <button type="button" className="btn btn-success" disabled={busy} onClick={() => decide("approved")}>
@@ -490,5 +555,74 @@ export function ArtistPreview() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Registered Artist > History: the artist's whole history in a popup (same as their My Application > History). */
+function ArtistHistoryDialog({ artist, reviewHref, onClose }: { artist: { id: number; name: string; regno: string | null }; reviewHref: string | null; onClose: () => void }) {
+  const { data, error, loading } = useApiData<{ events: Parameters<typeof Timeline>[0]["events"]; revisions: (Summary & { decided_by: string | null })[] }>(`/artists/${artist.id}/history`);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.classList.add("modal-open");
+    return () => { window.removeEventListener("keydown", onKey); document.body.classList.remove("modal-open"); };
+  }, [onClose]);
+
+  return (
+    <>
+      <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="artist-history-title" tabIndex={-1} onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h2 className="modal-title h5" id="artist-history-title">
+                <i className="bi bi-clock-history me-2" aria-hidden="true" />History · {artist.name || "Artist"}
+                {artist.regno && <small className="text-muted ms-2">{artist.regno}</small>}
+              </h2>
+              <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
+            </div>
+            <div className="modal-body">
+              {loading && !data ? <Loader /> : error ? <ErrorBox message={error} /> : data && (
+                <>
+                  <h3 className="h6 fw-bold mb-3"><i className="bi bi-activity me-1" aria-hidden="true" />Activity</h3>
+                  <Timeline events={data.events} />
+                  {data.revisions.length > 0 && (
+                    <>
+                      <h3 className="h6 fw-bold mt-4 mb-2"><i className="bi bi-list-ol me-1" aria-hidden="true" />Update Requests</h3>
+                      <div className="table-responsive">
+                        <table className="table table-bordered table-sm align-middle mb-0">
+                          <thead><tr><th>#</th><th>Status</th><th>Submitted</th><th>Decided</th>{reviewHref && <th>Action</th>}</tr></thead>
+                          <tbody>
+                            {data.revisions.map((r) => (
+                              <tr key={r.id}>
+                                <td>{r.number}</td>
+                                <td><RevisionBadge status={r.status} />{r.decided_by && <small className="d-block text-muted">by {r.decided_by}</small>}</td>
+                                <td>{formatDate(r.submitted_at)}</td>
+                                <td>{formatDate(r.decided_at)}</td>
+                                {reviewHref && (
+                                  <td>
+                                    <Link href={`${reviewHref}?id=${r.id}`} className={`btn btn-sm ${r.status === "submitted" ? "btn-warning" : "btn-outline-info"}`}>
+                                      {r.status === "submitted" ? <><i className="bi bi-check2-square me-1" />Review &amp; Confirm</> : <><i className="bi bi-eye me-1" />View</>}
+                                    </Link>
+                                  </td>
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={onClose}>Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="modal-backdrop show" />
+    </>
   );
 }

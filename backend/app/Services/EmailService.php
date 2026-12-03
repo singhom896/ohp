@@ -12,9 +12,15 @@ class EmailService
      * Send a Mailable only when its config switch (config/mail_notifications.php) is on.
      * Never throws: a failed send is logged and reported as false.
      */
+    /** Master switch: EMAIL_ENABLED in backend/.env. */
+    public static function enabled(): bool
+    {
+        return (bool) config('mail_notifications.enabled', true);
+    }
+
     public function send(string $to, string $mailable, array $data = [], bool $enabled = true): bool
     {
-        if (! $enabled) {
+        if (! $enabled || ! self::enabled()) {
             return false;
         }
 
