@@ -179,6 +179,7 @@ class EventController extends Controller
     {
         $countryId = $this->isNodal() ? $this->requireNodalCountry() : $request->integer('country_id');
 
+        try {
         $data = $request->validate([
             'country_id'        => [$this->isNodal() ? 'nullable' : 'required', 'integer'],
             'region_id'         => ['nullable', 'integer', Rule::exists('art_regions', 'id')
@@ -205,11 +206,22 @@ class EventController extends Controller
             'event_end_date.after_or_equal' => 'Event end date must be on or after the start date.',
             'region_id.exists'              => 'Please select a valid region for the selected country.',
             'city.required'                 => 'Please enter City / Town.',
+            'event_time.required'           => 'Please select the event start time.',
+            'event_end_time.required'       => 'Please select the event end time.',
         ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // The form has one "date and time" box each for start and end (event_start / event_end).
+            $map = ['event_date' => 'event_start', 'event_time' => 'event_start', 'event_end_date' => 'event_end', 'event_end_time' => 'event_end'];
+            $errors = [];
+            foreach ($e->errors() as $key => $messages) {
+                $errors[$map[$key] ?? $key] = array_values(array_unique(array_merge($errors[$map[$key] ?? $key] ?? [], $messages)));
+            }
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
 
         if ("{$data['event_end_date']} {$data['event_end_time']}" <= "{$data['event_date']} {$data['event_time']}") {
             return $this->error('Event end date and time must be later than the event start date and time.', 422, 'validation_error', [
-                'event_end_time' => ['Event end date and time must be later than the event start date and time.'],
+                'event_end' => ['Event end date and time must be later than the event start date and time.'],
             ]);
         }
 
@@ -235,7 +247,7 @@ class EventController extends Controller
             'mobile'            => $data['mobile'] ?? null,
             'other_mobile'      => $data['other_mobile'] ?? null,
             'email'             => $data['email'] ?? null,
-            'address'           => $data['address'] ?? null,
+            'address'           => $data['address'] ?? '', // optional, but the column is NOT NULL
             'pincode'           => $data['pincode'] ?? null,
             'lang_id'           => $data['lang_id'] ?? 1,
             'is_active'         => isset($data['status']) ? (int) $data['status'] : ($event ? (int) $event->is_active : 1),

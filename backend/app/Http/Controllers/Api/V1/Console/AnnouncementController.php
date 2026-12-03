@@ -11,9 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
- * "What's New" announcements (module /announcements), shown on the home page.
+ * Announcements (module /announcements), shown on the home page.
  *
  * Decentralised: the Ministry / Admin and every Zonal Cultural Centre post their
  * own announcements. A ZCC official (role 8) sees and manages only the
@@ -74,36 +75,70 @@ class AnnouncementController extends Controller
         return $this->success(null, 'Announcement deleted successfully.');
     }
 
-    /** Published announcements for the home page, newest first. */
-    public function published(): JsonResponse
+    /** Published announcements, newest first: 12 for the home page ticker, ?all=1 for the Announcements page. */
+    public function published(Request $request): JsonResponse
+    {
+        $items = $this->live()
+            ->orderByDesc('a.publish_from')->orderByDesc('a.id')->limit($request->boolean('all') ? 200 : 12)
+            ->get()->map(fn ($a) => $this->presentPublic($a));
+
+        return $this->success(['items' => $items]);
+    }
+
+    /** GET /public/announcements/{id}: one published announcement (detail page). */
+    public function publishedOne(int $id): JsonResponse
+    {
+        $a = $this->live()->where('a.id', $id)->first();
+        abort_unless($a, 404, 'This announcement is not available.');
+
+        return $this->success(['item' => $this->presentPublic($a)]);
+    }
+
+    /** Active announcements inside their publish window. */
+    private function live()
     {
         $today = now()->toDateString();
-        $items = DB::table('announcements as a')
+
+        return DB::table('announcements as a')
             ->leftJoin('zonal_cultural_centres as z', 'z.id', '=', 'a.zcc_id')
             ->where('a.status', 1)->whereDate('a.publish_from', '<=', $today)
             ->where(fn ($w) => $w->whereNull('a.publish_to')->orWhereDate('a.publish_to', '>=', $today))
-            ->orderByDesc('a.publish_from')->orderByDesc('a.id')->limit(12)
-            ->get(['a.id', 'a.title', 'a.body', 'a.link_url', 'a.attachment', 'a.publish_from', 'z.name as zcc_name', 'z.code as zcc_code'])
-            ->map(fn ($a) => [
-                'id'         => (int) $a->id,
-                'title'      => $a->title,
-                'body'       => $a->body,
-                'link_url'   => $a->link_url,
-                'attachment' => $this->uploadUrl($a->attachment),
-                'date'       => substr((string) $a->publish_from, 0, 10),
-                'posted_by'  => $a->zcc_name ?: 'Ministry of Culture',
-                'posted_code'=> $a->zcc_code,
-                'is_new'     => now()->subDays(7)->toDateString() <= substr((string) $a->publish_from, 0, 10),
-            ]);
+            ->select(['a.id', 'a.title', 'a.body', 'a.link_url', 'a.attachment', 'a.publish_from', 'a.publish_to', 'z.name as zcc_name', 'z.code as zcc_code', 'z.headquarters as zcc_hq']);
+    }
 
-        return $this->success(['items' => $items]);
+    private function presentPublic(object $a): array
+    {
+        $date = substr((string) $a->publish_from, 0, 10);
+
+        return [
+            'id'          => (int) $a->id,
+            'title'       => $a->title,
+            'body'        => $a->body,
+            // Plain-text summary of the CKEditor HTML for the list of announcements.
+            'summary'     => $a->body ? Str::limit(self::plainText($a->body), 220) : null,
+            'link_url'    => $a->link_url,
+            'attachment'  => $this->uploadUrl($a->attachment),
+            'date'        => $date,
+            'until'       => $a->publish_to ? substr((string) $a->publish_to, 0, 10) : null,
+            'posted_by'   => $a->zcc_name ? "{$a->zcc_name}, {$a->zcc_hq}" : 'Ministry of Culture',
+            'posted_code' => $a->zcc_code,
+            'is_new'      => now()->subDays(7)->toDateString() <= $date,
+        ];
+    }
+
+    /** Text of CKEditor HTML on one line ("" for an empty editor such as "<p>&nbsp;</p>"). */
+    private static function plainText(?string $html): string
+    {
+        $text = html_entity_decode(strip_tags(preg_replace('#<(/p|br\s*/?|/li|/h\d)>#i', ' $0', (string) $html)), ENT_QUOTES | ENT_HTML5);
+
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
     }
 
     private function save(Request $request, ?object $existing): JsonResponse
     {
         $data = $request->validate([
             'title'        => ['required', 'string', 'max:255'],
-            'body'         => ['nullable', 'string', 'max:2000'],
+            'body'         => ['nullable', 'string', 'max:50000'], // CKEditor HTML
             'link_url'     => ['nullable', 'url:http,https', 'max:2048'],
             'attachment'   => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'publish_from' => ['required', 'date_format:Y-m-d'],
@@ -118,7 +153,8 @@ class AnnouncementController extends Controller
 
         $row = [
             'title'        => trim($data['title']),
-            'body'         => trim((string) ($data['body'] ?? '')) ?: null,
+            // CKEditor HTML; an editor left empty ("<p>&nbsp;</p>") is stored as no details.
+            'body'         => self::plainText($data['body'] ?? null) !== '' ? trim($data['body']) : null,
             'link_url'     => $data['link_url'] ?? null,
             'publish_from' => $data['publish_from'],
             'publish_to'   => $data['publish_to'] ?? null,

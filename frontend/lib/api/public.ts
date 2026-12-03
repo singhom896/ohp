@@ -111,22 +111,40 @@ export async function getHomeData(): Promise<HomeData | null> {
 export type Announcement = {
   id: number;
   title: string;
+  /** Details as CKEditor HTML (sanitised by CmsHtml when shown). */
   body: string | null;
+  /** Plain-text summary of the details, for lists. */
+  summary: string | null;
   link_url: string | null;
   attachment: string | null;
   date: string;
-  /** "Ministry of Culture" or the ZCC's name. */
+  /** Shown until this date (null = no end date). */
+  until: string | null;
+  /** "Ministry of Culture" or the ZCC's name and headquarters. */
   posted_by: string;
   posted_code: string | null;
   is_new: boolean;
 };
 
-/** "What's New": published announcements of the Ministry and the ZCCs (GET /public/announcements). */
-export async function getAnnouncements(): Promise<Announcement[]> {
+/**
+ * Published announcements of the Ministry and the ZCCs (GET /public/announcements),
+ * newest first: the latest 12 for the home page ticker, or all for /announcements.
+ */
+export async function getAnnouncements(all = false): Promise<Announcement[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ items: Announcement[] }>("/public/announcements");
+  const res = await backendFetch<{ items: Announcement[] }>(`/public/announcements${all ? "?all=1" : ""}`);
   return res.body.success ? res.body.data.items ?? [] : [];
+}
+
+/** One published announcement (detail page), or null when it is not (or no longer) published. */
+export async function getAnnouncement(id: number): Promise<Announcement | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CMS_TAG);
+
+  const res = await backendFetch<{ item: Announcement }>(`/public/announcements/${id}`);
+  return res.body.success ? res.body.data.item : null;
 }

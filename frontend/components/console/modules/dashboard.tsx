@@ -431,10 +431,15 @@ function RegistrationsDonut({ data }: { data: DashboardData }) {
     <section className="oh-card oh-panel" aria-labelledby="category-title">
       <div className="oh-panel-head">
         <h2 id="category-title"><i className="bi bi-bar-chart-line-fill" aria-hidden="true" /> Registrations by {view === "category" ? "Category" : "Art Form"}</h2>
-        <select className="form-select form-select-sm oh-chip-select w-auto" aria-label="Show registrations by" value={view} onChange={(e) => setView(e.target.value as typeof view)}>
-          <option value="category">By Category</option>
-          <option value="art_form">By Art Form</option>
-        </select>
+        {/* Icon per view on the left, chevron on the right; the native select stays for keyboard / screen readers. */}
+        <label className="oh-view-select">
+          <i className={`bi ${view === "category" ? "bi-diagram-3" : "bi-palette"} oh-view-icon`} aria-hidden="true" />
+          <select aria-label="Show registrations by" value={view} onChange={(e) => setView(e.target.value as typeof view)}>
+            <option value="category">By Category</option>
+            <option value="art_form">By Art Form</option>
+          </select>
+          <i className="bi bi-chevron-down oh-view-caret" aria-hidden="true" />
+        </label>
       </div>
       {parts.length ? <CategoryDonut parts={parts} /> : <p className="oh-empty">No registrations yet.</p>}
     </section>

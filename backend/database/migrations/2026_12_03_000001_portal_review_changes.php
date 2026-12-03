@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Schema;
  *    (App\Support\RegistrationAttempts)
  *  - id_proof_type on the three artist detail tables (Voter ID / Driving Licence /
  *    Passport / PAN Card); the document itself is the existing identity_document column.
- *  - announcements                           "What's New" on the home page, posted by the
+ *  - announcements                           shown on the home page, posted by the
  *                                            Ministry / Admin and by each ZCC.
- *  - Console modules: /announcements (What's New), /zcc-master (Zonal Cultural Centres).
+ *  - Console modules: /announcements (Announcements), /zcc-master (Zonal Cultural Centres).
  */
 return new class extends Migration
 {
@@ -73,7 +73,7 @@ return new class extends Migration
 
         // ---- Console modules ------------------------------------------------
         $full = [1, 1, 1, 1];
-        $this->module('/announcements', "What's New", 'bi bi-megaphone', 9, null,
+        $this->module('/announcements', 'Announcements', 'bi bi-megaphone', 9, null,
             [1 => $full, 2 => $full, 3 => $full, 4 => $full, 8 => $full], $now);
         $this->module('/zcc-master', 'Zonal Cultural Centres', 'bi bi-bank', 8, 2,
             [1 => [1, 0, 1, 0], 2 => [1, 0, 1, 0]], $now);

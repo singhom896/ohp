@@ -389,14 +389,14 @@ export const { List: VideosList, Create: VideosCreate, Edit: VideosEdit } = make
   }
 );
 
-// ---- What's New (announcements on the home page) ------------------------
+// ---- Announcements (shown on the home page) ------------------------
 // Decentralised: the Ministry / Admin and every ZCC post their own; a ZCC
 // official sees only the own centre's announcements (AnnouncementController).
 export const { List: AnnouncementsList, Create: AnnouncementsCreate, Edit: AnnouncementsEdit } = makeCrud<Row>(
   {
     endpoint: "/announcements",
     module: "/announcements",
-    title: "What's New – Announcements",
+    title: "Announcements",
     entity: "Announcement",
     createHref: "/admin/announcements/create",
     editHref: (r) => `/admin/announcements/edit?id=${r.id}`,
@@ -431,7 +431,7 @@ export const { List: AnnouncementsList, Create: AnnouncementsCreate, Edit: Annou
     fields: [
       { name: "title", label: "Title", type: "text", icon: "bi-megaphone", required: true, maxLength: 255, col: "col-lg-8" },
       { ...statusField(), col: "col-lg-4" },
-      { name: "body", label: "Details", type: "textarea", rows: 4, maxLength: 2000, col: "col-lg-12", help: "Optional. Shown under the title on the home page." },
+      { name: "body", label: "Details", type: "richtext", col: "col-lg-12", help: "Optional. Shown on the announcement's detail page; a short summary appears in the list of announcements." },
       { name: "link_url", label: "Link", type: "url", icon: "bi-link-45deg", maxLength: 2048, col: "col-lg-6", placeholder: "https://", help: "Optional. Opens when the announcement is clicked." },
       { name: "attachment", label: "Attachment", type: "file", maxSizeMb: 5, icon: "bi-paperclip", accept: ".pdf,.jpg,.jpeg,.png", currentUrlKey: "attachment_url", col: "col-lg-6", help: "Optional. PDF, JPG or PNG, max 5MB." },
       { name: "publish_from", label: "Show From", type: "date", icon: "bi-calendar-check", required: true, col: "col-lg-3" },

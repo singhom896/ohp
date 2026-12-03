@@ -60,12 +60,16 @@ export const { List: EventsList, Create: EventsCreate, Edit: EventsEdit } = make
     endpoint: "/events",
     listHref: "/admin/event",
     entity: "Event",
+    // Start and end are one "date and time" box each (like the Booking form); split
+    // back into event_date / event_time and event_end_date / event_end_time on save.
     defaults: {
-      country_id: "", region_id: "", title: "", venue: "", city: "", event_date: "", event_time: "", event_end_date: "", event_end_time: "",
+      country_id: "", region_id: "", title: "", venue: "", city: "", event_start: "", event_end: "",
       organised_by: "", mobile: "", other_mobile: "", email: "", pincode: "", address: "", event_description: "", status: "1",
     },
-    fromItem: (i) =>
-      Object.fromEntries(Object.entries(i).map(([k, v]) => [k, v === null || v === undefined ? "" : String(v)])),
+    fromItem: (i) => {
+      const v: Record<string, string> = Object.fromEntries(Object.entries(i).map(([k, x]) => [k, x === null || x === undefined ? "" : String(x)]));
+      return { ...v, event_start: joinDateTime(v.event_date, v.event_time), event_end: joinDateTime(v.event_end_date, v.event_end_time) };
+    },
     fields: [
       { name: "title", label: "Event Title", type: "text", icon: "bi-calendar-event", required: true, maxLength: 255, col: "col-lg-6" },
       { name: "organised_by", label: "Organised By", type: "text", icon: "bi-people", required: true, maxLength: 150, col: "col-lg-6" },
@@ -73,10 +77,8 @@ export const { List: EventsList, Create: EventsCreate, Edit: EventsEdit } = make
       regionField(),
       { name: "city", label: "City / Town", type: "text", icon: "bi-buildings", required: true, maxLength: 255 },
       { name: "venue", label: "Venue", type: "text", icon: "bi-geo", required: true, maxLength: 255 },
-      { name: "event_date", label: "Start Date", type: "date", icon: "bi-calendar", required: true },
-      { name: "event_time", label: "Start Time", type: "time", icon: "bi-clock", required: true },
-      { name: "event_end_date", label: "End Date", type: "date", icon: "bi-calendar-check", required: true },
-      { name: "event_end_time", label: "End Time", type: "time", icon: "bi-clock-history", required: true },
+      { name: "event_start", label: "Start Date and Time", type: "datetime-local", icon: "bi-calendar-event", required: true, max: "9999-12-31T23:59", help: "When the event begins." },
+      { name: "event_end", label: "End Date and Time", type: "datetime-local", icon: "bi-calendar-check", required: true, max: "9999-12-31T23:59", help: "For multi-day events, pick the last day and time." },
       { name: "mobile", label: "Contact Mobile", type: "text", icon: "bi-telephone", maxLength: 20 },
       { name: "other_mobile", label: "Other Mobile", type: "text", icon: "bi-telephone-plus", maxLength: 20 },
       { name: "email", label: "Contact Email", type: "email", icon: "bi-envelope", maxLength: 150 },
@@ -84,9 +86,24 @@ export const { List: EventsList, Create: EventsCreate, Edit: EventsEdit } = make
       { name: "address", label: "Address", type: "textarea", col: "col-lg-12", rows: 2, maxLength: 255 },
       { name: "event_description", label: "Event Description", type: "richtext", required: true, col: "col-lg-12" },
     ],
-    toPayload: (v) => ({ ...v, region_id: v.region_id || null }),
+    toPayload: ({ event_start, event_end, ...v }) => ({
+      ...v,
+      region_id: v.region_id || null,
+      ...splitDateTime(String(event_start ?? ""), "event_date", "event_time"),
+      ...splitDateTime(String(event_end ?? ""), "event_end_date", "event_end_time"),
+    }),
   }
 );
+
+/** "2026-01-03" + "01:32" -> "2026-01-03T01:32" (value of a datetime-local box). */
+function joinDateTime(date: string, time: string): string {
+  return date ? `${date.slice(0, 10)}T${(time || "00:00").slice(0, 5)}` : "";
+}
+
+/** "2026-01-03T01:32" -> { [dateKey]: "2026-01-03", [timeKey]: "01:32" }. */
+function splitDateTime(value: string, dateKey: string, timeKey: string): Record<string, string> {
+  return { [dateKey]: value.slice(0, 10), [timeKey]: value.slice(11, 16) };
+}
 
 // ---- Preview + media ----------------------------------------------------
 type Media = { id: number; media_type: "photo" | "video" | "youtube"; caption: string; status: number; url: string | null; youtube_id: string | null };

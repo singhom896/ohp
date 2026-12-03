@@ -1385,7 +1385,6 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 }
 @keyframes oh-progress { to { background-position: 22.6px 0; } }
 @media (prefers-reduced-motion: reduce) { .oh-kpi-progress span { animation: none; } }
-.oh-panel-head select.oh-chip-select { padding-right: 2rem; cursor: pointer; }
 
 /* ZCC review preview: art form + performance link before deciding. */
 .pv-verify { margin-top: 16px; padding: 16px; background: #fff; border: 1px solid #eee3d4; border-left: 4px solid var(--oh-wine); border-radius: 14px; font-size: 14px; color: var(--oh-ink); }
@@ -1405,3 +1404,19 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 .rc-card.rc-kind-organisation { background: #fff; border-color: #c9c2b8; }
 .rc-card.rc-kind-organisation .rc-type { background: #fff; border-color: #6b6259; color: #3b342e; }
 .rc-card.rc-kind-organisation .rc-foot { background: #f6f4f1; }
+
+/* Dashboard "Registrations by" dropdown: view icon + native select + chevron. */
+.oh-view-select {
+    position: relative; display: inline-flex; align-items: center; margin: 0;
+    border: 1px solid #d9d4cd; border-radius: 8px; background: #fff; color: var(--oh-ink);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.oh-view-select:hover { border-color: var(--oh-wine); }
+.oh-view-select:focus-within { border-color: var(--oh-wine); box-shadow: 0 0 0 3px rgba(124, 29, 62, .15); }
+.oh-view-select select {
+    appearance: none; -webkit-appearance: none; border: 0; background: transparent; outline: 0; cursor: pointer;
+    padding: 6px 32px 6px 34px; font-size: clamp(11.5px, .85vw, 14px); font-weight: 600; color: inherit;
+}
+.oh-view-icon, .oh-view-caret { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; line-height: 1; }
+.oh-view-icon { left: 11px; font-size: 15px; color: var(--oh-wine); }
+.oh-view-caret { right: 11px; font-size: 12px; color: var(--oh-muted); }

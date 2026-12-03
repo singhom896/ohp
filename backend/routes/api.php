@@ -49,8 +49,9 @@ Route::prefix('v1')->group(function () {
         Route::get('opportunities/{id}', 'opportunity')->whereNumber('id');
     });
 
-    // "What's New" announcements of the Ministry and the ZCCs (home page).
+    // Announcements of the Ministry and the ZCCs (home page).
     Route::get('public/announcements', [Console\AnnouncementController::class, 'published'])->middleware('throttle:240,1');
+    Route::get('public/announcements/{id}', [Console\AnnouncementController::class, 'publishedOne'])->whereNumber('id')->middleware('throttle:240,1');
 
     // Newsletter (footer sign-up, confirmation and unsubscribe pages; no login).
     Route::prefix('public/newsletter')->controller(\App\Http\Controllers\Api\V1\NewsletterController::class)->group(function () {

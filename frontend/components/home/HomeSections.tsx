@@ -403,58 +403,57 @@ export function CtaBand() {
   );
 }
 
-// ---------------------------------------------------------------- What's New
-
-const shortDate = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1] ?? ""} ${y}`;
-};
+// ---------------------------------------------------------------- Announcements
 
 /**
- * Important announcements posted by the Ministry / Admin and by each Zonal
- * Cultural Centre (console: What's New). Hidden when there are none.
+ * Full-width, single-line ticker of the announcements posted by the Ministry /
+ * Admin and by each Zonal Cultural Centre (console: Announcements). Each title
+ * opens its detail page; "View All" opens /announcements. Pauses on hover /
+ * focus; no movement for visitors who prefer reduced motion.
  */
 export async function WhatsNewSection() {
   const items = await getAnnouncements();
-  if (!items.length) return null;
+  const list = (hidden: boolean) => (
+    <ul className="an-track-list" aria-hidden={hidden || undefined}>
+      {items.map((a) => {
+        const body = (
+          <>
+            {a.is_new && <span className="an-new">New</span>}
+            <span className="an-title">{a.title}</span>
+            <span className="an-by">({a.posted_code ?? "Ministry of Culture"})</span>
+            {a.link_url && <i className="bi bi-box-arrow-up-right an-ext" aria-label="(opens in a new tab)" />}
+          </>
+        );
+        return (
+          <li key={a.id}>
+            {/* An announcement with a link opens that link straight from the home page; others open their detail page. */}
+            {a.link_url ? (
+              <a href={a.link_url} target="_blank" rel="noopener noreferrer" tabIndex={hidden ? -1 : undefined}>{body}</a>
+            ) : (
+              <Link href={`/announcements/view?id=${a.id}`} tabIndex={hidden ? -1 : undefined}>{body}</Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
-    <section className="whats-new" id="whats-new" aria-labelledby="whats-new-title">
-      <div className="container">
-        <div className="wn-box">
-          <div className="wn-label">
-            <i className="bi bi-megaphone-fill" aria-hidden="true" />
-            <h2 id="whats-new-title">What&apos;s New</h2>
+    <section className="an-strip" id="announcements" aria-labelledby="announcements-title">
+      <h2 className="an-label" id="announcements-title">
+        <i className="bi bi-megaphone-fill" aria-hidden="true" /> Announcements
+      </h2>
+      <div className="an-viewport">
+        {items.length ? (
+          // Two copies so the line scrolls without a gap; the copy is hidden from screen readers.
+          <div className="an-track" style={{ ["--an-duration" as string]: `${Math.max(25, items.length * 12)}s` }}>
+            {list(false)}
+            {list(true)}
           </div>
-          <ul className="wn-list">
-            {items.map((a) => {
-              const href = a.link_url ?? a.attachment;
-              const title = href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer">{a.title}</a>
-              ) : (
-                <span>{a.title}</span>
-              );
-              return (
-                <li key={a.id}>
-                  <div className="wn-title">
-                    {a.is_new && <span className="wn-new">New</span>}
-                    {title}
-                    {a.attachment && a.link_url && (
-                      <a href={a.attachment} target="_blank" rel="noopener noreferrer" className="wn-file" aria-label={`Attachment: ${a.title}`}>
-                        <i className="bi bi-paperclip" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                  {a.body && <p className="wn-body">{a.body}</p>}
-                  <div className="wn-meta">
-                    <span><i className="bi bi-bank" aria-hidden="true" /> {a.posted_code ?? a.posted_by}</span>
-                    <time dateTime={a.date}>{shortDate(a.date)}</time>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        ) : (
+          <span className="an-empty">No new announcements at the moment. Please check back soon.</span>
+        )}
       </div>
+      <Link href="/announcements" className="an-all">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
     </section>
   );
 }
