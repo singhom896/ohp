@@ -70,8 +70,13 @@ export default function ResourceForm({ config, id }: Props) {
     // Check every rule in the browser first; nothing is sent while a field is wrong.
     const extra: Record<string, string[]> = {};
     for (const f of config.fields) {
-      if (f.type !== "richtext" || f.hidden || (f.showIf && !f.showIf(effective))) continue;
+      if (f.hidden || (f.showIf && !f.showIf(effective))) continue;
       const req = typeof f.required === "function" ? f.required(effective) : !!f.required;
+      if (f.type === "checkboxes") {
+        if (req && !(effective[f.name] as unknown[] | undefined)?.length) extra[f.name] = [`Please select at least one ${f.label.toLowerCase()}.`];
+        continue;
+      }
+      if (f.type !== "richtext") continue;
       const text = String(effective[f.name] ?? "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
       if (req && !text) extra[f.name] = [`Please enter the ${f.label}.`];
     }
@@ -150,6 +155,13 @@ export default function ResourceForm({ config, id }: Props) {
                         disabled={disabled}
                         onChange={(v) => set(f, v)}
                       />
+                    ) : f.type === "checkboxes" ? (
+                      <CheckboxList
+                        {...common}
+                        options={opts}
+                        value={(effective[f.name] as (string | number)[] | undefined) ?? []}
+                        onChange={(v) => set(f, v)}
+                      />
                     ) : f.type === "richtext" ? (
                       <RichTextEditor
                         {...common}
@@ -221,6 +233,43 @@ export default function ResourceForm({ config, id }: Props) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Several options as checkboxes in a scrollable box. */
+function CheckboxList({ name, label, required, error, help, options, value, onChange }: {
+  name: string; label: string; required: boolean; error?: string; help?: React.ReactNode;
+  options: Option[]; value: (string | number)[]; onChange: (v: string[]) => void;
+}) {
+  const chosen = new Set(value.map(String));
+  const toggle = (v: string) => onChange(chosen.has(v) ? [...chosen].filter((x) => x !== v) : [...chosen, v]);
+  return (
+    <fieldset id={name}>
+      <legend className="form-label fs-6 mb-1">
+        {label} {required && <sup className="text-danger" aria-hidden="true">*</sup>}
+      </legend>
+      <div className={`border rounded-2 p-2${error ? " border-danger" : ""}`} style={{ maxHeight: 220, overflowY: "auto" }}>
+        {options.length ? (
+          <div className="row g-1">
+            {options.map((o) => {
+              const v = String(o.value);
+              return (
+                <div className="col-sm-6 col-lg-4" key={v}>
+                  <div className="form-check mb-0">
+                    <input className="form-check-input" type="checkbox" id={`${name}-${v}`} checked={chosen.has(v)} onChange={() => toggle(v)} />
+                    <label className="form-check-label small" htmlFor={`${name}-${v}`}>{o.label}</label>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <small className="text-muted">Loading…</small>
+        )}
+      </div>
+      {help && <small className="text-muted d-block">{help}</small>}
+      {error && <small className="text-danger d-block">{error}</small>}
+    </fieldset>
   );
 }
 

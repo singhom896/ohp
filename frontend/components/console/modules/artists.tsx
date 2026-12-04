@@ -265,6 +265,8 @@ type PreviewData = {
   can_change_status: boolean;
   can_close_performance: boolean;
   performances: PerformanceCall[];
+  /** ZCC: Approve / Reject only after a completed performance. */
+  performance_required?: boolean;
   changesRequested?: string | null;
   zccs?: { id: number; code: string; name: string; headquarters: string }[];
   /** Submission x of 3; 1-year lock / permanent block after rejections. */
@@ -525,13 +527,19 @@ export function ArtistPreview() {
 
           {data.can_change_status && (
             <div className="d-grid gap-2 mt-3">
-              <button type="button" className="btn btn-success" disabled={busy} onClick={() => decide("approved")}>
+              {data.performance_required && (
+                <div className="alert alert-warning small mb-0">
+                  <i className="bi bi-mic me-1" aria-hidden="true" />
+                  Call the applicant for a performance (online or offline) below and mark it completed. Approve and Reject are enabled after that.
+                </div>
+              )}
+              <button type="button" className="btn btn-success" disabled={busy || data.performance_required} onClick={() => decide("approved")}>
                 <i className="bi bi-check-lg me-1" /> Approve
               </button>
               <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => decide("returned")}>
                 <i className="bi bi-pencil-square me-1" /> Request Changes
               </button>
-              <button type="button" className="btn btn-danger" disabled={busy} onClick={() => decide("rejected")}>
+              <button type="button" className="btn btn-danger" disabled={busy || data.performance_required} onClick={() => decide("rejected")}>
                 <i className="bi bi-x-lg me-1" /> Reject
               </button>
             </div>

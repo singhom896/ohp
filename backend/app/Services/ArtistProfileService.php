@@ -404,6 +404,7 @@ class ArtistProfileService
             'art_forms' => DB::table('art_forms')->pluck('name', 'id'),
             'languages' => DB::table('art_languages')->pluck('name', 'id'),
             'groups'    => DB::table('art_group_types')->pluck('name', 'id'),
+            'zccs'      => DB::table('zonal_cultural_centres')->pluck('name', 'id'),
         ];
     }
 
@@ -414,6 +415,7 @@ class ArtistProfileService
         return match ($field) {
             'state_id'      => (string) ($lk['states'][(int) $value] ?? ''),
             'district_id'   => (string) ($lk['districts'][(int) $value] ?? ''),
+            'zcc_id'        => (string) ($lk['zccs'][(int) $value] ?? ''),
             'art_form_id', 'primary_art_form_id' => (string) ($lk['art_forms'][(int) $value] ?? ''),
             'subgenre_id'   => $value === 'other' ? 'Other: '.($values['other_subgenre'] ?? '') : (string) ($lk['art_forms'][(int) $value] ?? ''),
             'other_art_form_ids', 'art_form_ids' => $names($lk['art_forms'], $value),
@@ -442,6 +444,7 @@ class ArtistProfileService
             'mobile' => ['Mobile Number', 'Contact & Location'], 'state_id' => ['State / UT', 'Contact & Location'],
             'district_id' => ['District', 'Contact & Location'], 'city' => ['City / Town', 'Contact & Location'],
             'pincode' => ['PIN Code', 'Contact & Location'],
+            'zcc_id' => ['Zonal Cultural Centre', 'Contact & Location'],
         ];
         $common = [
             'language_ids' => ['Languages', 'Profile'], 'portfolio_links' => ['Performance Link', 'Links'],
@@ -527,6 +530,12 @@ class ArtistProfileService
             'district_id' => ['required', 'integer', Rule::exists('districts', 'id')->where('StateCode', $stateCode ?? -1)],
             'city'        => [$optionalPlace, 'string', 'max:100', 'regex:'.self::PLACE_REGEX],
             'pincode'     => [$optionalPlace, 'regex:/^[1-9][0-9]{5}$/'],
+            // A State / UT shared by several ZCCs: the artist chooses one of them.
+            'zcc_id'      => (function () use ($request) {
+                $ids = \App\Support\ZccScope::centresForState($request->integer('state_id') ?: null)->pluck('id')->all();
+
+                return count($ids) > 1 ? ['required', 'integer', Rule::in($ids)] : ['nullable'];
+            })(),
 
             'language_ids'   => ['nullable', 'array', 'max:20'],
             'language_ids.*' => ['integer', 'distinct', Rule::exists('art_languages', 'id')->where('country_id', self::INDIA)->where('status', 1)],
@@ -700,6 +709,7 @@ class ArtistProfileService
             'art_form_id' => 'primary art category', 'subgenre_id' => 'specific art form', 'other_subgenre' => 'art form name',
             'art_tradition' => 'art form details / tradition', 'biography' => 'artist introduction',
             'state_id' => 'State / Union Territory', 'district_id' => 'district', 'city' => 'city / town / village',
+            'zcc_id' => 'Zonal Cultural Centre',
             'pincode' => 'PIN code', 'group_name' => 'group name', 'group_type_id' => 'group type', 'other_group_type' => 'group type',
             'total_members' => 'total number of members', 'primary_art_form_id' => 'primary art form',
             'group_description' => 'group description', 'designation' => 'designation / role', 'address' => 'address',
@@ -784,6 +794,7 @@ class ArtistProfileService
             'district_id'     => $user->district ? (string) $user->district : '',
             'city'            => (string) $user->city,
             'pincode'         => (string) $user->pincode,
+            'zcc_id'          => $user->preferred_zcc_id ? (string) $user->preferred_zcc_id : '',
             'language_ids'    => $ids($detail->language_id ?? null),
             'portfolio_links' => $links,
             'social_links'    => $socialLinks,
@@ -864,6 +875,8 @@ class ArtistProfileService
             // Same State in art_regions (older Artist Management screens / ZCC fallback).
             'region_id'   => \App\Support\ZccScope::regionForState((int) $v['state_id'] ?: null) ?? $user->region_id,
             'district'    => (int) $v['district_id'] ?: null,
+            // One of the ZCCs that share the State / UT (null when the State has only one).
+            'preferred_zcc_id' => \App\Support\ZccScope::preferredFor((int) $v['state_id'] ?: null, $v['zcc_id'] ?? null),
             'city'        => $blank($v['city'] ?? null),
             'pincode'     => $blank($v['pincode'] ?? null),
             'country_id'  => $user->country_id ?: self::INDIA,
@@ -1016,6 +1029,11 @@ class ArtistProfileService
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
             'limits'    => ['links' => self::MAX_LINKS, 'awards' => self::MAX_AWARDS, 'documents' => self::MAX_DOCUMENTS],
             'id_proof_types' => self::ID_PROOF_TYPES,
+            // States / UTs shared by several ZCCs => the ZCCs the artist can choose from.
+            'state_zccs' => DB::table('zcc_states as zs')->join('zonal_cultural_centres as z', 'z.id', '=', 'zs.zcc_id')
+                ->where('z.status', 1)->orderBy('z.position')->get(['zs.state_id', 'z.id', 'z.code', 'z.name', 'z.headquarters'])
+                ->groupBy('state_id')->filter(fn ($rows) => $rows->unique('id')->count() > 1)
+                ->map(fn ($rows) => $rows->unique('id')->map(fn ($z) => ['id' => (int) $z->id, 'name' => "{$z->name} ({$z->code}), {$z->headquarters}"])->values()),
         ];
 
         return $options + match ($type) {

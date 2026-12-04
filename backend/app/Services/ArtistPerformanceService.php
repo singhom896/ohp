@@ -101,6 +101,12 @@ class ArtistPerformanceService
         return $status === 'cancelled' ? $this->inform($user, $call, 'cancelled') : true;
     }
 
+    /** Has the artist completed a performance? Required before a ZCC approves / rejects the registration. */
+    public static function hasCompleted(int $userId): bool
+    {
+        return DB::table(self::TABLE)->where('user_id', $userId)->where('status', 'completed')->exists();
+    }
+
     /** The registration was approved / rejected: no performance is needed any more. Called inside that transaction. */
     public static function closeOnDecision(int $userId): void
     {

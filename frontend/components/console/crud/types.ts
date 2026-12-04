@@ -7,7 +7,8 @@ export type FieldDef = {
   name: string;
   label: string;
   /** "richtext" = CKEditor 5 (HTML), see ui/RichTextEditor.tsx */
-  type: "text" | "number" | "email" | "url" | "date" | "time" | "datetime-local" | "select" | "textarea" | "richtext" | "file";
+  /** "checkboxes" = pick several options; the value is an array of option values (sent as name[]). */
+  type: "text" | "number" | "email" | "url" | "date" | "time" | "datetime-local" | "select" | "checkboxes" | "textarea" | "richtext" | "file";
   icon?: string;
   required?: boolean | ((v: Values) => boolean);
   /** Bootstrap grid class, default "col-lg-3". */

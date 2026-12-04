@@ -85,10 +85,39 @@ final class ZccScope
             return $query->whereRaw('1 = 0');
         }
 
+        $zccId = self::zccId($viewer);
+
         return $query->where(function ($w) use ($alias, $cov) {
             $w->whereIn("{$alias}.state", $cov['states'] ?: [-1])
                 ->orWhere(fn ($r) => $r->whereNull("{$alias}.state")->whereIn("{$alias}.region_id", $cov['regions'] ?: [-1]));
-        });
+        })
+            // A State shared by several ZCCs: the artist may have chosen one of them.
+            ->where(fn ($w) => $w->whereNull("{$alias}.preferred_zcc_id")->orWhere("{$alias}.preferred_zcc_id", $zccId));
+    }
+
+    /** ZCCs whose member States include this State / UT: [{id, code, name, headquarters}]. */
+    public static function centresForState(?int $stateId): Collection
+    {
+        if (! $stateId) {
+            return collect();
+        }
+
+        return DB::table('zcc_states as zs')->join('zonal_cultural_centres as z', 'z.id', '=', 'zs.zcc_id')
+            ->where('zs.state_id', $stateId)->where('z.status', 1)
+            ->distinct()->orderBy('z.position')->get(['z.id', 'z.code', 'z.name', 'z.headquarters', 'z.position'])
+            ->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name, 'headquarters' => $z->headquarters]);
+    }
+
+    /** The artist's chosen ZCC, kept only while it still covers the artist's State. */
+    public static function preferredFor(?int $stateId, mixed $zccId): ?int
+    {
+        $zccId = (int) $zccId;
+        if (! $zccId || ! $stateId) {
+            return null;
+        }
+        $ids = self::centresForState($stateId)->pluck('id')->all();
+
+        return count($ids) > 1 && in_array($zccId, $ids, true) ? $zccId : null;
     }
 
     /** May this viewer manage this artist? Always true for non-ZCC roles. */
@@ -112,10 +141,18 @@ final class ZccScope
     {
         $state = $artist->state ?? null;
         $region = $artist->region_id ?? null;
-        // A partially loaded model: read the location columns.
-        if ($state === null && $region === null && isset($artist->id)) {
-            $row = DB::table('users')->where('id', $artist->id)->first(['state', 'region_id']);
-            [$state, $region] = [$row->state ?? null, $row->region_id ?? null];
+        $preferred = $artist->preferred_zcc_id ?? null;
+        $hasPreferred = $artist instanceof User
+            ? array_key_exists('preferred_zcc_id', $artist->getAttributes())
+            : property_exists($artist, 'preferred_zcc_id');
+        // A partially loaded model / row: read the location columns.
+        if (isset($artist->id) && (($state === null && $region === null) || ! $hasPreferred)) {
+            $row = DB::table('users')->where('id', $artist->id)->first(['state', 'region_id', 'preferred_zcc_id']);
+            [$state, $region, $preferred] = [$row->state ?? null, $row->region_id ?? null, $row->preferred_zcc_id ?? null];
+        }
+        // The artist chose one of the ZCCs that share the State / UT.
+        if ($preferred && $state && self::preferredFor((int) $state, $preferred)) {
+            return [(int) $preferred];
         }
 
         $q = DB::table('zcc_states');

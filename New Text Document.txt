@@ -6,6 +6,17 @@ For Import
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d ohp_db -f "C:\xampp\htdocs\ohp\ohp_db.sql"
 
 
-upadhyay.pk@govconsultant.nic.in
-N3R#+WJ=C
+ZCC	Login email	Login mobile	Password
+NZCC (Patiala)	ohp-nzcc@gmail.com	7341121749	OhpZcc@321
+EZCC (Kolkata)	ohp-ezcc@gmail.com	9062959777	OhpZcc@321
+SZCC (Thanjavur)	ohp-szcc@gmail.com	7339031693	OhpZcc@321
+WZCC (Udaipur)	ohp-wzcc@gmail.com	9414162733	OhpZcc@321
+SCZCC (Nagpur)	ohp-sczcc@gmail.com	7385845890	OhpZcc@321
+NCZCC (Prayagraj)	ohp-nczcc@gmail.com	7783987420	OhpZcc@321
+NEZCC (Dimapur)	ohp-nezcc@gmail.com	7085917196	OhpZcc@321
+
+singhom896@gmail.com
+Omsingh12!@
+
+
 

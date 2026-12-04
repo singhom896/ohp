@@ -144,8 +144,9 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $data['district_name'] = $artist->district ? \DB::table('districts')->where('id', $artist->district)->value('DistrictName') : null;
         $data['can_change_status'] = (int) $artist->verified_status === 0 && $this->can('/artist', 'edit');
         $data['status_label'] = self::STATUS_LABELS[(string) (int) $artist->verified_status] ?? '—';
-        // Performance calls (physical / online), optional before the decision.
+        // Performance calls (physical / online). A ZCC must see a completed one before approving / rejecting.
         $data['performances'] = app(\App\Services\ArtistPerformanceService::class)->history((int) $artist->id);
+        $data['performance_required'] = ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $artist->id);
         $data['can_close_performance'] = in_array((int) $artist->verified_status, [0, 3], true) && $this->can('/artist', 'edit');
         // Remarks sent with the latest "Request Changes".
         $data['changesRequested'] = (int) $artist->verified_status === 3

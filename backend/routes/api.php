@@ -191,6 +191,8 @@ Route::prefix('v1')->group(function () {
             Route::post('{id}/interest', 'interest')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:30,1']);
             Route::post('{id}/save', 'save')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:60,1']);
         });
+        Route::get('artist/art-centres', [Console\ArtCentreController::class, 'forArtist'])->middleware('api.permission:/performance-centres,view');
+        Route::get('artist/workshops', [Console\WorkshopController::class, 'forArtist'])->middleware('api.permission:/upcoming-workshops,view');
         Route::get('artist/registration-card', [\App\Http\Controllers\Api\V1\Artist\RegistrationCardController::class, 'show'])->middleware('api.permission:/registration-card,view');
         Route::prefix('artist/calendar')->controller(\App\Http\Controllers\Api\V1\Artist\CalendarController::class)->group(function () {
             Route::get('/', 'index')->middleware('api.permission:/calendar,view');
@@ -278,6 +280,8 @@ Route::prefix('v1')->group(function () {
             ['menus',        Console\MenuController::class,        '/menus',       true],
             ['announcements', Console\AnnouncementController::class, '/announcements', true],
             ['zcc-master',   Console\ZccController::class,         '/zcc-master',  false],
+            ['art-centres',  Console\ArtCentreController::class,   '/art-centres', true],
+            ['workshops',    Console\WorkshopController::class,    '/workshops',   true],
         ];
 
         // Extra read endpoints some forms need (must be registered before {id}).
@@ -287,6 +291,10 @@ Route::prefix('v1')->group(function () {
         Route::get('modules/options', [Console\ModuleController::class, 'options'])->middleware('api.permission:/modules,create|edit');
         Route::get('modules/tree', [Console\ModuleController::class, 'tree'])->middleware('api.permission:/modules,edit');
         Route::post('modules/reorder', [Console\ModuleController::class, 'reorder'])->middleware('api.permission:/modules,edit');
+        Route::get('art-centres/options', [Console\ArtCentreController::class, 'options'])->middleware('api.permission:/art-centres,view');
+        Route::get('art-centres/districts', [Console\ArtCentreController::class, 'districts'])->middleware('api.permission:/art-centres,view');
+        Route::get('workshops/options', [Console\WorkshopController::class, 'options'])->middleware('api.permission:/workshops,view');
+        Route::get('workshops/districts', [Console\WorkshopController::class, 'districts'])->middleware('api.permission:/workshops,view');
         Route::get('menus/options', [Console\MenuController::class, 'options'])->middleware('api.permission:/menus,create|edit');
         Route::get('menus/tree', [Console\MenuController::class, 'tree'])->middleware('api.permission:/menus,edit');
         Route::post('banners/reorder', [Console\BannerController::class, 'reorder'])->middleware('api.permission:/banners,edit');

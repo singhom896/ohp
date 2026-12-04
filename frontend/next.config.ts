@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // `next dev` only serves its client scripts (/_next/*, HMR) to localhost by
+  // default. Without this, opening the site via the LAN IP renders the HTML but
+  // never hydrates, so onClick handlers (e.g. the /register cards) do nothing.
+  // Dev-only; ignored by `next build` / `next start`.
+  allowedDevOrigins: ["192.168.56.1", "192.168.*.*", "10.*.*.*"],
   experimental: {
     agentFeedback: true,
   },

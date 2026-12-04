@@ -54,6 +54,8 @@ type Payload = {
   options: {
     states: IdName[];
     districts: (IdName & { state_id: number })[];
+    /** States / UTs shared by several ZCCs (state id => ZCCs the artist chooses from). */
+    state_zccs?: Record<string, IdName[]>;
     languages: IdName[];
     art_forms: IdName[];
     sub_art_forms?: (IdName & { parent_id: number })[];
@@ -232,6 +234,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
   // ---- dependent options
   const districts = o.districts.filter((d) => String(d.state_id) === text("state_id"));
+  const zccChoices = o.state_zccs?.[text("state_id")] ?? [];
   const subArtForms = (o.sub_art_forms ?? []).filter((s) => String(s.parent_id) === text("art_form_id"));
   // Performance languages are asked only for a vocal art form (same list as BookingService::VOCAL_SUB_ART_FORMS).
   const isVocal = (id: string) => (o.sub_art_forms ?? []).some((x) => String(x.id) === id && ["hindustani vocal", "carnatic vocal"].includes(x.name.trim().toLowerCase()));
@@ -256,6 +259,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (!/^[6-9]\d{9}$/.test(text("mobile"))) e.mobile = ["Enter a valid 10-digit Indian mobile number."];
     need("state_id", "State / Union Territory");
     need("district_id", "District");
+    if (zccChoices.length > 1) need("zcc_id", "Zonal Cultural Centre");
     need("city", type === "individual" ? "City / Town / Village" : "City / Town"); need("pincode", "PIN code");
     if (type !== "individual") { need("address", "Address"); need("designation", "Designation"); }
     if (text("pincode") && !/^[1-9]\d{5}$/.test(text("pincode"))) e.pincode = ["Enter a valid 6-digit PIN code."];
@@ -373,12 +377,19 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     <>
       <Col>
         <SelectInput name="state_id" label="State / Union Territory" icon="bi-map" required value={text("state_id")}
-          onChange={(val) => setV((cur) => ({ ...cur, state_id: val, district_id: "" }))} options={toOptions(o.states)} placeholder="Select State / UT" error={err("state_id")} />
+          onChange={(val) => setV((cur) => ({ ...cur, state_id: val, district_id: "", zcc_id: "" }))} options={toOptions(o.states)} placeholder="Select State / UT" error={err("state_id")} />
       </Col>
       <Col>
         <SelectInput name="district_id" label="District" icon="bi-geo" required value={text("district_id")} onChange={set("district_id")}
           options={toOptions(districts)} placeholder={text("state_id") ? "Select District" : "Select State / UT first"} disabled={!text("state_id")} error={err("district_id")} />
       </Col>
+      {zccChoices.length > 1 && (
+        <Col>
+          <SelectInput name="zcc_id" label="Zonal Cultural Centre" icon="bi-bank" required value={text("zcc_id")} onChange={set("zcc_id")}
+            options={toOptions(zccChoices)} placeholder="Select ZCC" error={err("zcc_id")}
+            help="Your State / UT is covered by more than one ZCC. The ZCC you choose reviews your registration and profile updates." />
+        </Col>
+      )}
       <Col>
         <TextInput name="city" label={type === "individual" ? "City / Town / Village" : "City / Town"} icon="bi-buildings" required
           value={text("city")} onChange={set("city")} maxLength={100} error={err("city")} />
