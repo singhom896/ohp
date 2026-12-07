@@ -20,13 +20,13 @@ class EmailOtpMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $subject = match ($this->purpose) {
+        $subject = match ($this->purposeName()) {
             'registration' => 'Opportunity Hub - Email Verification OTP',
             'login' => 'Opportunity Hub - Login OTP',
             'forgot_password' => 'Opportunity Hub - Password Reset OTP',
             'email_change' => 'Opportunity Hub - Email Change Verification OTP',
             'opportunity_verification' => 'Opportunity Hub - Verify Contact Email for Your Opportunity',
-            default => 'Opportunity Hub - Email Verification',
+            'two_step_login' => 'Opportunity Hub - Login Verification Code',            default => 'Opportunity Hub - Email Verification',
         };
 
         return new Envelope(subject: $subject);
@@ -38,9 +38,15 @@ class EmailOtpMail extends Mailable
             view: 'emails.otp',
             with: [
                 'otp' => $this->otp,
-                'purpose' => $this->purpose,
+                'purpose' => $this->purposeName(),
                 'validityMinutes' => $this->validityMinutes,
             ]
         );
+    }
+
+    /** Purpose without a per-user suffix ("two_step_login:42" -> "two_step_login"; TwoFactorService). */
+    private function purposeName(): string
+    {
+        return explode(':', $this->purpose, 2)[0];
     }
 }

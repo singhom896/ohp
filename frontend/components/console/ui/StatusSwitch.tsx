@@ -17,9 +17,11 @@ type Props = {
   onChanged: (status: number) => void;
   activeLabel?: string;
   inactiveLabel?: string;
+  /** Confirm question for switching on / off; default "Do you want to (de)activate this <entity>?". */
+  confirmText?: (turnOn: boolean) => string;
 };
 
-export default function StatusSwitch({ checked, canEdit, endpoint, entity, onChanged, activeLabel = "Active", inactiveLabel = "Inactive" }: Props) {
+export default function StatusSwitch({ checked, canEdit, endpoint, entity, onChanged, activeLabel = "Active", inactiveLabel = "Inactive", confirmText }: Props) {
   const [busy, setBusy] = useState(false);
 
   if (!canEdit) {
@@ -38,7 +40,9 @@ export default function StatusSwitch({ checked, canEdit, endpoint, entity, onCha
         onChange={async () => {
           const ok = await confirmAction(
             "Change status?",
-            checked ? `Do you want to deactivate this ${entity}?` : `Do you want to activate this ${entity}?`
+            confirmText
+              ? confirmText(!checked)
+              : checked ? `Do you want to deactivate this ${entity}?` : `Do you want to activate this ${entity}?`
           );
           if (!ok) return;
           setBusy(true);

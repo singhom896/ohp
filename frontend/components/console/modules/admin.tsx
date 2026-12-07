@@ -2,12 +2,14 @@
 
 // User Management + Administration modules.
 import Link from "next/link";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useConsole } from "@/context/ConsoleContext";
 import { makeCrud } from "../crud/makeCrud";
 import ResourceList from "../crud/ResourceList";
 import { countryField, dash, formatDate, GENDER_OPTIONS, regionField, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
+import StatusSwitch from "../ui/StatusSwitch";
 import type { ListConfig } from "../crud/types";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
@@ -75,6 +77,31 @@ export const { List: UsersList, Create: UsersCreate, Edit: UsersEdit } = makeCru
 );
 
 // ---- Roles --------------------------------------------------------------
+
+/** "2FA (Login)" column: OTP after the password for every user of the role (PATCH /roles/{id}/two-factor). */
+function RoleTwoFactorSwitch({ row }: { row: Row }) {
+  const { can } = useConsole();
+  const [on, setOn] = useState(!!row.two_factor_login);
+  const name = String(row.name);
+
+  return (
+    <StatusSwitch
+      checked={on}
+      canEdit={can("/role", "edit")}
+      endpoint={`/roles/${row.id}/two-factor`}
+      entity="Role"
+      activeLabel="On"
+      inactiveLabel="Off"
+      confirmText={(turnOn) =>
+        turnOn
+          ? `Require an OTP after the password for every ${name} user at login?`
+          : `Turn off the login OTP for ${name} users? They will sign in with the password only.`
+      }
+      onChanged={(s) => setOn(!!s)}
+    />
+  );
+}
+
 export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCrud<Row>(
   {
     endpoint: "/roles",
@@ -95,6 +122,13 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
             {String(r.permissions_count)} <i className="bi bi-box-arrow-up-right ms-1" />
           </Link>
         ),
+      },
+      {
+        key: "two_factor_login",
+        header: "2FA (Login)",
+        sortable: false,
+        value: (r) => (r.two_factor_login ? "On" : "Off"),
+        render: (r) => <RoleTwoFactorSwitch row={r} />,
       },
     ],
   },

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError, SESSION_EXPIRED_EVENT } from "@/lib/api/client";
-import type { AuthUser } from "@/lib/api/types";
+import type { AuthUser, TwoFactorChallenge } from "@/lib/api/types";
 import { VERIFY_INTERVAL_MS } from "@/lib/auth/config";
 import { canAccess, homePathFor, isProtectedPath, safeRedirectPath } from "@/lib/auth/roles";
 type Status = "loading" | "authenticated" | "unauthenticated";
@@ -11,11 +11,19 @@ type Status = "loading" | "authenticated" | "unauthenticated";
 /** Code typed by the user + the key from GET /api/captcha. */
 export type CaptchaAnswer = { captcha: string; captcha_key: string };
 
+export type LoginResult = { user: AuthUser; twoFactor?: undefined } | { user?: undefined; twoFactor: TwoFactorChallenge };
+
 type AuthContextValue = {
   user: AuthUser | null;
   status: Status;
-  /** Logs in and redirects to ?next= or the role's dashboard. Throws ApiError on failure. */
-  login: (login: string, password: string, remember: boolean, captcha: CaptchaAnswer) => Promise<AuthUser>;
+  /**
+   * Logs in and redirects to ?next= or the role's dashboard. When the user has
+   * two-step login on, nothing is signed in yet: the challenge is returned and
+   * the OTP goes to verifyTwoFactor(). Throws ApiError on failure.
+   */
+  login: (login: string, password: string, remember: boolean, captcha: CaptchaAnswer) => Promise<LoginResult>;
+  /** Second step of a two-step login; then redirects like login(). Throws ApiError on failure. */
+  verifyTwoFactor: (challenge: string, otp: string, remember: boolean) => Promise<AuthUser>;
   logout: () => Promise<void>;
   /** Re-check the session with the backend now. */
   verify: () => Promise<AuthUser | null>;
@@ -129,10 +137,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     };
   }, [signedOut, verify]);
 
-  const login = useCallback(
-    async (loginId: string, password: string, remember: boolean, captcha: CaptchaAnswer) => {
-      const res = await api.post<{ user: AuthUser }>("/auth/login", { login: loginId, password, remember, ...captcha });
-      const u = res.data.user;
+  const signedIn = useCallback(
+    (u: AuthUser) => {
       setUser(u);
       setStatus("authenticated");
       lastVerify.current = Date.now();
@@ -142,6 +148,23 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       return u;
     },
     [router]
+  );
+
+  const login = useCallback(
+    async (loginId: string, password: string, remember: boolean, captcha: CaptchaAnswer): Promise<LoginResult> => {
+      const res = await api.post<{ user?: AuthUser; two_factor?: TwoFactorChallenge }>("/auth/login", { login: loginId, password, remember, ...captcha });
+      if (res.data.two_factor) return { twoFactor: res.data.two_factor };
+      return { user: signedIn(res.data.user as AuthUser) };
+    },
+    [signedIn]
+  );
+
+  const verifyTwoFactor = useCallback(
+    async (challenge: string, otp: string, remember: boolean) => {
+      const res = await api.post<{ user: AuthUser }>("/auth/login/two-factor", { challenge, otp, remember });
+      return signedIn(res.data.user);
+    },
+    [signedIn]
   );
 
   const logout = useCallback(async () => {
@@ -156,7 +179,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     router.replace("/login");
   }, [router]);
 
-  const value = useMemo(() => ({ user, status, login, logout, verify }), [user, status, login, logout, verify]);
+  const value = useMemo(
+    () => ({ user, status, login, verifyTwoFactor, logout, verify }),
+    [user, status, login, verifyTwoFactor, logout, verify]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

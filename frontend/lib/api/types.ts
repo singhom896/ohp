@@ -38,3 +38,18 @@ export type TokenData = {
   refresh_ttl: number;
   user: AuthUser;
 };
+
+/**
+ * Two-step login (2FA): POST /auth/login returns this instead of a token when
+ * the user has it on; the OTP sent to `destination` completes the login.
+ */
+export type TwoFactorChallenge = {
+  challenge: string;
+  channel: "email" | "mobile";
+  /** Masked email / mobile, e.g. "ab•••@gmail.com", "••••••3210". */
+  destination: string;
+  expires_in: number;
+  resend_after: number;
+  /** APP_ENV=local only. */
+  debug_otp?: string;
+};

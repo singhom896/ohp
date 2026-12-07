@@ -433,17 +433,7 @@ class ConsoleController extends Controller
             'firstname'   => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'lastname'    => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'gender'      => ['required', Rule::in(array_keys(genderOptions()))],
-            // A verified email / mobile is locked: it can be re-sent unchanged only.
-            'email'       => $user->email_verified_at && $user->email
-                ? ['required', function ($attr, $value, $fail) use ($user) {
-                    if (mb_strtolower(trim((string) $value)) !== mb_strtolower((string) $user->email)) {
-                        $fail('Your email address is verified and cannot be changed.');
-                    }
-                }]
-                : ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'mobile'      => $user->mobile_verified_at && $user->mobile
-                ? ['required', Rule::in([(string) $user->mobile])]
-                : ['required', 'digits:10'],
+            // Email and mobile (the login IDs) cannot be changed here: any value sent is ignored.
             'designation' => ['nullable', 'string', 'max:255'],
             'region_id'   => ['nullable', 'integer', Rule::exists('art_regions', 'id')
                 ->where('country_id', $user->country_id)->where('status', 1)],
@@ -456,12 +446,6 @@ class ConsoleController extends Controller
             'lastname.required'  => 'Enter Last Name',
             'lastname.regex'     => 'Last Name must contain letters and spaces only',
             'gender.required'    => 'Please select Gender',
-            'email.required'     => 'Enter Email',
-            'email.email'        => 'Enter a valid Email',
-            'email.unique'       => 'This Email is already registered',
-            'mobile.required'    => 'Enter Mobile Number',
-            'mobile.digits'      => 'Mobile number must be exactly 10 digits',
-            'mobile.in'          => 'Your mobile number is verified and cannot be changed.',
             'region_id.exists'   => 'Please select a valid region for your country',
             'city.required'      => 'Please enter City / Town',
         ]);
@@ -469,14 +453,12 @@ class ConsoleController extends Controller
         $first = trim($data['firstname']);
         $last = trim($data['lastname']);
 
-        // Country, role and regno stay unchanged, as in the Blade panel.
+        // Country, role, regno, email and mobile stay unchanged.
         $user->forceFill([
             'firstname'   => $first,
             'lastname'    => $last,
             'full_name'   => trim("$first $last"),
             'gender'      => $data['gender'],
-            'email'       => $user->email_verified_at && $user->email ? $user->email : trim($data['email']),
-            'mobile'      => $user->mobile_verified_at && $user->mobile ? $user->mobile : $data['mobile'],
             'designation' => $data['designation'] ?? null,
             // ZCC officials do not choose a State / UT (their zone is the ZCC's member States).
             'region_id'   => ZccScope::isZcc($user) ? $user->region_id : ($data['region_id'] ?? null),

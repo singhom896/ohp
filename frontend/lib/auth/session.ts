@@ -117,3 +117,11 @@ export function sessionResponse<T>(outcome: SessionCallOutcome<T>, remember: boo
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
+
+/** Login finished (password, or the two-step OTP): set the cookie and return only the user. */
+export function sessionStarted(data: TokenData, message: string, remember: boolean): NextResponse {
+  const res = NextResponse.json({ success: true, message, data: { user: data.user } }, { status: 200 });
+  setSessionCookie(res, data.access_token, remember);
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}

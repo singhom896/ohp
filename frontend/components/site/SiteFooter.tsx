@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { resolveMenuHref } from "@/lib/data/site-navigation";
 import { getFooterMenu, type MenuEntry } from "@/lib/api/public";
 import NewsletterForm from "./NewsletterForm";
+import VisitorCounter from "./VisitorCounter";
 
 type FooterColumn = { heading: string; links: { label: string; href: string; external: boolean }[] };
 
@@ -117,6 +118,7 @@ export default function SiteFooter() {
               <h4 className="footer-heading">Get Opportunity Alerts</h4>
               <p>Subscribe to receive email updates on new performance opportunities posted by Engagement Partners.</p>
               <NewsletterForm />
+              <VisitorCounter />
             </div>
           </div>
         </div>

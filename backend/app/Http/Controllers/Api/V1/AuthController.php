@@ -8,6 +8,7 @@ use App\Models\ArtistProfileRevision;
 use App\Models\EngagementPartnerProfile;
 use App\Models\LoginHistory;
 use App\Models\User;
+use App\Services\TwoFactorService;
 use App\Support\ZccScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,11 @@ use Tymon\JWTAuth\Exceptions\TokenExpiredException;
 /**
  * Stateless JWT authentication for the Next.js frontend.
  *
- *   POST /api/v1/auth/login     { login, password }        -> token + user
+ *   POST /api/v1/auth/login     { login, password }        -> token + user,
+ *                               or { two_factor: { challenge, channel, destination, ... } }
+ *                               while two-step login is on (TwoFactorService)
+ *   POST /api/v1/auth/login/two-factor         { challenge, otp } -> token + user
+ *   POST /api/v1/auth/login/two-factor/resend  { challenge }
  *   POST /api/v1/auth/register  { account_type, first_name, ... } -> user
  *   POST /api/v1/auth/refresh   (Bearer, may be expired)    -> new token + user
  *   GET  /api/v1/auth/me        (Bearer)                    -> user
@@ -84,6 +89,54 @@ class AuthController extends Controller
             return $this->error($reason, 403, 'account_blocked');
         }
 
+        // Two-step login on for this user's role: no token yet, the OTP step
+        // follows (POST auth/login/two-factor with the challenge id).
+        if (TwoFactorService::requiredFor($user)) {
+            $result = app(TwoFactorService::class)->challenge($user);
+            if (! $result['ok']) {
+                return $this->error($result['message'], $result['status'], $result['code'], $result['errors'] ?: null);
+            }
+
+            return $this->success(['two_factor' => $result['data']], $result['message']);
+        }
+
+        return $this->completeLogin($request, $user);
+    }
+
+    /** Second step of a two-step login: { challenge, otp } -> token + user. */
+    public function twoFactorVerify(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'challenge' => ['required', 'string', 'max:128'],
+            'otp'       => ['required', 'digits:6'],
+        ], [
+            'otp.required' => 'Please enter the verification code.',
+            'otp.digits'   => 'The verification code has 6 digits.',
+        ]);
+
+        $result = app(TwoFactorService::class)->verifyChallenge($data['challenge'], $data['otp']);
+        if (! $result['ok']) {
+            return $this->error($result['message'], $result['status'], $result['code'], $result['errors'] ?: null);
+        }
+
+        return $this->completeLogin($request, $result['user']);
+    }
+
+    /** Send the login verification code again: { challenge }. */
+    public function twoFactorResend(Request $request): JsonResponse
+    {
+        $data = $request->validate(['challenge' => ['required', 'string', 'max:128']]);
+
+        $result = app(TwoFactorService::class)->resendChallenge($data['challenge']);
+        if (! $result['ok']) {
+            return $this->error($result['message'], $result['status'], $result['code'], $result['errors'] ?: null);
+        }
+
+        return $this->success($result['data'], $result['message']);
+    }
+
+    private function completeLogin(Request $request, User $user): JsonResponse
+    {
         $token = auth('api')->login($user);
 
         $user->forceFill(['last_login_at' => now()])->save();

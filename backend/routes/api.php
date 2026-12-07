@@ -61,6 +61,12 @@ Route::prefix('v1')->group(function () {
         Route::post('unsubscribe', 'unsubscribe')->middleware('throttle:30,1');
     });
 
+    // Website visitor counter (footer; no login).
+    Route::prefix('public/visitors')->controller(\App\Http\Controllers\Api\V1\VisitorController::class)->group(function () {
+        Route::get('/', 'show')->middleware('throttle:240,1');
+        Route::post('hit', 'hit')->middleware('throttle:10,1');
+    });
+
     // Public registration helpers (form options, email OTP). Outside /auth so the
     // Next.js generic /api proxy can forward them.
     Route::prefix('registration')->controller(\App\Http\Controllers\Api\V1\RegistrationController::class)->group(function () {
@@ -72,12 +78,15 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('login', [AuthController::class, 'login']);
+            // Two-step login (2FA): OTP step after a correct password
+            Route::post('login/two-factor', [AuthController::class, 'twoFactorVerify']);
             Route::post('register', [AuthController::class, 'register']);
             // Forgot / reset password (Next.js /forgot-password, /reset-password)
             Route::post('forgot-password', [\App\Http\Controllers\Api\V1\PasswordResetController::class, 'forgot']);
             Route::post('reset-password', [\App\Http\Controllers\Api\V1\PasswordResetController::class, 'reset']);
         });
         Route::post('reset-password/check', [\App\Http\Controllers\Api\V1\PasswordResetController::class, 'check'])->middleware('throttle:30,1');
+        Route::post('login/two-factor/resend', [AuthController::class, 'twoFactorResend'])->middleware('throttle:6,1');
 
         // First password for admin-created / imported accounts (Next.js /set-password)
         Route::post('password-setup/check', [\App\Http\Controllers\Api\V1\PasswordSetupController::class, 'check'])->middleware('throttle:30,1');
@@ -102,7 +111,6 @@ Route::prefix('v1')->group(function () {
             Route::put('profile', 'updateProfile');
             Route::put('password', 'updatePassword')->middleware('throttle:10,1');
         });
-
         // ---- Artist "My Profile" (roles 5, 6, 7; checked in the controller) ----
         Route::prefix('artist/profile')->controller(\App\Http\Controllers\Api\V1\Artist\ArtistProfileController::class)->group(function () {
             Route::get('/', 'show');
@@ -285,7 +293,8 @@ Route::prefix('v1')->group(function () {
         ];
 
         // Extra read endpoints some forms need (must be registered before {id}).
-        Route::get('content/menus', [Console\ContentController::class, 'menus'])->middleware('api.permission:/content,create|edit');
+        Route::patch('roles/{id}/two-factor', [Console\RoleController::class, 'twoFactor'])->whereNumber('id')->middleware('api.permission:/role,edit');
+        Route::get('content/menus',[Console\ContentController::class, 'menus'])->middleware('api.permission:/content,create|edit');
         Route::get('documents/options', [Console\DocumentController::class, 'options'])->middleware('api.permission:/documents,create|edit');
         Route::get('users/options', [Console\UserController::class, 'options'])->middleware('api.permission:/users,create|edit');
         Route::get('modules/options', [Console\ModuleController::class, 'options'])->middleware('api.permission:/modules,create|edit');

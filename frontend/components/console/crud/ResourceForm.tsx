@@ -1,15 +1,16 @@
 "use client";
 
-// Generic create/edit page, modelled on the panel's createEdit.blade.php files:
-// title + Back button, error list, `form.form-box` with x-*-input fields in a
-// Bootstrap grid, Submit/Update + Reset. Server-side validation (422) errors
-// are shown under each field, like @error().
+// Generic create/edit page in the designer card (ui/FormCard, same look as
+// Update Profile): header with title + Back, one section with the fields two
+// per row, footer with Reset + Submit/Update. Server-side validation (422)
+// errors are shown under each field, like @error().
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { ErrorList, FileInput, FormButtons, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
+import { ErrorBox, Loader } from "../ui/PageHeader";
+import FormCard, { FormFooter, FormSection } from "../ui/FormCard";
+import { ErrorList, FileInput, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
 import { success } from "../ui/alerts";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import RichTextEditor from "../ui/RichTextEditor";
@@ -116,24 +117,26 @@ export default function ResourceForm({ config, id }: Props) {
 
   const title = config.title ? config.title(editing) : `${editing ? "Edit" : "Create"} ${config.entity}`;
 
+  const icon = editing ? "bi-pencil-square" : "bi-plus-square";
+
   if (editing && item.loading && !item.data) return <Loader />;
   if (editing && item.error) {
     return (
       <div className="container-fluid">
-        <PageHeader title={title} backHref={config.listHref} />
-        <ErrorBox message={item.error} />
+        <FormCard title={title} icon={icon} backHref={config.listHref}>
+          <div className="p-4"><ErrorBox message={item.error} /></div>
+        </FormCard>
       </div>
     );
   }
 
   return (
     <div className="container-fluid">
-      <PageHeader title={title} backHref={config.listHref} />
       <ErrorList errors={errors} message={message} />
 
-      <div className="row justify-content-between py-2">
-        <div className="col-xl-12 col-12 mb-md-0 mb-3">
-          <form onSubmit={submit} className="form-box" noValidate {...liveCheck(setErrors)}>
+      <FormCard title={title} icon={icon} backHref={config.listHref}>
+          <form onSubmit={submit} className="form-box pf-form" noValidate {...liveCheck(setErrors)}>
+            <FormSection title={`${config.entity} Details`} icon="bi-card-text">
             <div className="row">
               {config.fields.map((f) => {
                 if (f.hidden || (f.showIf && !f.showIf(effective))) return null;
@@ -144,7 +147,7 @@ export default function ResourceForm({ config, id }: Props) {
                 const common = { name: f.name, label: f.label, required, error: err, help: f.help };
 
                 return (
-                  <div key={f.name} className={`${f.col ?? "col-lg-3"} mb-3`}>
+                  <div key={f.name} className={`${cardCol(f.col)} mb-3`}>
                     {f.type === "select" ? (
                       <SelectInput
                         {...common}
@@ -209,17 +212,6 @@ export default function ResourceForm({ config, id }: Props) {
                 );
               })}
 
-              <FormButtons
-                editing={editing}
-                busy={busy}
-                onReset={() => {
-                  setValues(initial);
-                  setFiles({});
-                  setErrors({});
-                  setMessage(null);
-                }}
-              />
-
               {config.fields.filter((f) => f.preview).map((f) => (
                 <ImagePreview
                   key={f.name}
@@ -229,11 +221,44 @@ export default function ResourceForm({ config, id }: Props) {
                 />
               ))}
             </div>
+            </FormSection>
+
+            <FormFooter>
+              <button
+                type="reset"
+                className="border-btn rounded-2"
+                disabled={busy}
+                onClick={() => {
+                  setValues(initial);
+                  setFiles({});
+                  setErrors({});
+                  setMessage(null);
+                }}
+              >
+                Reset
+              </button>
+              <button type="submit" className="cms-btn rounded-2" disabled={busy}>
+                {busy && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
+                {editing ? "Update" : "Submit"}
+              </button>
+            </FormFooter>
           </form>
-        </div>
-      </div>
+      </FormCard>
     </div>
   );
+}
+
+/**
+ * Card layout, at most 3 fields per row, from the field's `col`:
+ *   small fields (col-*-1…4, or no col)  -> 3 per row on large screens, 2 on tablets
+ *   wide fields  (col-*-5…11)            -> 2 per row
+ *   full width   (col-*-12)              -> whole row
+ */
+function cardCol(col?: string): string {
+  const span = Number(col?.match(/\bcol(?:-[a-z]+)?-(\d+)\b/)?.[1] ?? 3);
+  if (span >= 12) return "col-12";
+  if (span <= 4) return "col-md-6 col-lg-4";
+  return "col-md-6";
 }
 
 /** Several options as checkboxes in a scrollable box. */

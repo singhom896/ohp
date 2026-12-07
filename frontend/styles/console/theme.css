@@ -57,8 +57,10 @@ body { background: var(--oh-page); }
 .oh-gov .oh-gov-text strong {
     font-size: clamp(11.5px, 1.95vw, 16px);
 }
+/* Hindi name (संस्कृति मंत्रालय): same size and weight as the English name. */
 .oh-gov .oh-gov-text span {
     font-size: clamp(11.5px, 1.95vw, 16px);
+    font-weight: 700;
 }
 .oh-emblem { flex: 0 0 auto; display: block; height: calc(var(--oh-header-h) - 14px); width: auto; }
 .oh-gov-text { line-height: 1.12; min-width: 0; white-space: nowrap; }
@@ -1270,7 +1272,9 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
    The left column (Ministry of Culture block + menu) is one mehrab (onion
    arch) from the very top of the page: the pointed crown with its gold edge
    and finial sits on the Ministry of Culture block, which then runs straight
-   down into the sidebar. Desktop only; tablets / phones keep the small block. */
+   down into the sidebar. Both shoulders of the arch meet the column's edges
+   straight (vertical, no step / flare at the corners).
+   Desktop only; tablets / phones keep the small block. */
 @media (min-width: 993px) {
     :root { --oh-crown-h: calc(var(--oh-header-h) * 0.42); }
     .oh-gov {
@@ -1281,7 +1285,7 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         padding: var(--oh-crown-h) clamp(10px, 1vw, 18px) 4px;
         justify-content: center;
         gap: 8px;
-        --mehrab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M150 0 C146 14 132 24 106 31 C52 44 16 52 12 80 L12 86 L0 92 L0 100 L300 100 L300 92 L288 86 L288 80 C284 52 248 44 194 31 C168 24 154 14 150 0 Z'/%3E%3C/svg%3E");
+        --mehrab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M150 0 C146 14 132 24 106 31 C52 44 0 52 0 80 L0 100 L300 100 L300 80 C300 52 248 44 194 31 C168 24 154 14 150 0 Z'/%3E%3C/svg%3E");
         -webkit-mask-image: var(--mehrab), linear-gradient(#000, #000);
         mask-image: var(--mehrab), linear-gradient(#000, #000);
         -webkit-mask-size: 100% calc(var(--oh-crown-h) * 2), 100% calc(100% - var(--oh-crown-h) * 2 + 1px);
@@ -1300,7 +1304,7 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         right: 0;
         height: calc(var(--oh-crown-h) * 2);
         pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 92 L12 86 L12 80 C16 52 52 44 106 31 C132 24 146 14 150 0 C154 14 168 24 194 31 C248 44 284 52 288 80 L288 86 L300 92' fill='none' stroke='%23ffc864' stroke-opacity='.85' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") top left / 100% 100% no-repeat;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C0 52 52 44 106 31 C132 24 146 14 150 0 C154 14 168 24 194 31 C248 44 300 52 300 80' fill='none' stroke='%23ffc864' stroke-opacity='.85' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") top left / 100% 100% no-repeat;
     }
     /* Finial at the crown. */
     .oh-gov::after {
@@ -1319,7 +1323,7 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
     /* Emblem and name fit under the crown. */
     .oh-gov .oh-emblem { height: calc(var(--oh-header-h) - var(--oh-crown-h) - 8px); }
     .oh-gov .oh-gov-text strong { font-size: clamp(12px, 1.05vw, 17px); }
-    .oh-gov .oh-gov-text span { font-size: clamp(10.5px, 0.85vw, 14px); }
+    .oh-gov .oh-gov-text span { font-size: clamp(12px, 1.05vw, 17px); }
     /* Same maroon as the sidebar (the straight body of the mehrab; the sidebar art is drawn on it). */
     .oh-gov { background: var(--oh-maroon); }
 }
@@ -1420,3 +1424,234 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 .oh-view-icon, .oh-view-caret { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; line-height: 1; }
 .oh-view-icon { left: 11px; font-size: 15px; color: var(--oh-wine); }
 .oh-view-caret { right: 11px; font-size: 12px; color: var(--oh-muted); }
+
+/* ===================================================================
+   Update Profile (console/modules/account.tsx -> ProfilePage)
+   Sectioned form, 2 inputs per row.
+   =================================================================== */
+
+/* Designer card around the form: maroon header band with a gold rule,
+   cream section panels, footer bar with the buttons. */
+.pf-shell {
+    max-width: 1180px;
+    margin: 0 auto 24px;
+    background: #fff;
+    border: 1px solid #efe2d2;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(94, 18, 48, 0.08);
+    overflow: hidden;
+}
+.pf-shell-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 20px 26px;
+    color: #fff;
+    background:
+        radial-gradient(circle at 92% 10%, rgba(255, 200, 100, 0.28), transparent 40%),
+        linear-gradient(120deg, var(--oh-wine-deep) 0%, var(--oh-wine) 55%, #a8452a 100%);
+    border-bottom: 3px solid var(--oh-gold);
+}
+.pf-shell .pf-shell-head h1 { margin: 0 !important; font-size: 1.35rem !important; font-weight: 700 !important; color: #fff !important; line-height: 1.25; }
+.pf-shell-icon {
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    color: var(--oh-wine-deep);
+    background: linear-gradient(135deg, #fff6e6, #f3dcb0);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.pf-shell .pf-form {
+    margin: 0;
+    padding: 24px 26px 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.pf-section {
+    margin: 0 0 18px;
+    padding: 18px 20px 6px;
+    min-width: 0;
+    background: #fffaf5;
+    border: 1px solid #f1e5d6;
+    border-left: 4px solid var(--oh-gold);
+    border-radius: 12px;
+}
+.pf-section > legend {
+    float: none;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--oh-wine-deep);
+}
+.pf-section > legend i {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--oh-wine), var(--oh-orange, #c96f27));
+}
+.pf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px -26px 0;
+    padding: 16px 26px;
+    background: #fbf3ea;
+    border-top: 1px solid #efe2d2;
+}
+@media (max-width: 575.98px) {
+    .pf-shell-head, .pf-shell .pf-form { padding-left: 16px; padding-right: 16px; }
+    .pf-actions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+    .pf-section { padding: 14px 12px 4px; }
+}
+/* "Cannot be changed" tag on the read-only Account section. */
+.pf-section > legend .pf-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #7a6a60;
+    background: #f2e8dc;
+}
+.pf-section > legend .pf-locked i {
+    width: auto;
+    height: auto;
+    font-size: 0.7rem;
+    color: #7a6a60;
+    background: none;
+}
+
+/* Console form inputs (ui/fields.tsx): one-line fields are pill-shaped
+   (fully round ends). Multi-line ones (textarea, multi-select chips) keep a
+   large curve, since a pill would distort them. */
+.form-box .input-group,
+.form-box .radio-field {
+    border-radius: 999px !important;
+}
+.form-box .input-group > :first-child {
+    border-top-left-radius: 999px !important;
+    border-bottom-left-radius: 999px !important;
+}
+.form-box .input-group > :last-child {
+    border-top-right-radius: 999px !important;
+    border-bottom-right-radius: 999px !important;
+}
+.form-box .input-group > .input-group-text:first-child { padding-left: 20px; }
+.form-box .input-group > .form-control:last-child,
+.form-box .input-group > .form-select:last-child { padding-right: 20px; }
+.form-box .input-group > .form-select:last-child { background-position: right 18px center; padding-right: 40px; }
+
+.form-box textarea,
+.form-box .input-group.ms-group,
+.form-box .input-group:has(> textarea) {
+    border-radius: 24px !important;
+}
+.form-box .input-group.ms-group > :first-child,
+.form-box .input-group:has(> textarea) > :first-child {
+    border-top-left-radius: 20px !important;
+    border-bottom-left-radius: 20px !important;
+}
+.form-box .input-group.ms-group > :last-child,
+.form-box .input-group:has(> textarea) > :last-child {
+    border-top-right-radius: 24px !important;
+    border-bottom-right-radius: 24px !important;
+}
+
+/* Input icons: larger, and "bold" (Bootstrap Icons ignore font-weight, so a
+   thin stroke of the same colour thickens the glyph). */
+.form-box .input-group-text .bi {
+    font-size: 19px;
+    line-height: 1;
+    -webkit-text-stroke: 0.6px currentColor;
+}
+
+/* Back button in the form card header (ui/FormCard). */
+.pf-shell-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 99px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #fff !important;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 200, 100, 0.55);
+    transition: background 0.15s;
+}
+.pf-shell-back:hover, .pf-shell-back:focus-visible { background: rgba(255, 255, 255, 0.26); }
+
+/* Custom forms (My Profile, Post an Opportunity, partner Update Profile) inside
+   the form card: their .ap-section panels and .ap-actions bar take the same
+   look as .pf-section / .pf-actions. */
+.pf-shell .ap-section {
+    margin: 0 0 18px;
+    padding: 18px 20px 8px;
+    background: #fffaf5;
+    border: 1px solid #f1e5d6;
+    border-left: 4px solid var(--oh-gold);
+    border-radius: 12px;
+    box-shadow: none;
+}
+.pf-shell .ap-section-head {
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 1px dashed #ead9c4;
+}
+.pf-shell .ap-section-head > .bi {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--oh-wine), var(--oh-orange, #c96f27));
+}
+.pf-shell .ap-section-head h2 { font-size: 1rem !important; }
+.pf-shell .ap-actions {
+    flex-wrap: wrap;
+    margin: 6px -26px 0;
+    padding: 16px 26px;
+    background: #fbf3ea;
+    border-top: 1px solid #efe2d2;
+}
+@media (max-width: 575.98px) {
+    .pf-shell .ap-actions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+    .pf-shell .ap-section { padding: 14px 12px 4px; }
+}
+
+/* Form card: never more than 3 inputs in a row. Narrow Bootstrap columns
+   (col-lg-1/2/3) used inside the custom forms widen to a third. */
+@media (min-width: 992px) {
+    .pf-shell .row > .col-lg-1,
+    .pf-shell .row > .col-lg-2,
+    .pf-shell .row > .col-lg-3 {
+        flex: 0 0 auto;
+        width: 33.33333333%;
+    }
+}

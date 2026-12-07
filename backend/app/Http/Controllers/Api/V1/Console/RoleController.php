@@ -23,6 +23,7 @@ class RoleController extends Controller
             'status'            => (int) $r->active,
             'users_count'       => $r->users_count,
             'permissions_count' => $r->permissions_count,
+            'two_factor_login'  => (int) $r->two_factor_login,
         ]);
 
         return $this->success(['items' => $items]);
@@ -58,6 +59,20 @@ class RoleController extends Controller
 
         return $this->success(['status' => (int) $role->active],
             $role->active ? 'Role activated successfully.' : 'Role deactivated successfully.');
+    }
+
+    /** "2FA (Login)" switch: OTP after the password for every user of this role. */
+    public function twoFactor(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['status' => ['required', 'boolean']]);
+        $role = Role::findOrFail($id);
+
+        $role->two_factor_login = (bool) $data['status'];
+        $role->save();
+
+        return $this->success(['status' => (int) $role->two_factor_login], $role->two_factor_login
+            ? "Two-step login (OTP) is now required for {$role->name} users."
+            : "Two-step login (OTP) is turned off for {$role->name} users.");
     }
 
     private function save(Request $request, ?Role $role): JsonResponse

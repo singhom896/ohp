@@ -24,6 +24,16 @@ return [
     'email_enabled'  => (bool) env('OTP_EMAIL_ENABLED', true),
     'mobile_enabled' => (bool) env('OTP_MOBILE_ENABLED', true),
 
+    // Two-step login (2FA): after a correct password + captcha, every user must
+    // enter a 6-digit OTP before signing in (App\Services\TwoFactorService).
+    //   TWO_FACTOR_LOGIN_ENABLED=true|false
+    //   TWO_FACTOR_LOGIN_CHANNEL=email|mobile   where the code goes first; the other
+    //                                           one is used when that cannot be sent
+    'two_factor_login' => [
+        'enabled' => (bool) env('TWO_FACTOR_LOGIN_ENABLED', true),
+        'channel' => env('TWO_FACTOR_LOGIN_CHANNEL', 'email'),
+    ],
+
     'sms' => [
         // Master switch (MOBILE_SMS_ENABLED in backend/.env). false = no SMS is
         // sent anywhere on OHP and the mobile OTP step is hidden (no errors).

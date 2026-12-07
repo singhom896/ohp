@@ -324,19 +324,3 @@ export function ErrorList({ errors, message }: { errors: Record<string, string[]
     </div>
   );
 }
-
-export function FormButtons({ editing, busy, onReset }: { editing: boolean; busy: boolean; onReset?: () => void }) {
-  return (
-    <div className="col-lg-12 my-4">
-      <div className="d-flex justify-content-end align-items-center gap-3">
-        <button type="submit" className="cms-btn rounded-2" disabled={busy}>
-          {busy && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
-          {editing ? "Update" : "Submit"}
-        </button>
-        <button type="reset" className="border-btn rounded-2" onClick={onReset} disabled={busy}>
-          Reset
-        </button>
-      </div>
-    </div>
-  );
-}

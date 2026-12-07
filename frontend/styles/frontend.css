@@ -1077,6 +1077,17 @@ footer.site-footer .newsletter p{position:relative;margin:0 0 22px;color:var(--f
 }
 .newsletter-form button:hover{background:#c96916}
 
+/* Visitor count (components/site/VisitorCounter.tsx), bottom of the newsletter box */
+footer.site-footer .visitor-count{
+  position:relative;display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:16px;
+  border-top:1px dashed rgba(226,183,90,.35);font-size:15px;color:var(--f-text);
+}
+footer.site-footer .visitor-count i{color:var(--f-saffron);font-size:18px}
+footer.site-footer .visitor-count b{
+  margin-left:auto;padding:4px 14px;border:1px solid rgba(226,183,90,.55);border-radius:8px;
+  background:rgba(10,25,52,.6);color:var(--f-gold);font-size:16px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;
+}
+
 .footer-star{position:absolute;color:rgba(226,183,90,.22);line-height:1;pointer-events:none}
 .footer-star-a{left:2%;bottom:10%;font-size:34px}
 .footer-star-b{left:49%;bottom:4%;font-size:22px}
@@ -1744,8 +1755,8 @@ html.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
 @media(max-width:575px){.op-filters-artists{grid-template-columns:minmax(0,1fr)}}
 
 /* ===== Watermarks (public/assets/site/watermark-*.webp, already dimmed) ===== */
-/* Login, password and registration pages: instruments in the side margins */
-@media screen and (min-width:1240px){.arts-bg{--side:min(calc(50% - 576px),300px);background:url("/assets/site/watermark-left.webp") 0 0/var(--side) auto repeat-y,url("/assets/site/watermark-right.webp") 100% 0/var(--side) auto repeat-y,#fffaf3}}
+/* Login, password and registration pages: instruments (left) and Indian dancers (right) in the side margins */
+@media screen and (min-width:1240px){.arts-bg{--side:min(calc(50% - 576px),300px);background:url("/assets/site/watermark-left-strong.webp") 0 0/var(--side) auto repeat-y,url("/assets/site/watermark-right-dancers.webp") 100% 0/var(--side) auto repeat-y,#fffaf3}}
 /* CMS document: centred mark behind the text */
 @media screen{.cms-page .cms-card{background:url("/assets/site/watermark-square.webp") center/min(80%,620px) auto no-repeat,#fff}}
 /* Home: testimonials */

@@ -15,6 +15,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import FormCard from "../ui/FormCard";
 import { failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 import { socialErrors, socialPayload, type SocialLink } from "@/lib/social";
@@ -198,7 +199,6 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
 
   return (
     <div className="container-fluid ap-page">
-      <PageHeader title="Update Profile" />
       <section className="oh-card ar-hero compact">
         <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
           <span className="pt-logo">{data.profile.logo ? <img src={data.profile.logo} alt="Organisation logo" /> : <i className="bi bi-building" aria-hidden="true" />}</span>
@@ -220,7 +220,8 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
         <div className="alert alert-warning"><i className="bi bi-info-circle me-2" />Still needed: {data.missing.map((m) => FIELD_LABELS[m] ?? m).join(", ")}. You can save your progress and finish later.</div>
       )}
 
-      <form className="form-box ap-form pt-profile" noValidate onSubmit={save} {...liveCheck(setErrors)}>
+      <FormCard title="Update Profile" icon="bi-building-gear">
+      <form className="form-box pf-form ap-form pt-profile" noValidate onSubmit={save} {...liveCheck(setErrors)}>
         <FormErrorNote errors={errors} />
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-building" aria-hidden="true" /><div><h2>Organisation</h2></div></header>
@@ -297,6 +298,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           </button>
         </div>
       </form>
+      </FormCard>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import FormCard from "../ui/FormCard";
 import { confirmAction, confirmDelete, failure, promptText, deleted, success, type Tone } from "../ui/alerts";
 import { FileInput, FormErrorNote, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
@@ -857,11 +858,11 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
 
   return (
     <div className="container-fluid ap-page">
-      <PageHeader title={existing ? `Edit Opportunity ${existing.reference}` : "Post an Opportunity"} backHref={existing ? `/partner/requirements/view?id=${existing.id}` : "/partner/requirements"} />
       {existing && !isDraft && (
         <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />This opportunity is published. {isPublic ? "Saving re-checks the matching; artists who newly match are emailed." : "Invited artists stay on the list."}</div>
       )}
-      <form className="form-box ap-form bk-form" noValidate onSubmit={save} {...liveCheck(setErrors)}>
+      <FormCard title={existing ? `Edit Opportunity ${existing.reference}` : "Post an Opportunity"} icon={existing ? "bi-pencil-square" : "bi-megaphone"} backHref={existing ? `/partner/requirements/view?id=${existing.id}` : "/partner/requirements"}>
+      <form className="form-box pf-form ap-form bk-form" noValidate onSubmit={save} {...liveCheck(setErrors)}>
         <FormErrorNote errors={errors} />
         <section className="ap-section">
           <header className="ap-section-head"><i className="bi bi-calendar-event" aria-hidden="true" /><div><h2>Event Details</h2></div></header>
@@ -1059,6 +1060,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
           </button>
         </div>
       </form>
+      </FormCard>
     </div>
   );
 }

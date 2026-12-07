@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
 import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import FormCard from "../ui/FormCard";
 import { confirmAction, failure, success } from "../ui/alerts";
 import Link from "next/link";
 import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
@@ -541,7 +542,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
   return (
     <div className="container-fluid ap-page" ref={topRef}>
-      <PageHeader title="My Profile" />
 
       <div className="ap-summary">
         <div className="ap-summary-icon"><i className={`bi ${type === "individual" ? "bi-person-badge" : type === "group" ? "bi-people" : "bi-building"}`} aria-hidden="true" /></div>
@@ -618,7 +618,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
         </div>
       )}
 
-      <form className="form-box ap-form" noValidate onSubmit={submit} {...liveCheck(setErrors)}>
+      <FormCard title="My Profile" icon="bi-person-badge">
+      <form className="form-box pf-form ap-form" noValidate onSubmit={submit} {...liveCheck(setErrors)}>
         <FormErrorNote errors={errors} />
         <fieldset disabled={locked} className="ap-fieldset">
         {type === "individual" && (
@@ -979,6 +980,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
           </div>
         )}
       </form>
+      </FormCard>
     </div>
   );
 }

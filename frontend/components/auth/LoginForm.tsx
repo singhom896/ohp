@@ -1,9 +1,127 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ApiError } from "@/lib/api/client";
+import { api, ApiError } from "@/lib/api/client";
+import type { TwoFactorChallenge } from "@/lib/api/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import CaptchaField, { useCaptcha } from "@/components/auth/Captcha";
+
+/** Challenge gone (expired / used / too many codes): back to the password step. */
+const RESTART_CODES = new Set(["two_factor_expired", "two_factor_limit"]);
+
+/**
+ * Second step of a two-step login: the 6-digit code sent to the user's
+ * registered email / mobile. `onRestart` returns to the password form.
+ */
+function TwoFactorStep({ challenge, onRestart }: { challenge: TwoFactorChallenge; onRestart: (message: string | null) => void }) {
+  const { verifyTwoFactor } = useAuth();
+  const [info, setInfo] = useState(challenge);
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [wait, setWait] = useState(challenge.resend_after);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
+
+  const fail = (err: unknown) => {
+    if (err instanceof ApiError && err.code && RESTART_CODES.has(err.code)) return onRestart(err.message);
+    setError(err instanceof ApiError ? err.field("otp") ?? err.message : "Something went wrong. Please try again.");
+  };
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setMessage(null);
+    if (!/^\d{6}$/.test(otp)) {
+      setError("Please enter the 6-digit verification code.");
+      document.getElementById("login-otp")?.focus();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyTwoFactor(info.challenge, otp, false);
+      // AuthProvider redirects to ?next= or the role's dashboard.
+    } catch (err) {
+      fail(err);
+      setOtp("");
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await api.post<Omit<TwoFactorChallenge, "challenge">>("/auth/login/two-factor/resend", { challenge: info.challenge });
+      setInfo({ ...info, ...res.data });
+      setWait(res.data.resend_after);
+      setMessage(res.message);
+    } catch (err) {
+      fail(err);
+      const retry = err instanceof ApiError ? Number(err.field("retry_after")) : NaN;
+      if (retry > 0) setWait(retry);
+    }
+  };
+
+  const where = info.channel === "email" ? "email address" : "mobile number";
+
+  return (
+    <>
+      <div className="alert alert-info py-2" role="status">
+        <i className="bi bi-shield-lock me-2" aria-hidden="true" />
+        For your security, enter the 6-digit code sent to your {where} <b>{info.destination}</b>.
+      </div>
+      {info.debug_otp && <div className="alert alert-secondary py-2 small">Development only — code: {info.debug_otp}</div>}
+      {message && !error && (
+        <div className="alert alert-success py-2" role="status">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="alert alert-danger py-2" role="alert">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={onSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="login-otp">Verification Code</label>
+          <input
+            id="login-otp"
+            name="otp"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="Enter 6-digit code"
+            autoFocus
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            aria-invalid={!!error}
+          />
+        </div>
+        <div className="field">
+          <button className="submit" type="submit" disabled={busy || otp.length !== 6} aria-busy={busy}>
+            {busy ? "Verifying…" : "Verify & Login"}
+          </button>
+        </div>
+        <div className="d-flex justify-content-between small">
+          <button type="button" className="btn btn-link p-0 small" onClick={resend} disabled={busy || wait > 0}>
+            {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
+          </button>
+          <button type="button" className="btn btn-link p-0 small" onClick={() => onRestart(null)} disabled={busy}>
+            Back to login
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
 
 type Field = "login" | "password" | "captcha";
 type Values = Record<Field, string>;
@@ -27,6 +145,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [twoFactor, setTwoFactor] = useState<TwoFactorChallenge | null>(null);
 
   // proxy.ts / AuthProvider add ?reason=expired when a session ran out;
   // /reset-password sends ?reset=1 after a password change.
@@ -63,8 +182,14 @@ export default function LoginForm() {
     setSubmitting(true);
     try {
       // No "Remember me": the session cookie ends when the browser is closed.
-      await login(values.login.trim(), values.password, false, { captcha: values.captcha.trim(), captcha_key: captcha.key });
-      // AuthProvider redirects to ?next= or the role's dashboard.
+      const result = await login(values.login.trim(), values.password, false, { captcha: values.captcha.trim(), captcha_key: captcha.key });
+      // Signed in: AuthProvider redirects to ?next= or the role's dashboard.
+      // Two-step login on: show the OTP step instead.
+      if (result.twoFactor) {
+        setTwoFactor(result.twoFactor);
+        setValues((v) => ({ ...v, password: "", captcha: "" }));
+        setSubmitting(false);
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -78,6 +203,19 @@ export default function LoginForm() {
       setSubmitting(false);
     }
   };
+
+  if (twoFactor) {
+    return (
+      <TwoFactorStep
+        challenge={twoFactor}
+        onRestart={(message) => {
+          setTwoFactor(null);
+          setError(message);
+          captcha.refresh();
+        }}
+      />
+    );
+  }
 
   return (
     <>
