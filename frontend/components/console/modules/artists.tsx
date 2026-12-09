@@ -17,6 +17,7 @@ import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { PreviewCard, RowGrid, type Row } from "../ui/Preview";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { PerformancePanel, type PerformanceCall } from "./artist-performance";
+import { ZccTransferPanel, type TransferTarget, type ZccTransfer } from "./zcc-transfers";
 import type { Attempts } from "../ui/ArtistStatus";
 import { RevisionBadge, Timeline, type Summary } from "./applications";
 
@@ -269,8 +270,14 @@ type PreviewData = {
   performance_required?: boolean;
   changesRequested?: string | null;
   zccs?: { id: number; code: string; name: string; headquarters: string }[];
-  /** Submission x of 3; 1-year lock / permanent block after rejections. */
+  /** Submission x of 3; 6-month lock / permanent block after rejections. */
   attempts?: Attempts;
+  /** ZCC transfer: the pending request, past requests, ZCCs the viewer may transfer to. */
+  zcc_transfer?: ZccTransfer | null;
+  zcc_transfer_history?: ZccTransfer[];
+  transfer_targets?: TransferTarget[];
+  /** A ZCC opened the artist only because of a pending transfer to it: read-only. */
+  view_only?: boolean;
 };
 
 const GENDERS: Record<string, string> = Object.fromEntries(GENDER_OPTIONS.map((g) => [String(g.value), g.label]));
@@ -328,7 +335,7 @@ export function ArtistPreview() {
         "Reject registration?",
         last
           ? `This is rejection ${at!.max} of ${at!.max}: the artist will be blocked permanently.`
-          : `The artist will be locked for one year before the profile can be sent again (rejection ${(at?.rejections ?? 0) + 1} of ${at?.max ?? 3}; after ${at?.max ?? 3} the account is blocked permanently).`,
+          : `The artist will be locked for 6 months before the profile can be sent again (rejection ${(at?.rejections ?? 0) + 1} of ${at?.max ?? 3}; after ${at?.max ?? 3} the account is blocked permanently).`,
         "Yes, reject",
       ))) return;
       remarks = await promptText("Reject registration", "Reason for rejection (sent to the applicant)", true);
@@ -440,6 +447,13 @@ export function ArtistPreview() {
     <div className="container-fluid">
       <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
 
+      {data.view_only && (
+        <div className="alert alert-warning">
+          <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
+          <b>Transfer request:</b> {dash(data.zcc_transfer?.from_zcc)} asks your ZCC to take over this artist. You can view the profile;
+          it moves to your ZCC only when you accept the request (panel on the right, or ZCC Transfers).
+        </div>
+      )}
       {data.rejectionReason && Number(a.verified_status) === 2 && (
         <div className="alert alert-danger"><b>Rejection reason:</b> {data.rejectionReason}</div>
       )}
@@ -525,15 +539,17 @@ export function ArtistPreview() {
             )}
           </div>
 
+          <PerformancePanel artistId={id} calls={data.performances ?? []} canSchedule={data.can_change_status} canClose={data.can_close_performance} onChanged={reload} />
+
           {data.can_change_status && (
             <div className="d-grid gap-2 mt-3">
               {data.performance_required && (
                 <div className="alert alert-warning small mb-0">
                   <i className="bi bi-mic me-1" aria-hidden="true" />
-                  Call the applicant for a performance (online or offline) below and mark it completed. Approve and Reject are enabled after that.
+                  Call the applicant for a performance (online or offline) above and mark it completed before rejecting. You can approve without a performance.
                 </div>
               )}
-              <button type="button" className="btn btn-success" disabled={busy || data.performance_required} onClick={() => decide("approved")}>
+              <button type="button" className="btn btn-success" disabled={busy} onClick={() => decide("approved")}>
                 <i className="bi bi-check-lg me-1" /> Approve
               </button>
               <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => decide("returned")}>
@@ -545,7 +561,7 @@ export function ArtistPreview() {
             </div>
           )}
 
-          <PerformancePanel artistId={id} calls={data.performances ?? []} canSchedule={data.can_change_status} canClose={data.can_close_performance} onChanged={reload} />
+          <ZccTransferPanel artistId={id!} pending={data.zcc_transfer} history={data.zcc_transfer_history} targets={data.transfer_targets} onChanged={reload} />
 
           {data.zccs && (
             <div className="pv-zcc">

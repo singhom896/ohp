@@ -45,8 +45,6 @@ async function PageBody({ params }: Props) {
   if (!page) notFound();
 
   const doc = cmsDocument(page.content);
-  // "On this page" for longer pages (3+ sections).
-  const toc = doc.headings.length >= 3 ? doc.headings : [];
 
   return (
     <>
@@ -57,17 +55,7 @@ async function PageBody({ params }: Props) {
             <h2>{page.title}</h2>
             <span className="cms-head-bar" aria-hidden="true" />
           </div>
-          <div className={`cms-layout${toc.length ? " has-toc" : ""}`}>
-            {toc.length > 0 && (
-              <aside className="cms-toc" aria-label="On this page">
-                <div className="cms-toc-title"><i className="bi bi-list-ul" aria-hidden="true" /> On this page</div>
-                <ol>
-                  {toc.map((h) => (
-                    <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>
-                  ))}
-                </ol>
-              </aside>
-            )}
+          <div className="cms-layout">
             <article className="cms-card">
               <div className="cms-content" dangerouslySetInnerHTML={{ __html: doc.html }} />
             </article>

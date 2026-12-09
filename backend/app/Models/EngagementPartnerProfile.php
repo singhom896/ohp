@@ -22,6 +22,7 @@ class EngagementPartnerProfile extends Model
         'Corporate',
         'Cultural Institution',
         'Government Department',
+        'Individual',
     ];
 
     /** Profile fields that must be filled before the partner can post opportunities. */

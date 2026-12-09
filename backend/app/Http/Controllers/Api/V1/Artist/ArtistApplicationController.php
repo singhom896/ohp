@@ -63,7 +63,7 @@ class ArtistApplicationController extends Controller
             'mode'            => $approval ? 'request' : 'direct',
             // The Zonal Cultural Centre of the artist's State / UT ("Under review at ...").
             'zcc_name'        => \App\Support\ZccScope::nameFor($user),
-            // Rejected registration: 1-year lock, 3 submissions at most.
+            // Rejected registration: 6-month lock, 3 submissions at most.
             'attempts'        => \App\Support\RegistrationAttempts::state($user),
             'initial_rejection' => $this->revisions->initialRejection($user),
             'changes_requested' => (int) $user->verified_status === 3

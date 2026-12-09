@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
  * How often an artist may send the registration to the Zonal Cultural Centre.
  *
  *  - The artist submits the profile; the ZCC verifies it (art form, performance link).
- *  - Each rejection by the ZCC locks the artist for one year: the corrected profile
+ *  - Each rejection by the ZCC locks the artist for 6 months: the corrected profile
  *    can be sent again only after users.resubmit_after.
  *  - At most 3 submissions: the 3rd rejection blocks the account permanently
  *    (users.registration_blocked_at); the artist can no longer sign in.
@@ -22,7 +22,7 @@ final class RegistrationAttempts
 {
     public const MAX = 3;
 
-    public const LOCK_MONTHS = 12;
+    public const LOCK_MONTHS = 6;
 
     /** Record a ZCC rejection of the registration. Call inside the decision's transaction. */
     public static function recordRejection(int $userId): void

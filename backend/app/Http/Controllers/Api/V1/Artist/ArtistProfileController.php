@@ -162,7 +162,7 @@ class ArtistProfileController extends Controller
             'initial_rejection' => $this->revisions->initialRejection($user),
             // Identity details already on record are read-only for the artist.
             'identity_locked' => $this->profiles->lockedIdentityFields($user),
-            // Rejected registration: 1-year lock, 3 submissions at most.
+            // Rejected registration: 6-month lock, 3 submissions at most.
             'attempts'        => \App\Support\RegistrationAttempts::state($user),
             'zcc_name'        => \App\Support\ZccScope::nameFor($user),
         ] + $this->profiles->formPayload($snapshot, fn (?string $p) => $this->uploadUrl($p));

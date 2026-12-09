@@ -104,7 +104,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $artist = \App\Models\User::query()->whereIn('role_id', [5, 6, 7])->findOrFail($id);
 
         if (ZccScope::isZcc()) {
-            ZccScope::authorize($artist);
+            ZccScope::authorizeView($artist); // incl. a ZCC asked to take the artist over
         } elseif (hasCountryAccess()) {
             abort_if((int) $artist->country_id !== (int) $this->countryId(), 403, 'You can view registrations only for your assigned country.');
         }
@@ -120,7 +120,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $artist = $data['artist'];
 
         if (ZccScope::isZcc()) {
-            ZccScope::authorize($artist);
+            ZccScope::authorizeView($artist); // incl. a ZCC asked to take the artist over (read-only)
         } elseif (hasCountryAccess()) {
             abort_if(
                 (int) $artist->country_id !== (int) $this->countryId(),
@@ -152,11 +152,22 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $data['changesRequested'] = (int) $artist->verified_status === 3
             ? \DB::table('artist_status_histories')->where('user_id', $artist->id)->where('new_status', 3)->latest('id')->value('remarks')
             : null;
-        // Submission x of 3, 1-year lock and permanent block after the 3rd rejection.
+        // Submission x of 3, 6-month lock and permanent block after the 3rd rejection.
         $data['attempts'] = \App\Support\RegistrationAttempts::state($artist);
-        // Every ZCC whose member States include this artist's State / UT.
+        // The ZCC the artist was transferred to, otherwise every ZCC whose member States include the artist's State / UT.
         $data['zccs'] = ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($artist))->orderBy('position')
             ->get(['id', 'code', 'name', 'headquarters']);
+        // ZCC transfer: pending request, past requests, and the ZCCs this viewer may transfer the artist to.
+        $transfers = app(\App\Services\ZccTransferService::class);
+        $data['zcc_transfer'] = $transfers->pendingFor((int) $artist->id, auth()->user());
+        $data['zcc_transfer_history'] = $transfers->historyFor((int) $artist->id, auth()->user());
+        $data['transfer_targets'] = $this->can('/zcc-transfers', 'create') ? $transfers->targetsFor($artist, auth()->user()) : [];
+        // Opened only because of a pending transfer to the viewer's ZCC: read-only until accepted.
+        $data['view_only'] = ZccScope::isZcc() && ! ZccScope::canAccess($artist);
+        if ($data['view_only']) {
+            $data['can_change_status'] = false;
+            $data['can_close_performance'] = false;
+        }
 
         return $this->success($data);
     }

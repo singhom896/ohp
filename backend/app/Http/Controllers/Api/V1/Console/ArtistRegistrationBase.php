@@ -589,10 +589,10 @@ protected function artistList(array $filters, int $perPage = 15)
             };
             $remarks = trim($validated['remarks'] ?? '');
 
-            // A ZCC sees the artist perform (online / offline) before approving or rejecting.
-            if (in_array($newStatus, [1, 2], true) && ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $user->id)) {
+            // A ZCC may approve straight away, but must see the artist perform (online / offline) before rejecting.
+            if ($newStatus === 2 && ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $user->id)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Call the applicant for a performance (online or offline) and mark it completed before approving or rejecting the registration.',
+                    'status' => 'Call the applicant for a performance (online or offline) and mark it completed before rejecting the registration.',
                 ]);
             }
 
@@ -608,7 +608,7 @@ protected function artistList(array $filters, int $perPage = 15)
                     'updated_at' => now(),
                 ]);
 
-            // Rejection: 1-year lock before resubmitting; the 3rd rejection blocks permanently.
+            // Rejection: 6-month lock before resubmitting; the 3rd rejection blocks permanently.
             if ($newStatus === 2) {
                 \App\Support\RegistrationAttempts::recordRejection((int) $user->id);
             }

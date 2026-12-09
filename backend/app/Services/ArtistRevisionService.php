@@ -95,7 +95,7 @@ class ArtistRevisionService
 
             $submit = $action === 'submit';
             if ($submit) {
-                // Rejected registration: 1-year lock, at most 3 submissions.
+                // Rejected registration: 6-month lock, at most 3 submissions.
                 \App\Support\RegistrationAttempts::assertCanResubmit($locked);
             }
             $data = [

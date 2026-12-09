@@ -12,7 +12,7 @@ const PATHS: { id: RegisterPath; icon: string; title: string; desc: string; poin
   {
     id: "artist",
     icon: "🎭",
-    title: "Artist / Group / Organisation",
+    title: "Register as Artist",
     desc: "Register as an Individual Artist, Artist Group or Organisation / Institute / Business Entity to create an artistic profile, showcase your portfolio and discover opportunities.",
     points: ["Individual Artist", "Artist Group (Leader Details)", "Organisation / Institute / Business Entity"],
   },
@@ -20,8 +20,8 @@ const PATHS: { id: RegisterPath; icon: string; title: string; desc: string; poin
     id: "partner",
     icon: "🤝",
     title: "Register as Engagement Partner",
-    desc: "Register as a Hotel, Event Organizer, Corporate, Cultural Institution or Government Department to discover artists and manage performance opportunities.",
-    points: ["Hotels & Wedding / Event / Festival Organisers", "Corporates & Cultural Institutions", "Government Departments"],
+    desc: "Register as a Hotel, Event Organizer, Corporate, Cultural Institution, Government Department or as an Individual to discover artists and manage performance opportunities.",
+    points: ["Hotels & Wedding / Event / Festival Organisers", "Corporates & Cultural Institutions", "Government Departments & Individuals"],
   },
 ];
 

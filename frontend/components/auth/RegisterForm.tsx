@@ -604,10 +604,10 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
     <>
       <div className="intro">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div className="kicker">{isPartner ? "ENGAGEMENT PARTNER REGISTRATION" : "ARTIST / GROUP / ORGANISATION REGISTRATION"}</div>
+          <div className="kicker">{isPartner ? "ENGAGEMENT PARTNER REGISTRATION" : "ARTIST REGISTRATION"}</div>
           {onChangePath && (
             <button type="button" className="reg-switch" onClick={onChangePath}>
-              ← Register as {isPartner ? "Artist / Group / Organisation" : "Engagement Partner"} instead
+              ← Register as {isPartner ? "Artist" : "Engagement Partner"} instead
             </button>
           )}
         </div>

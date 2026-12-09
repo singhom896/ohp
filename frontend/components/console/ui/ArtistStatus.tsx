@@ -56,7 +56,7 @@ export type Attempts = { max: number; rejections: number; submission: number; le
 
 const ddmmyyyy = (iso: string | null) => (iso ? iso.split("-").reverse().join("-") : "");
 
-/** Rejected registration: 1-year lock before resubmitting, permanent block after the 3rd rejection. */
+/** Rejected registration: 6-month lock before resubmitting, permanent block after the 3rd rejection. */
 export function AttemptsNotice({ a }: { a: Attempts | null | undefined }) {
   if (!a || a.rejections < 1) return null;
   if (a.blocked) {
@@ -71,7 +71,7 @@ export function AttemptsNotice({ a }: { a: Attempts | null | undefined }) {
       <b><i className="bi bi-lock me-2" aria-hidden="true" />Rejected {a.rejections} of {a.max} allowed times.</b>
       <div className="small mt-1">
         {a.locked
-          ? <>You can send your corrected profile to the ZCC again from <b>{ddmmyyyy(a.resubmit_after)}</b> (one year after the rejection). </>
+          ? <>You can send your corrected profile to the ZCC again from <b>{ddmmyyyy(a.resubmit_after)}</b> (6 months after the rejection). </>
           : <>You can now correct your profile and send it to the ZCC again. </>}
         After {a.max} rejections the account is blocked permanently.
       </div>

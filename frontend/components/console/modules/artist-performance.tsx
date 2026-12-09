@@ -1,6 +1,6 @@
 "use client";
 
-// Artist Registration Preview -> Call for Performance (physical / online). Required before a ZCC approves / rejects (optional for Admin / Ministry).
+// Artist Registration Preview -> Call for Performance (physical / online). Required before a ZCC rejects (approval does not need one) (optional for Admin / Ministry).
 // API: POST /artists/{id}/performance, PATCH /artists/{id}/performance/{callId}.
 import { useState } from "react";
 import { http } from "@/lib/api/http";

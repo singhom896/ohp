@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  * (states.id, from registration / My Profile); older admin-created or imported
  * records only have users.region_id (art_regions.id), used as the fallback.
  * States can belong to several ZCCs, so more than one ZCC may manage an artist.
+ * An artist transferred to another ZCC (accepted ZCC transfer, users.assigned_zcc_id)
+ * is managed only by that ZCC, whatever the State.
  *
  * A ZCC account that is not linked to a ZCC (users.zcc_id null) sees no artists.
  * Every other role is unaffected by this class.
@@ -87,12 +89,19 @@ final class ZccScope
 
         $zccId = self::zccId($viewer);
 
-        return $query->where(function ($w) use ($alias, $cov) {
-            $w->whereIn("{$alias}.state", $cov['states'] ?: [-1])
-                ->orWhere(fn ($r) => $r->whereNull("{$alias}.state")->whereIn("{$alias}.region_id", $cov['regions'] ?: [-1]));
-        })
-            // A State shared by several ZCCs: the artist may have chosen one of them.
-            ->where(fn ($w) => $w->whereNull("{$alias}.preferred_zcc_id")->orWhere("{$alias}.preferred_zcc_id", $zccId));
+        return $query->where(function ($top) use ($alias, $cov, $zccId) {
+            // Transferred to this ZCC (accepted ZCC transfer): managed here whatever the State.
+            $top->where("{$alias}.assigned_zcc_id", $zccId)
+                ->orWhere(function ($byState) use ($alias, $cov, $zccId) {
+                    $byState->whereNull("{$alias}.assigned_zcc_id")
+                        ->where(function ($w) use ($alias, $cov) {
+                            $w->whereIn("{$alias}.state", $cov['states'] ?: [-1])
+                                ->orWhere(fn ($r) => $r->whereNull("{$alias}.state")->whereIn("{$alias}.region_id", $cov['regions'] ?: [-1]));
+                        })
+                        // A State shared by several ZCCs: the artist may have chosen one of them.
+                        ->where(fn ($w) => $w->whereNull("{$alias}.preferred_zcc_id")->orWhere("{$alias}.preferred_zcc_id", $zccId));
+                });
+        });
     }
 
     /** ZCCs whose member States include this State / UT: [{id, code, name, headquarters}]. */
@@ -136,19 +145,45 @@ final class ZccScope
         abort_unless(self::canAccess($artist, $viewer), 403, 'This artist is not in a State / UT of your Zonal Cultural Centre.');
     }
 
-    /** ZCC ids whose member States include the artist's State / UT. */
+    /**
+     * May this viewer open the artist read-only? As canAccess(), plus a ZCC that was
+     * asked to take the artist over (pending ZCC transfer) so it can decide on it.
+     */
+    public static function canView(object $artist, ?User $viewer = null): bool
+    {
+        $viewer ??= Auth::user();
+
+        return self::canAccess($artist, $viewer)
+            || (self::isZcc($viewer) && isset($artist->id) && self::zccId($viewer)
+                && DB::table('zcc_transfers')->where('user_id', $artist->id)->where('to_zcc_id', self::zccId($viewer))->where('status', 'pending')->exists());
+    }
+
+    public static function authorizeView(object $artist, ?User $viewer = null): void
+    {
+        abort_unless(self::canView($artist, $viewer), 403, 'This artist is not in a State / UT of your Zonal Cultural Centre.');
+    }
+
+    /**
+     * ZCC ids that manage the artist: the ZCC it was transferred to, otherwise
+     * the ZCCs whose member States include the artist's State / UT.
+     */
     public static function zccIdsFor(object $artist): array
     {
         $state = $artist->state ?? null;
         $region = $artist->region_id ?? null;
         $preferred = $artist->preferred_zcc_id ?? null;
-        $hasPreferred = $artist instanceof User
-            ? array_key_exists('preferred_zcc_id', $artist->getAttributes())
-            : property_exists($artist, 'preferred_zcc_id');
+        $assigned = $artist->assigned_zcc_id ?? null;
+        $loaded = fn (string $col) => $artist instanceof User
+            ? array_key_exists($col, $artist->getAttributes())
+            : property_exists($artist, $col);
         // A partially loaded model / row: read the location columns.
-        if (isset($artist->id) && (($state === null && $region === null) || ! $hasPreferred)) {
-            $row = DB::table('users')->where('id', $artist->id)->first(['state', 'region_id', 'preferred_zcc_id']);
-            [$state, $region, $preferred] = [$row->state ?? null, $row->region_id ?? null, $row->preferred_zcc_id ?? null];
+        if (isset($artist->id) && (($state === null && $region === null) || ! $loaded('preferred_zcc_id') || ! $loaded('assigned_zcc_id'))) {
+            $row = DB::table('users')->where('id', $artist->id)->first(['state', 'region_id', 'preferred_zcc_id', 'assigned_zcc_id']);
+            [$state, $region, $preferred, $assigned] = [$row->state ?? null, $row->region_id ?? null, $row->preferred_zcc_id ?? null, $row->assigned_zcc_id ?? null];
+        }
+        // Transferred to another ZCC (accepted ZCC transfer).
+        if ($assigned) {
+            return [(int) $assigned];
         }
         // The artist chose one of the ZCCs that share the State / UT.
         if ($preferred && $state && self::preferredFor((int) $state, $preferred)) {

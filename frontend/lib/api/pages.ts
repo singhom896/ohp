@@ -88,3 +88,15 @@ async function getLive<T>(path: string, query: Record<string, string | undefined
 export const getOpportunities = (q: { search?: string; art_form?: string; state_id?: string; page?: string }) =>
   getLive<OpportunitiesData>("/public/opportunities", q);
 export const getOpportunity = (id: number) => getLive<OpportunityDetail>(`/public/opportunities/${id}`);
+
+// ---- Workshops (/workshop). Not cached: workshops are added / hidden in the console any time.
+export type WorkshopCard = {
+  id: number; title: string; description: string | null; art_forms: string[];
+  state_name: string | null; district_name: string | null; venue: string; map_url: string | null;
+  when: string; state: "upcoming" | "ongoing" | "completed"; seats: number | null;
+  contact_person: string | null; contact_mobile: string | null; contact_email: string | null;
+  attachment_url: string | null; added_by: string;
+};
+export type WorkshopsData = { items: WorkshopCard[]; meta: PageMeta; states: Option[]; art_forms: Option[]; sub_art_forms: (Option & { parent_id: number })[] };
+export const getWorkshops = (q: { search?: string; art_form?: string; sub_art_form?: string; state_id?: string; type?: string; page?: string }) =>
+  getLive<WorkshopsData>("/public/workshops", q);

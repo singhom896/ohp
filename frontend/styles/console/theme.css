@@ -190,11 +190,11 @@ body { background: var(--oh-page); }
 }
 .side-menu::-webkit-scrollbar-track { background: transparent; }
 .side-menu::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); }
-.side-navigation .menu-item { padding: 0 clamp(8px, 0.8vw, 14px); margin-bottom: 2px; }
+.side-navigation .menu-item { padding: 0 clamp(8px, 0.8vw, 14px); margin-bottom: 1px; }
 .side-navigation .menu-link {
     border-radius: 10px;
     gap: clamp(9px, 0.75vw, 13px);
-    padding: clamp(8px, 0.62vw, 11px) clamp(9px, 0.7vw, 13px);
+    padding: clamp(5px, 0.4vw, 7px) clamp(9px, 0.7vw, 13px);
     font-size: clamp(13.5px, 0.98vw, 17px);
     font-weight: 500;
     color: #fff !important;
@@ -585,7 +585,7 @@ a.btn:active, a.btn.active { color: var(--bs-btn-active-color) !important; }
 /* ===================================================================
    Artist "My Profile" (components/console/modules/artist-profile.tsx)
    =================================================================== */
-.ap-page { max-width: 1240px; }
+.ap-page { max-width: none; }
 .ap-summary {
     display: flex; align-items: center; gap: 16px; padding: 16px 20px; margin-bottom: 14px;
     border: 1px solid #eadfce; border-radius: 14px;
@@ -1433,7 +1433,7 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 /* Designer card around the form: maroon header band with a gold rule,
    cream section panels, footer bar with the buttons. */
 .pf-shell {
-    max-width: 1180px;
+    max-width: none;
     margin: 0 auto 24px;
     background: #fff;
     border: 1px solid #efe2d2;

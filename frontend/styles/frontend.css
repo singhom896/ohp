@@ -982,8 +982,7 @@ button:focus, input:focus, select:focus, textarea:focus {
 .carousel-control .bi{font-size:.8em;-webkit-text-stroke:1px currentColor}
 
 /* Banner sits right under the menu: no gap, square top corners. */
-.hero-carousel{border-top:0;border-radius:0 0 22px 22px}
-@media(max-width:900px){.hero-carousel{border-radius:0 0 17px 17px}}
+.hero-carousel{border-top:0;border-radius:0}
 /* The whole banner image is shown, never cropped. A photo of another shape than the
    frame gets a blurred copy of itself (.hero-bg) in the space left over. */
 .hero-slide img, .hero-slide.active img { position: relative; object-fit: contain; object-position: center; }

@@ -130,6 +130,66 @@ class WorkshopController extends Controller
         ]);
     }
 
+    /**
+     * Public website (/workshop, no login): active workshops, upcoming and ongoing
+     * first (soonest first), or past ones with ?type=past. 12 per page.
+     */
+    public function published(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'search'   => ['nullable', 'string', 'max:100'],
+            'art_form'     => ['nullable', 'integer'],
+            'sub_art_form' => ['nullable', 'integer'],
+            'state_id'     => ['nullable', 'integer'],
+            'type'         => ['nullable', 'in:upcoming,past'],
+            'page'     => ['nullable', 'integer', 'min:1'],
+        ]);
+        $past = ($data['type'] ?? null) === 'past';
+        $forms = $this->artFormNames();
+        $all = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'parent_id', 'name']);
+        // A sub art form matches itself; an art form matches itself and all its sub art forms.
+        $subId = (int) ($data['sub_art_form'] ?? 0);
+        $formId = (int) ($data['art_form'] ?? 0);
+        $match = $subId ? [$subId]
+            : ($formId ? array_merge([$formId], $all->where('parent_id', $formId)->pluck('id')->map(fn ($v) => (int) $v)->all()) : []);
+
+        $page = $this->base()->where('w.status', 1)
+            ->when($past, fn ($q) => $q->where('w.ends_at', '<', now()), fn ($q) => $q->where('w.ends_at', '>=', now()))
+            ->when($data['state_id'] ?? null, fn ($q, $v) => $q->where('w.state_id', (int) $v))
+            ->when($match, fn ($q) => $q->where(function ($w) use ($match) {
+                foreach ($match as $id) {
+                    $w->orWhereRaw("(',' || w.art_form_ids || ',') LIKE ?", ['%,'.$id.',%']);
+                }
+            }))
+            ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('w.title', 'ilike', "%{$s}%")->orWhere('w.venue', 'ilike', "%{$s}%")))
+            ->orderBy('w.starts_at', $past ? 'desc' : 'asc')->orderBy('w.id')
+            ->paginate(12, ['*'], 'page', (int) ($data['page'] ?? 1));
+
+        $items = collect($page->items())->map(function ($w) use ($forms) {
+            $item = $this->present($w, $forms);
+            unset($item['status'], $item['created_by'], $item['art_form_ids'], $item['starts_at'], $item['ends_at']);
+
+            return $item;
+        })->values();
+
+        $states = DB::table('workshops as w')->join('states as s', 's.id', '=', 'w.state_id')
+            ->where('w.status', 1)
+            ->groupBy('s.id', 's.StateName')->orderBy('s.StateName')
+            ->get(['s.id', 's.StateName as name']);
+
+        return $this->success([
+            'items'     => $items,
+            'meta'      => [
+                'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(),
+                'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem(),
+            ],
+            'states'    => $states,
+            'art_forms'     => $all->where('parent_id', 0)->map(fn ($a) => ['id' => (int) $a->id, 'name' => $a->name])->values(),
+            'sub_art_forms' => $all->where('parent_id', '!=', 0)->map(fn ($a) => ['id' => (int) $a->id, 'name' => $a->name, 'parent_id' => (int) $a->parent_id])->values(),
+        ]);
+    }
+
     private function save(Request $request, ?object $existing): JsonResponse
     {
         $data = $request->validate([

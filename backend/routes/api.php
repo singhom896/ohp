@@ -53,6 +53,9 @@ Route::prefix('v1')->group(function () {
     Route::get('public/announcements', [Console\AnnouncementController::class, 'published'])->middleware('throttle:240,1');
     Route::get('public/announcements/{id}', [Console\AnnouncementController::class, 'publishedOne'])->whereNumber('id')->middleware('throttle:240,1');
 
+    // Workshops added by the Ministry / ZCCs (website /workshop page).
+    Route::get('public/workshops', [Console\WorkshopController::class, 'published'])->middleware('throttle:240,1');
+
     // Newsletter (footer sign-up, confirmation and unsubscribe pages; no login).
     Route::prefix('public/newsletter')->controller(\App\Http\Controllers\Api\V1\NewsletterController::class)->group(function () {
         Route::post('subscribe', 'subscribe')->middleware('throttle:10,1');
@@ -337,6 +340,13 @@ Route::prefix('v1')->group(function () {
         Route::get('logs', [Console\LogController::class, 'index'])->middleware('api.permission:/logs,view');
 
         // ---- Artist Management --------------------------------------------
+        Route::controller(Console\ZccTransferController::class)->prefix('zcc-transfers')->group(function () {
+            Route::get('/', 'index')->middleware('api.permission:/zcc-transfers,view');
+            Route::post('{id}/accept', 'accept')->whereNumber('id')->middleware('api.permission:/zcc-transfers,edit');
+            Route::post('{id}/reject', 'reject')->whereNumber('id')->middleware('api.permission:/zcc-transfers,edit');
+            Route::post('{id}/cancel', 'cancel')->whereNumber('id')->middleware('api.permission:/zcc-transfers,create');
+        });
+
         Route::prefix('artists')->group(function () {
             Route::controller(Console\ArtistImportController::class)->prefix('import')->group(function () {
                 Route::get('meta', 'meta')->middleware('api.permission:/artist,create');
@@ -346,6 +356,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('{token}/process', 'processBatch')->whereUuid('token')->middleware('api.permission:/artist,create');
                 Route::get('{token}/report', 'report')->whereUuid('token')->middleware('api.permission:/artist,create');
             });
+
+            // Ask another ZCC to take the artist over (ZCC Transfers).
+            Route::post('{id}/zcc-transfer', [Console\ZccTransferController::class, 'store'])->whereNumber('id')->middleware(['api.permission:/zcc-transfers,create', 'throttle:20,1']);
 
             Route::controller(Console\ArtistPerformanceController::class)->prefix('{id}/performance')->whereNumber('id')->middleware('api.permission:/artist,edit')->group(function () {
                 Route::post('/', 'store');
