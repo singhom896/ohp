@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict fxfvlsqzY7j5TtZdS0Rdm9l4eYKWOkAbczlkv9M8Tpg4hqA8IxAymPQf5gqGtlr
+\restrict ZOfUubbivpjdY4cu33qPfB05BP5NQsEvTCraN4hpmxkrIrl4v4hfeDipXFTABzJ
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -2445,7 +2445,8 @@ CREATE TABLE public.users (
     registration_rejections smallint DEFAULT '0'::smallint NOT NULL,
     resubmit_after timestamp(0) without time zone,
     registration_blocked_at timestamp(0) without time zone,
-    preferred_zcc_id bigint
+    preferred_zcc_id bigint,
+    assigned_zcc_id bigint
 );
 
 
@@ -2648,6 +2649,49 @@ ALTER SEQUENCE public.zcc_status_corrections_id_seq OWNER TO postgres;
 --
 
 ALTER SEQUENCE public.zcc_status_corrections_id_seq OWNED BY public.zcc_status_corrections.id;
+
+
+--
+-- Name: zcc_transfers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zcc_transfers (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    from_zcc_id bigint,
+    to_zcc_id bigint NOT NULL,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    reason text NOT NULL,
+    requested_by bigint NOT NULL,
+    decided_by bigint,
+    decided_at timestamp(0) without time zone,
+    decision_remarks text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.zcc_transfers OWNER TO postgres;
+
+--
+-- Name: zcc_transfers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.zcc_transfers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.zcc_transfers_id_seq OWNER TO postgres;
+
+--
+-- Name: zcc_transfers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.zcc_transfers_id_seq OWNED BY public.zcc_transfers.id;
 
 
 --
@@ -2875,6 +2919,13 @@ ALTER TABLE ONLY public.zcc_states ALTER COLUMN id SET DEFAULT nextval('public.z
 --
 
 ALTER TABLE ONLY public.zcc_status_corrections ALTER COLUMN id SET DEFAULT nextval('public.zcc_status_corrections_id_seq'::regclass);
+
+
+--
+-- Name: zcc_transfers id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zcc_transfers ALTER COLUMN id SET DEFAULT nextval('public.zcc_transfers_id_seq'::regclass);
 
 
 --
@@ -3260,6 +3311,7 @@ COPY public.artist_institution_portfolio_links (id, institution_detail_id, portf
 
 COPY public.artist_performance_calls (id, user_id, mode, scheduled_at, venue, meeting_link, instructions, status, remarks, created_by, updated_by, created_at, updated_at) FROM stdin;
 11	145	online	2026-12-04 16:14:00	\N	https://developers.facebook.com/docs/graph-api	\N	completed	\N	128	128	2026-12-04 16:11:56	2026-12-04 16:14:49
+12	146	online	2026-12-08 12:16:00	\N	https://support.microsoft.com/en-us/teams/personal/meetings-calls/create-a-meeting-in-microsoft-teams-personal	\N	scheduled	\N	128	128	2026-12-08 12:15:36	2026-12-08 12:15:36
 \.
 
 
@@ -3412,6 +3464,8 @@ COPY public.artist_portfolio_links (id, registration_type, registration_id, port
 174	5	63	https://www.youtube.com/watch?v=7dO_MS9tZ5E	2026-12-04 16:09:19	2026-12-04 16:09:19
 175	5	63	https://www.youtube.com/watch?v=b8If5tXWelg	2026-12-04 16:09:19	2026-12-04 16:09:19
 176	5	63	https://www.youtube.com/watch?v=sCIiVN0zIGE	2026-12-04 16:09:19	2026-12-04 16:09:19
+177	5	64	https://www.youtube.com/watch?v=MTGWvywzzEU	2026-12-08 11:56:22	2026-12-08 11:56:22
+178	5	64	https://www.youtube.com/watch?v=LjIbgZh-Rs0	2026-12-08 11:56:22	2026-12-08 11:56:22
 \.
 
 
@@ -3449,6 +3503,9 @@ COPY public.artist_profile_revision_events (id, revision_id, user_id, actor_id, 
 35	\N	145	145	profile_submitted	[{"after": "Ajay", "field": "stage_name", "label": "Stage Name", "before": ""}, {"after": "Classical & Traditional Dance Form", "field": "art_form_id", "label": "Primary Art Category", "before": ""}, {"after": "Kathak", "field": "subgenre_id", "label": "Specific Art Form", "before": ""}, {"after": "5", "field": "years_of_practice", "label": "Years of Practice", "before": ""}, {"after": "A short public introduction for organisers browsing artist profiles.", "field": "biography", "label": "Artist Introduction", "before": ""}, {"after": "Voter ID", "field": "id_proof_type", "label": "Identity Proof", "before": ""}, {"after": "Yes", "field": "public_profile", "label": "Public Profile Consent", "before": "No"}, {"after": "8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg", "field": "profile_photo", "label": "Profile Photograph", "before": ""}, {"after": "MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf", "field": "identity_document", "label": "Identity Proof Document", "before": ""}]	\N	192.168.56.1	2026-12-04 15:30:03	2026-12-04 15:30:03
 36	\N	145	145	profile_updated	[{"after": "https://developers.facebook.com/docs/graph-api", "field": "portfolio_links", "label": "Performance Link", "before": ""}]	\N	192.168.56.1	2026-12-04 15:30:50	2026-12-04 15:30:50
 37	\N	145	145	profile_updated	[{"after": "https://www.youtube.com/watch?v=7dO_MS9tZ5E\\nhttps://www.youtube.com/watch?v=b8If5tXWelg\\nhttps://www.youtube.com/watch?v=sCIiVN0zIGE", "field": "portfolio_links", "label": "Performance Link", "before": "https://developers.facebook.com/docs/graph-api"}, {"after": "Facebook: https://developers.facebook.com/docs/graph-api", "field": "social_links", "label": "Social Media Link", "before": ""}]	\N	192.168.56.1	2026-12-04 16:09:19	2026-12-04 16:09:19
+38	\N	146	146	profile_submitted	[{"after": "Sunil", "field": "stage_name", "label": "Stage Name", "before": ""}, {"after": "Male", "field": "gender", "label": "Gender", "before": ""}, {"after": "Classical & Traditional Dance Form", "field": "art_form_id", "label": "Primary Art Category", "before": ""}, {"after": "Manipuri", "field": "subgenre_id", "label": "Specific Art Form", "before": ""}, {"after": "5", "field": "years_of_practice", "label": "Years of Practice", "before": ""}, {"after": "A short public introduction for organisers browsing artist profiles.", "field": "biography", "label": "Artist Introduction", "before": ""}, {"after": "Voter ID", "field": "id_proof_type", "label": "Identity Proof", "before": ""}, {"after": "Yes", "field": "public_profile", "label": "Public Profile Consent", "before": "No"}, {"after": "FVLivQDaOsARLRhva3zDJcpOR4pqQEFQLqKazwJh.jpg", "field": "profile_photo", "label": "Profile Photograph", "before": ""}, {"after": "j3Z2z21UAbX6td1AhlfBpvgnU2ffTTGdCJpEPew4.pdf", "field": "identity_document", "label": "Identity Proof Document", "before": ""}]	\N	::1	2026-12-08 11:28:45	2026-12-08 11:28:45
+39	\N	146	146	profile_updated	[]	\N	::1	2026-12-08 11:29:17	2026-12-08 11:29:17
+40	\N	146	146	profile_updated	[{"after": "https://www.youtube.com/watch?v=MTGWvywzzEU\\nhttps://www.youtube.com/watch?v=LjIbgZh-Rs0", "field": "portfolio_links", "label": "Performance Link", "before": ""}]	\N	::1	2026-12-08 11:56:22	2026-12-08 11:56:22
 \.
 
 
@@ -3535,6 +3592,7 @@ COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subg
 62	142	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-30 17:47:23	2026-11-30 17:47:50	\N	\N	2026-11-30 17:47:50	\N
 61	141	71	\N	73	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/usqaAbCz38zgbDwpQqfVeBkbCScxY8TC89R048fL.jpg	\N	\N	\N	1	1	pending	2026-11-29 18:49:14	2026-12-02 17:43:34	Harish Sharma	\N	2026-12-02 17:43:34	\N
 63	145	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg	\N	artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf	\N	1	1	pending	2026-12-04 15:30:03	2026-12-04 16:09:19	Ajay	\N	2026-12-04 16:09:19	Voter ID
+64	146	59	\N	65	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/FVLivQDaOsARLRhva3zDJcpOR4pqQEFQLqKazwJh.jpg	\N	artist-registrations/j3Z2z21UAbX6td1AhlfBpvgnU2ffTTGdCJpEPew4.pdf	\N	1	1	pending	2026-12-08 11:28:45	2026-12-08 11:56:22	Sunil	\N	2026-12-08 11:56:22	Voter ID
 \.
 
 
@@ -4760,10 +4818,10 @@ COPY public.districts (id, "StateCode", "StateName", "DistrictCode", "DistrictNa
 --
 
 COPY public.documents (id, assets_id, parent_menu_id, title, description, document_type, document_url, publish_start_date, publish_end_date, sortorder, active, created_by, updated_by, created_at, updated_at) FROM stdin;
-2	\N	2	Iran Cultural Week in Russia	The Iran National Orchestra opened Iran Cultural Week at Moscowâ€™s Bolshoi Theater, presenting Iranian musical heritage alongside classic compositions, fine handicrafts, and visual arts.	2	https://www.tehrantimes.com/news/530558/Iran-National-Orchestra-opens-Iran-Cultural-Week-at-Moscow-s	2026-10-30 07:50:00	2027-12-30 07:50:00	\N	1	1	1	2026-01-20 15:21:40	2026-10-30 11:47:53
-3	33	2	LKA 65th National Exhibition of Art	Announcement and official submission guidelines relating to the 65th National Exhibition of Art under the Lalit Kala Akademi, Ministry of Culture.	1	\N	2026-10-30 07:52:00	2027-12-30 07:52:00	\N	1	1	1	2026-01-20 15:23:22	2026-10-30 11:50:57
-4	\N	2	BRICS Theatre Festival 2026	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2	https://nsd.gov.in/delhi/index.php/brics-theatre-festival-2026/	2026-10-12 07:52:00	2027-11-30 07:53:00	\N	1	1	1	2026-01-20 15:24:34	2026-10-30 11:50:09
 6	12	2	FAQ Hindi	\N	1	\N	\N	\N	\N	0	1	\N	2026-01-20 15:25:57	2026-10-30 08:00:09
+2	\N	2	Iran Cultural Week in Russia	The Iran National Orchestra opened Iran Cultural Week at Moscowâ€™s Bolshoi Theater, presenting Iranian musical heritage alongside classic compositions, fine handicrafts, and visual arts.	2	https://www.tehrantimes.com/news/530558/Iran-National-Orchestra-opens-Iran-Cultural-Week-at-Moscow-s	2026-10-30 07:50:00	2027-12-30 07:50:00	\N	0	1	1	2026-01-20 15:21:40	2026-12-08 14:09:48
+3	33	2	LKA 65th National Exhibition of Art	Announcement and official submission guidelines relating to the 65th National Exhibition of Art under the Lalit Kala Akademi, Ministry of Culture.	1	\N	2026-10-30 07:52:00	2027-12-30 07:52:00	\N	0	1	1	2026-01-20 15:23:22	2026-12-08 14:09:53
+4	\N	2	BRICS Theatre Festival 2026	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2	https://nsd.gov.in/delhi/index.php/brics-theatre-festival-2026/	2026-10-12 07:52:00	2027-11-30 07:53:00	\N	0	1	1	2026-01-20 15:24:34	2026-12-08 14:09:58
 \.
 
 
@@ -4868,13 +4926,13 @@ COPY public.event_media (id, event_id, assets_id, media_type, video_url, caption
 
 COPY public.events (id, country_id, region_id, city, title, venue, event_description, event_date, event_time, event_end_date, event_end_time, organised_by, mobile, other_mobile, email, address, pincode, created_by, updated_by, created_at, updated_at, is_active, is_deleted, deleted_by, deleted_at, lang_id, state_id, district_id) FROM stdin;
 7	104	6	yttt	Forward Interactions Director	Stella labore adopto usus denuo praesentium viriliter abutor.	<p style="margin-left:0px;">A significant initiative of Indiaâ€™s BRICS Chairship in 2026 was to create and develop an Artist Registry on a pilot basis for voluntarily participating BRICS members. The initiative was adopted by BRICS Member and Partner Countries through the Declaration of the XI BRICS Culture Ministersâ€™ Meeting, adopted in Bhopal on 8 August 2026. It was subsequently reflected in the New Delhi Declaration adopted by BRICS Leaders at the XVIII BRICS Summit on 12 September 2026.</p><p style="margin-left:0px;">&nbsp;</p><p style="margin-left:0px;">The BRICS Artist Registry is a pilot initiative designed to connect artists, performers, craftspeople and cultural organisations across participating BRICS countries. It provides a voluntary digital space to discover artistic talent, enhance professional visibility, and encourage cultural exchange and collaboration.</p>	2026-02-23 16:24:00	16:24	2026-10-29 00:00:00	02:23	Lonnie_Schiller78	638	\N	your.email+fakedata59624@gmail.com	8385 Lee Street	53396-0609	7	7	2026-10-28 20:23:30	2026-10-28 20:54:17	0	1	7	2026-10-29 02:24:17	1	\N	\N
-6	104	\N	\N	Product Applications Manager	Consequuntur perspiciatis solitudo correptius vobis utpote angustus.	<p style="margin-left:0px;">A significant initiative of Indiaâ€™s BRICS Chairship in 2026 was to create and develop an Artist Registry on a pilot basis for voluntarily participating BRICS members. The initiative was adopted by BRICS Member and Partner Countries through the Declaration of the XI BRICS Culture Ministersâ€™ Meeting, adopted in Bhopal on 8 August 2026. It was subsequently reflected in the New Delhi Declaration adopted by BRICS Leaders at the XVIII BRICS Summit on 12 September 2026.</p><p style="margin-left:0px;">The BRICS Artist Registry is a pilot initiative designed to connect artists, performers, craftspeople and cultural organisations across participating BRICS countries. It provides a voluntary digital space to discover artistic talent, enhance professional visibility, and encourage cultural exchange and collaboration.</p>	2026-02-19 02:59:00	02:59	\N	\N	Elian32	590	\N	your.email+fakedata82439@gmail.com	4371 6 Avenue	97866-4420	7	1	2026-10-28 20:22:26	2026-11-13 17:13:12	0	0	\N	\N	1	\N	\N
 1	104	\N	\N	BRICS Youth Art Festival	BRICS Youth Art Festival	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2027-09-10 12:27:00	12:27	\N	\N	Organised	9876543210	\N	test@gmail.com	Kartavya Bhavan - 2, New Delhi	110001	1	1	2026-10-16 05:57:54	2026-11-29 16:50:37	0	1	1	2026-11-29 16:50:37	1	7	77
 3	104	\N	\N	BRICS Traditional Music Conclave	BRICS Traditional Music Conclave	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2027-10-05 12:27:00	12:27	\N	\N	Organised	9876543210	\N	test@gmail.com	Kartavya Bhavan - 2, New Delhi	110001	1	1	2026-10-16 05:57:54	2026-11-29 16:50:41	0	1	1	2026-11-29 16:50:41	1	11	225
 2	104	\N	\N	BRICS Film Forum	BRICS Film Forum	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2027-09-22 12:27:00	12:27	\N	\N	Organised	9876543210	\N	test@gmail.com	Kartavya Bhavan - 2, New Delhi	110001	1	1	2026-10-16 05:57:54	2026-11-29 16:50:45	0	1	1	2026-11-29 16:50:45	1	27	482
 4	104	\N	\N	BRICS Visual Arts Exhibition	BRICS Visual Arts Exhibition	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2027-10-18 12:27:00	12:27	\N	\N	Organised	9876543210	\N	test@gmail.com	Kartavya Bhavan - 2, New Delhi	110001	1	1	2026-10-16 05:57:54	2026-11-29 16:50:49	0	1	1	2026-11-29 16:50:49	1	7	77
 5	104	\N	\N	BRICS Creative Entrepreneurs Meet	BRICS Creative Entrepreneurs Meet	The Ministry of Culture, Government of India, presents the BRICS Theatre Festival 2026, bringing theatrical traditions, contemporary expressions and cultural narratives from BRICS Member and Partner Countries to one shared stage.	2027-11-30 12:27:00	12:27	\N	\N	Organised	9876543210	\N	test@gmail.com	Kartavya Bhavan - 2, New Delhi	110001	1	1	2026-10-16 05:57:54	2026-11-29 16:50:54	0	1	1	2026-11-29 16:50:54	1	30	551
 8	104	26	Rancho Cordova	Investor Intranet Administrator	Deduco bis tamquam sumo corrigo valeo.	<p style="margin-left:0px;">A significant initiative of Indiaâ€™s BRICS Chairship in 2026 was to create and develop an Artist Registry on a pilot basis for voluntarily participating BRICS members. The initiative was adopted by BRICS Member and Partner Countries through the Declaration of the XI BRICS Culture Ministersâ€™ Meeting, adopted in Bhopal on 8 August 2026. It was subsequently reflected in the New Delhi Declaration adopted by BRICS Leaders at the XVIII BRICS Summit on 12 September 2026.</p><p style="margin-left:0px;">&nbsp;</p><p style="margin-left:0px;">The BRICS Artist Registry is a pilot initiative designed to connect artists, performers, craftspeople and cultural organisations across participating BRICS countries. It provides a voluntary digital space to discover artistic talent, enhance professional visibility, and encourage cultural exchange and collaboration.</p>	2027-01-03 01:32:00	01:32	2027-09-27 00:00:00	14:11	Grace62	382	\N	your.email+fakedata16721@gmail.com	25509 Cathrine Fork	48446-8134	7	128	2026-10-28 20:30:47	2026-12-03 18:23:21	1	0	\N	\N	1	\N	\N
+6	104	\N	\N	Product Applications Manager	Consequuntur perspiciatis solitudo correptius vobis utpote angustus.	<p style="margin-left:0px;">A significant initiative of Indiaâ€™s BRICS Chairship in 2026 was to create and develop an Artist Registry on a pilot basis for voluntarily participating BRICS members. The initiative was adopted by BRICS Member and Partner Countries through the Declaration of the XI BRICS Culture Ministersâ€™ Meeting, adopted in Bhopal on 8 August 2026. It was subsequently reflected in the New Delhi Declaration adopted by BRICS Leaders at the XVIII BRICS Summit on 12 September 2026.</p><p style="margin-left:0px;">The BRICS Artist Registry is a pilot initiative designed to connect artists, performers, craftspeople and cultural organisations across participating BRICS countries. It provides a voluntary digital space to discover artistic talent, enhance professional visibility, and encourage cultural exchange and collaboration.</p>	2026-02-19 02:59:00	02:59	\N	\N	Elian32	590	\N	your.email+fakedata82439@gmail.com	4371 6 Avenue	97866-4420	7	128	2026-10-28 20:22:26	2026-12-08 14:38:57	0	0	\N	\N	1	\N	\N
 \.
 
 
@@ -5268,6 +5326,8 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 368	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-04 14:15:58	2026-12-04 14:29:17	2026-12-04 14:15:58	2026-12-04 14:29:17
 372	103	OH-AO-00057	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 12:23:12	2026-12-07 12:37:56	2026-12-07 12:23:12	2026-12-07 12:37:56
 386	141	OH-AI-00071	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 18:19:56	\N	2026-12-07 18:19:56	2026-12-07 18:19:56
+387	146	OH-AI-00075	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-08 11:26:08	2026-12-08 12:07:45	2026-12-08 11:26:08	2026-12-08 12:07:45
+391	1	IND-S-00001	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-09 15:26:06	\N	2026-12-09 15:26:06	2026-12-09 15:26:06
 331	140	OH-AI-00070	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 12:30:13	2026-11-30 12:30:28	2026-11-30 12:30:13	2026-11-30 12:30:28
 334	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 12:53:29	2026-11-30 13:05:20	2026-11-30 12:53:29	2026-11-30 13:05:20
 335	114	OH-EP-00058	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 15:51:51	2026-11-30 16:19:01	2026-11-30 15:51:51	2026-11-30 16:19:01
@@ -5282,6 +5342,7 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 375	141	OH-AI-00071	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 15:00:24	2026-12-07 16:50:32	2026-12-07 15:00:24	2026-12-07 16:50:32
 383	1	IND-S-00001	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 17:06:10	2026-12-07 17:14:44	2026-12-07 17:06:10	2026-12-07 17:14:44
 385	1	IND-S-00001	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 17:29:07	2026-12-07 18:19:25	2026-12-07 17:29:07	2026-12-07 18:19:25
+388	128	OH-ZCC-00128	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-08 11:30:34	\N	2026-12-08 11:30:34	2026-12-08 11:30:34
 336	123	OH-ZCC-00123	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 16:19:21	2026-11-30 16:31:06	2026-11-30 16:19:21	2026-11-30 16:31:06
 337	123	OH-ZCC-00123	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 16:31:26	2026-11-30 16:43:58	2026-11-30 16:31:26	2026-11-30 16:43:58
 341	142	OH-AI-00072	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 17:45:57	2026-11-30 17:48:29	2026-11-30 17:45:57	2026-11-30 17:48:29
@@ -5292,6 +5353,7 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 374	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 14:58:52	2026-12-07 14:59:55	2026-12-07 14:58:52	2026-12-07 14:59:55
 380	103	OH-AO-00057	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 16:59:47	2026-12-07 16:59:52	2026-12-07 16:59:47	2026-12-07 16:59:52
 381	102	OH-AI-00056	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 17:02:44	2026-12-07 17:04:37	2026-12-07 17:02:44	2026-12-07 17:04:37
+389	146	OH-AI-00075	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-08 12:08:24	\N	2026-12-08 12:08:24	2026-12-08 12:08:24
 338	141	OH-AI-00071	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 16:44:31	2026-11-30 16:45:40	2026-11-30 16:44:31	2026-11-30 16:45:40
 344	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 18:21:19	2026-11-30 18:30:28	2026-11-30 18:21:19	2026-11-30 18:30:28
 350	1	IND-S-00001	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-01 14:50:30	2026-12-01 16:40:26	2026-12-01 14:50:30	2026-12-01 16:40:26
@@ -5299,6 +5361,7 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 358	114	OH-EP-00058	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-02 17:50:47	\N	2026-12-02 17:50:47	2026-12-02 17:50:47
 362	121	OH-AI-00060	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-03 15:20:54	2026-12-03 15:21:27	2026-12-03 15:20:54	2026-12-03 15:21:27
 376	102	OH-AI-00056	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-07 16:53:25	2026-12-07 16:54:56	2026-12-07 16:53:25	2026-12-07 16:54:56
+390	1	IND-S-00001	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-08 12:29:52	2026-12-08 18:16:18	2026-12-08 12:29:52	2026-12-08 18:16:18
 339	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-11-30 16:47:41	2026-11-30 17:28:00	2026-11-30 16:47:41	2026-11-30 17:28:00
 352	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-01 18:32:26	\N	2026-12-01 18:32:26	2026-12-01 18:32:26
 357	128	OH-ZCC-00128	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-02 17:46:37	2026-12-02 17:50:18	2026-12-02 17:46:37	2026-12-02 17:50:18
@@ -5317,25 +5380,27 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 --
 
 COPY public.menu_items (id, title, target, url, parent_id, order_index, is_main, is_footer, type, active, created_by, created_at, updated_at, footer_order) FROM stdin;
-5	Artists	_self	/artist-list	\N	5	1	0	1	1	1	2026-08-04 12:24:34	2026-11-28 19:47:56	\N
-3	Art Forms	_self	/art-forms	\N	6	1	0	1	1	1	2026-01-20 18:04:42	2026-11-28 19:47:56	\N
-2	Bulletin	_self	/bulletin	\N	7	1	0	3	1	1	2026-08-03 18:51:15	2026-11-28 19:47:56	\N
-27	FAQ	_self	/faq	\N	8	1	0	2	1	1	2026-01-20 11:56:57	2026-11-28 19:47:56	\N
-4	Media	_self	#	\N	9	1	0	1	1	1	2026-08-04 12:20:36	2026-11-28 19:47:56	\N
-38	Photos & Videos	_self	/gallery	4	10	1	0	1	1	1	2026-11-04 16:17:55	2026-11-28 19:47:56	\N
-39	Events	_self	/events	4	11	1	0	1	1	1	2026-11-04 16:18:58	2026-11-28 19:47:56	\N
-24	Contact Us	_self	/contact-us	\N	12	1	1	2	1	1	2026-01-20 12:09:51	2026-11-28 19:47:56	2
-35	Terms Conditions	_self	/content/terms-conditions	\N	13	0	1	2	1	1	2026-09-09 12:04:10	2026-11-28 19:47:56	3
-37	Disclaimer's	_self	/content/disclaimer	\N	14	0	1	2	1	1	2026-09-09 12:11:44	2026-11-28 19:47:56	4
-34	Privacy Policy	_self	/content/privacy-policy	\N	15	0	1	2	1	1	2026-09-09 12:03:10	2026-11-28 19:47:56	5
-33	Copyright Policy	_self	/content/copyright-policy	\N	16	0	1	2	1	1	2026-09-09 12:02:26	2026-11-28 19:47:56	6
-36	Hyperlinking Policy	_self	/content/hyperlinking-policy	\N	17	0	1	2	1	1	2026-09-09 12:05:21	2026-11-28 19:47:56	7
-40	Help Centre	_self	/content/help-centre	\N	18	0	1	2	0	\N	2026-11-13 10:30:40	2026-11-28 19:47:56	8
-53	About Us	_self	/about-us	\N	19	0	1	1	1	1	2026-11-28 12:14:03	2026-11-28 19:47:56	1
-6	Opportunity Hub	_self	/about-us	52	3	1	0	2	1	1	2026-08-03 18:54:43	2026-11-28 20:10:56	\N
-51	Zonal Cultural Centres	_self	/content/about-zcc	52	4	1	0	2	1	1	2026-11-27 17:47:50	2026-11-28 20:11:25	\N
-1	Home	_self	/	\N	1	1	0	1	1	1	2026-01-22 11:24:16	2026-11-28 19:47:56	\N
-52	About Us	_self	#	\N	2	1	0	1	1	1	2026-11-28 12:14:03	2026-11-28 19:47:56	\N
+40	Help Centre	_self	/content/help-centre	\N	20	0	1	2	0	\N	2026-11-13 10:30:40	2026-12-09 15:33:01	8
+53	About Us	_self	/about-us	\N	21	0	1	1	1	1	2026-11-28 12:14:03	2026-12-09 15:33:01	1
+1	Home	_self	/	\N	1	1	0	1	1	1	2026-01-22 11:24:16	2026-12-09 15:33:01	\N
+52	About Us	_self	#	\N	2	1	0	1	1	1	2026-11-28 12:14:03	2026-12-09 15:33:01	\N
+6	Opportunity Hub	_self	/about-us	52	3	1	0	2	1	1	2026-08-03 18:54:43	2026-12-09 15:33:01	\N
+51	Zonal Cultural Centres	_self	/content/about-zcc	52	4	1	0	2	1	1	2026-11-27 17:47:50	2026-12-09 15:33:01	\N
+5	Artists	_self	/artist-list	\N	5	1	0	1	1	1	2026-08-04 12:24:34	2026-12-09 15:33:01	\N
+3	Art Forms	_self	/art-forms	\N	6	1	0	1	1	1	2026-01-20 18:04:42	2026-12-09 15:33:01	\N
+54	Resources	_self	#	\N	7	1	0	1	1	1	2026-12-09 15:28:11	2026-12-09 15:33:01	\N
+55	Workshop	_self	/workshop	54	8	1	1	1	1	1	2026-12-09 15:32:09	2026-12-09 15:33:01	9
+2	Bulletin	_self	/bulletin	54	9	1	0	3	1	1	2026-08-03 18:51:15	2026-12-09 15:33:01	\N
+27	FAQ	_self	/faq	54	10	1	0	2	1	1	2026-01-20 11:56:57	2026-12-09 15:33:01	\N
+4	Media	_self	#	\N	11	1	0	1	1	1	2026-08-04 12:20:36	2026-12-09 15:33:01	\N
+38	Photos & Videos	_self	/gallery	4	12	1	0	1	1	1	2026-11-04 16:17:55	2026-12-09 15:33:01	\N
+39	Events	_self	/events	4	13	1	0	1	1	1	2026-11-04 16:18:58	2026-12-09 15:33:01	\N
+24	Contact Us	_self	/contact-us	\N	14	1	1	2	1	1	2026-01-20 12:09:51	2026-12-09 15:33:01	2
+35	Terms Conditions	_self	/content/terms-conditions	\N	15	0	1	2	1	1	2026-09-09 12:04:10	2026-12-09 15:33:01	3
+37	Disclaimer's	_self	/content/disclaimer	\N	16	0	1	2	1	1	2026-09-09 12:11:44	2026-12-09 15:33:01	4
+34	Privacy Policy	_self	/content/privacy-policy	\N	17	0	1	2	1	1	2026-09-09 12:03:10	2026-12-09 15:33:01	5
+33	Copyright Policy	_self	/content/copyright-policy	\N	18	0	1	2	1	1	2026-09-09 12:02:26	2026-12-09 15:33:01	6
+36	Hyperlinking Policy	_self	/content/hyperlinking-policy	\N	19	0	1	2	1	1	2026-09-09 12:05:21	2026-12-09 15:33:01	7
 \.
 
 
@@ -5391,6 +5456,7 @@ COPY public.migrations (id, migration, batch) FROM stdin;
 58	2026_12_04_000002_zcc_workshops_and_preferred_zcc	44
 59	2026_12_07_000001_create_site_visits_table	45
 61	2026_12_07_000002_add_two_factor_login_to_roles	46
+62	2026_12_08_000001_create_zcc_transfers	47
 \.
 
 
@@ -5484,6 +5550,7 @@ COPY public.modules (id, module_id, parent_id, module_name, page_url, "position"
 99	62	\N	Art & Performance Centres	/performance-centres	10	bi bi-building	1	1	2026-12-04 15:56:28	2026-12-04 15:56:28
 100	63	\N	Workshops	/workshops	11	bi bi-easel	1	1	2026-12-04 16:01:48	2026-12-04 16:01:48
 101	64	\N	Workshops	/upcoming-workshops	11	bi bi-easel	1	1	2026-12-04 16:01:48	2026-12-04 16:01:48
+102	65	33	ZCC Transfers	/zcc-transfers	6	bi bi-arrow-left-right	1	1	2026-12-08 11:48:26	2026-12-08 11:48:26
 \.
 
 
@@ -5732,6 +5799,9 @@ COPY public.permissions (id, role_id, module_id, can_view, can_create, can_edit,
 204	5	64	1	0	0	0	0	2026-12-04 16:01:48	2026-12-04 16:01:48
 205	6	64	1	0	0	0	0	2026-12-04 16:01:48	2026-12-04 16:01:48
 206	7	64	1	0	0	0	0	2026-12-04 16:01:48	2026-12-04 16:01:48
+207	1	65	1	0	0	0	0	2026-12-08 11:48:26	2026-12-08 11:48:26
+208	2	65	1	0	0	0	0	2026-12-08 11:48:26	2026-12-08 11:48:26
+209	8	65	1	1	1	0	0	2026-12-08 11:48:26	2026-12-08 11:48:26
 \.
 
 
@@ -5799,9 +5869,6 @@ COPY public.registration_number_history (id, user_id, old_regno, new_regno, chan
 57	103	REG1795425552-000103	OH-AO-00057	2026-11-25 11:31:21
 58	114	REG1795583016-000114	OH-EP-00058	2026-11-25 11:31:21
 59	115	REG1795583850-000115	OH-AI-00059	2026-11-25 11:31:21
-74	7	IND-N-00001	OH-ZCC-00007	2026-11-28 10:42:02
-75	59	IND-N-00021	OH-ZCC-00059	2026-11-28 10:42:02
-76	60	IND-N-00022	OH-ZCC-00060	2026-11-28 10:42:02
 77	123	REG1795833445-000123	OH-ZCC-00123	2026-11-28 10:42:02
 78	124	REG1795833445-000124	OH-ZCC-00124	2026-11-28 10:42:02
 79	125	REG1795833445-000125	OH-ZCC-00125	2026-11-28 10:42:02
@@ -5845,6 +5912,8 @@ COPY public.schemes (id, scheme_id, name, active, created_at, updated_at) FROM s
 
 COPY public.site_visits (id, visited_on, hits, created_at, updated_at) FROM stdin;
 1	2026-12-07	7	2026-12-07 11:58:18	2026-12-07 18:19:27
+8	2026-12-08	6	2026-12-08 10:10:46	2026-12-08 14:10:04
+14	2026-12-09	5	2026-12-09 10:08:20	2026-12-09 15:40:49
 \.
 
 
@@ -6944,6 +7013,7 @@ COPY public.user_notifications (id, user_id, title, body, url, read_at, created_
 98	145	You are invited for a performance	Online performance on 4 December 2026, 04:15 PM IST. Link: https://developers.facebook.com/docs/graph-api	/application	\N	2026-12-04 16:11:56	2026-12-04 16:11:56
 99	145	Your performance has been rescheduled	Online performance on 4 December 2026, 04:14 PM IST. Link: https://developers.facebook.com/docs/graph-api	/application	\N	2026-12-04 16:13:42	2026-12-04 16:13:42
 100	145	Your registration has been approved	Your artist profile is now approved and listed on Opportunity Hub.	/application	\N	2026-12-04 16:14:58	2026-12-04 16:14:58
+116	146	You are invited for a performance	Online performance on 8 December 2026, 12:16 PM IST. Link: https://support.microsoft.com/en-us/teams/personal/meetings-calls/create-a-meeting-in-microsoft-teams-personal	/application	2026-12-08 15:14:36	2026-12-08 12:15:36	2026-12-08 12:15:36
 \.
 
 
@@ -6951,87 +7021,85 @@ COPY public.user_notifications (id, user_id, title, body, url, read_at, created_
 -- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, email, mobile, gender, dob, designation, address, pincode, password, email_verified_at, mobile_verified_at, active, verified_status, last_login_at, created_by, updated_by, created_at, updated_at, father_name, firstname, lastname, state, district, account_name, organisation_type, terms_accepted_at, privacy_accepted_at, policy_version, profile_completed, zcc_id, registration_rejections, resubmit_after, registration_blocked_at, preferred_zcc_id) FROM stdin;
-2	IND-A-00001	2	104	\N	\N	Admin	admin@gmail.com	9876543211	1	2025-12-17	\N	\N	\N	$2y$12$5vLr0XCtpVElYNJKPGtlCOeJ/kERic61AA0pT5H4Cy.CP2mutcN4e	\N	\N	1	1	\N	\N	1	2025-12-23 12:17:03	2026-10-08 21:42:54	\N	Rahul	Kumar	7	77	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-4	IND-D-00001	4	104	\N	\N	Dadmin	dadmin@gmail.com	9876543213	1	\N	\N	\N	\N	490d82249f8ede3205d1bd99e52fa2cbdf8907c24dcbbe7a4d1645fda1772be0	\N	\N	1	1	\N	\N	1	2026-01-22 09:48:34	2026-09-01 05:23:04	\N	Raju	Kumar	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-3	IND-M-00001	3	104	\N	\N	Mamdin	moculture@gmail.com	9876543212	1	1992-12-23	\N	\N	\N	$2y$12$SIbSFGKQdSM6BKf3QU/a9.ZDCefjQIn2c4Gu1pPplLRbX.fpNgwLi	\N	\N	1	1	2026-12-03 17:40:05	\N	1	2025-12-30 06:16:34	2026-12-03 17:40:05	test father name	Manoj	Kumar	7	80	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	ajay-singh@gmail.com	8989898989	\N	\N	\N	\N	276404	$2y$12$oVekB7j9SSNqw1UQoRacjuAyL0y5OX52qQS7sC2gy.PwF.cERRpYy	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-04 15:09:53	\N	128	2026-12-04 15:08:48	2026-12-04 16:14:58	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N
-59	OH-ZCC-00059	8	104	7	City	Rakesh Sharma	rakesh.test@gmail.com	9876543210	1	\N	Test	Test adress	110001	$2y$12$Sr.71XxVryiAjZgioLqKkei9CljZKFx8IglLJtsjYgzGquu8MC1UG	\N	\N	1	0	\N	1	1	2026-10-28 18:50:28	2026-10-28 18:57:19	\N	Rakesh	Sharma	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-60	OH-ZCC-00060	8	104	3	Meriden	Suzanne Greenholt	fakedata11031@gmail.com	9776585452	1	\N	Aegre conitor	9504 Daija Trafficway	56401-6576	$2y$12$64OO7vBlpNYHetB4SMSV.uP9emCT.d7.IzWKlvSUj1/y7JXvd5Uyi	\N	\N	1	0	\N	1	1	2026-10-28 19:01:54	2026-10-28 19:02:12	\N	Suzanne	Greenholt	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-17	OH-AG-00001	6	104	35	rajiv chowk	gn demo	gndemo@gmail.com	9876543210	\N	\N	gn  Designation	dehli	110001	$2y$12$35D.bifO34L2/Md1YGLDLu8uDgO7/Hzlo7t26/liL.8/tzAwUkhiq	\N	\N	0	2	\N	\N	\N	2026-10-21 08:30:31	2026-10-21 08:30:31	\N	gn	demo	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-18	OH-AI-00002	5	104	7	New Delh	Rahul ind	rahulind@gmai.com	9876543210	1	2008-10-01	\N	Kartavya Bhavan - 2,	110001	$2y$12$vI91bKpyxD6AIRqQ8IzP.uTh/WMCcwpScf1ZIcMAm7I/W0n3DeBI.	\N	\N	0	2	\N	\N	\N	2026-10-21 08:46:07	2026-10-21 08:46:07	\N	Rahul	Individual	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-121	OH-AI-00060	5	\N	\N	\N	Aman Gupta	omjisingh4214@gmail.com	7835945614	\N	\N	\N	\N	\N	$2y$12$KedD/IaHLlfAJgqopNaXDe2toBR1hIvpKCuLKjI08HX87YgW0DLey	2026-11-26 14:31:54	2026-11-26 14:31:54	1	0	2026-12-03 15:20:54	\N	\N	2026-11-26 14:31:54	2026-12-03 15:20:54	\N	Aman	Gupta	\N	\N	\N	\N	2026-11-26 14:31:54	2026-11-26 14:31:54	1.0	f	\N	0	\N	\N	\N
-1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	sadmin@gmail.com	6589896563	1	2008-01-02	Designation	Designation Address Address Address	110001	$2y$12$wOQGW1e1By4ThV4d.NBqd./O2uNRZid8zmzjuPwsYJHto2sZ0NJta	\N	\N	1	1	2026-12-07 17:29:07	\N	1	2025-12-23 05:29:08	2026-12-07 17:57:01	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-128	OH-ZCC-00128	8	104	\N	Prayagraj	Shri Abhinav Rai	ohp-nczcc@gmail.com	7783987420	\N	\N	Assistant (Admin.)	\N	\N	$2y$12$v0JsmbDyEXoMSCa5go2cnudPyr.E/OEYvowpWazAegtXwDgwmPj.a	\N	\N	1	1	2026-12-07 17:15:47	\N	\N	2026-11-28 08:07:26	2026-12-07 17:15:47	\N	Abhinav	Rai	\N	\N	North Central Zone Cultural Centre (NCZCC)	\N	\N	\N	\N	f	6	0	\N	\N	\N
-7	OH-ZCC-00007	8	104	7	New Delhi	Rajesh Sharma	ashishku1516@gmail.com	9879879879	1	\N	Nodal Agency Officer	Kartavya Bhawan 2, Central Secretariat, Kartavya Path	110001	$2y$12$rMTGA1cQHTRMEJwTrpE1MeTUErDQmrPGAuNlETd38NdU/LwvD9wz6	\N	\N	1	1	2026-11-27 10:57:08	1	7	2026-10-10 11:33:36	2026-11-27 10:57:08	\N	Rajesh	Sharma	7	78	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-124	OH-ZCC-00124	8	104	\N	Kolkata	Shri Bidyut Sarkar	ohp-ezcc@gmail.com	9062959777	\N	\N	Section Officer	\N	\N	$2y$12$pkkd4clR0rO0er6MRCeAr.CIcFbScBpj54nSFUv7Biu/hZ3weEdzG	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:25	2026-11-28 09:16:19	\N	Bidyut	Sarkar	\N	\N	Eastern Zonal Cultural Centre (EZCC)	\N	\N	\N	\N	f	2	0	\N	\N	\N
-125	OH-ZCC-00125	8	104	\N	Thanjavur	Shri. Mariappan	ohp-szcc@gmail.com	7339031693	\N	\N	AAO Estt.	\N	\N	$2y$12$aJarBtb/hETY//NicEUyD.x22T9/D/Ex1Kra4WF606bxZLgqae4Ly	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:25	2026-11-28 09:16:20	\N	Mariappan	\N	\N	\N	South Zone Cultural Centre (SZCC)	\N	\N	\N	\N	f	3	0	\N	\N	\N
-126	OH-ZCC-00126	8	104	\N	Udaipur	Shri Hemant	ohp-wzcc@gmail.com	9414162733	\N	\N	Program Executive	\N	\N	$2y$12$D7uNChHz8.OFctE8/QMWNeSZAmZ/zobMC70tD2EErE/y1ZlTS7UFi	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-11-28 09:16:20	\N	Hemant	\N	\N	\N	West Zone Cultural Centre (WZCC)	\N	\N	\N	\N	f	4	0	\N	\N	\N
-127	OH-ZCC-00127	8	104	\N	Nagpur	Smt. Nisha Pande Bhalerao	ohp-sczcc@gmail.com	7385845890	\N	\N	Jr. Assistant	\N	\N	$2y$12$lWvxZPv.ld2hv7PgI1JuHO5ZSk5NlMdScV.Gefhcy/n2KEmcTH/zq	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-11-28 09:16:20	\N	Nisha	Pande Bhalerao	\N	\N	South Central Zone Cultural Centre (SCZCC)	\N	\N	\N	\N	f	5	0	\N	\N	\N
-129	OH-ZCC-00129	8	104	\N	Dimapur	Shri. S Arennungla Lomkumer	ohp-nezcc@gmail.com	7085917196	\N	\N	AAO	\N	\N	$2y$12$am5oGa4l9rgD6kGqvlgqRuAMIEqptiRjMZ3R4bV2gNMJqGbTNhpka	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:27	2026-11-28 09:16:21	\N	S	Arennungla Lomkumer	\N	\N	North East Zone Cultural Centre (NEZCC)	\N	\N	\N	\N	f	7	0	\N	\N	\N
-88	OH-AI-00048	5	104	29	Thrissur	Sruthy Jayan	sruthyjayan.kalakshetra@gmail.com	09846728093; 09847202848	\N	1990-01-01	\N	Valiyaparambil House,Pushpagiri, Road,Valarkkavu,, P O â€“Kuriachira,Thrissur-680006, Kerala,	680006	$2y$12$8p.sU7RAwg8X.kzuzhk5kueEl.Mkf.g8wC/AqRU2gokdMXAntFjyC	\N	\N	0	1	\N	7	7	2026-10-29 13:36:14	2026-10-29 14:16:15	\N	Sruthy	Jayan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-123	OH-ZCC-00123	8	104	\N	Patiala	Mrs. Gulshan Kaur	ohp-nzcc@gmail.com	7341121749	\N	\N	Asst. Director Admn	\N	\N	$2y$12$gbY/yHXQCSqEBJsUngOVD.gite6gVDMqJ7UxyZTWW1Z6LAYglCisq	\N	\N	1	1	2026-11-30 16:31:26	\N	\N	2026-11-28 08:07:25	2026-11-30 16:31:26	\N	Gulshan	Kaur	\N	\N	North Zone Cultural Centre (NZCC)	\N	\N	\N	\N	f	1	0	\N	\N	\N
-114	OH-EP-00058	11	\N	7	Dwarka	Rajesh Kumar	omjisingh42ep@gmail.com	7835945612	\N	\N	Event Manager	Palam, New Delhi	110045	$2y$12$TqrIWAVoPmRO/Q6aSDQ7uOjyB4yEQXm5Z13I1X456viTJ/4pqRzo2	2026-11-25 10:33:36	2026-11-25 10:33:36	1	1	2026-12-02 17:50:47	\N	114	2026-11-25 10:33:36	2026-12-02 17:50:47	\N	Rajesh	Kumar	7	98	APR Grand Hotel	Event Organiser	2026-11-25 10:33:36	2026-11-25 10:33:36	1.0	t	\N	0	\N	\N	\N
-142	OH-AI-00072	5	104	9	Aligarh	Dishank Sharma	dishank@gmail.com	9896865656	\N	\N	\N	\N	646546	$2y$12$gH7usq10qite6CO9vZzwmOIP61krkU0R.iUD/7OwpEpKNGQaXp4Q.	2026-11-30 17:45:25	2026-11-30 17:45:25	1	1	2026-11-30 17:45:57	\N	128	2026-11-30 17:45:25	2026-11-30 17:49:20	\N	Dishank	Sharma	9	136	\N	\N	2026-11-30 17:45:25	2026-11-30 17:45:25	1.0	t	\N	0	\N	\N	\N
-143	OH-AI-00073	5	104	9	Gunjarpar	OP Singh	op.singh@gmail.com	7645745645	\N	\N	\N	\N	276404	$2y$12$aaHYDIWmM7R1aEyb1h5q8ejPgDXcXmaBcX6z8l7y2fMje02tiNK72	2026-12-01 11:10:07	2026-12-01 11:10:07	1	0	2026-12-01 11:10:29	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:29	\N	OP	Singh	9	140	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:07	1.0	f	\N	0	\N	\N	\N
-103	OH-AO-00057	7	104	\N	New Delhi	Amit Kumar Singh	omjisingh42@gmail.com	9315172298	\N	\N	Cultural Dance Coordinator	Kartavy Bhawan	110045	$2y$12$666VQg8wm20HD3a8qlYJQuNsbxO9x40n4LE/zdrPyd4qKHTMPnDlG	2026-11-23 14:49:12	2026-11-23 14:49:12	1	1	2026-12-07 16:59:47	\N	7	2026-11-23 14:49:12	2026-12-07 16:59:47	\N	Amit	Kumar Singh	7	91	Cultural Dance Academy	Cultural Institution	2026-11-23 14:49:12	2026-11-23 14:49:12	1.0	t	\N	0	\N	\N	\N
-141	OH-AI-00071	5	104	10	Demo	Harish Kumar Sharma	demoindvidual@gmail.com	7887878787	\N	\N	\N	\N	575757	$2y$12$YA5uPM2dA2knnmNlCFk6AeCAeGTd/EVYmxPm0iZsWf9ySSsOGQfbu	2026-11-29 18:36:53	2026-11-29 18:36:53	1	1	2026-12-07 18:19:56	\N	128	2026-11-29 18:36:53	2026-12-07 18:19:56	\N	Harish	Kumar Sharma	10	210	\N	\N	2026-11-29 18:36:53	2026-11-29 18:36:53	1.0	t	\N	0	\N	\N	\N
-21	OH-AO-00005	7	104	12	Oak Lawn	Jovanny Brakus	your.email+fakedata69690@gmail.com	9876543219	\N	\N	Designation	926 S Jefferson Street	\N	$2y$12$8/VgsUJu6Olu3ODJit87m.bH2eXqNZSLLVzBqF24o30YiLVUJP9tm	\N	\N	0	2	\N	\N	\N	2026-10-21 12:27:58	2026-10-21 12:27:58	\N	Jovanny	Brakus	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-22	OH-AO-00006	7	104	1	High Point	Brandt Carroll	fakedata81508@gmail.com	9879879874	\N	\N	Designation	561 Central Street	\N	$2y$12$hPBkG8fJW5foK0Tr.YUgcung.Sxp7sXwou3x0Qzj2RLdhB/iM3zVO	\N	\N	0	2	\N	\N	\N	2026-10-21 12:35:17	2026-10-21 12:35:17	\N	Brandt	Carroll	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-19	OH-AI-00003	5	104	1	Owensboro	Lydia Becker	your.email+fakedata10897@gmail.com	9876543210	1	2007-12-16	\N	7315 Green Street	123151	$2y$12$zTDS.RunbdEawah.n.Jv7eIRpTQeqlkm4DUaEIiqkJSIpg5hPTxhq	\N	\N	0	2	\N	\N	\N	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	Lydia	Becker	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-20	OH-AG-00004	6	104	21	Corpus Christi	Johnny Tillman	your.email+fakedata83362@gmail.com	9876543210	\N	\N	Designation  Designation	501 N Poplar Street	998877	$2y$12$x8hZwg.lbQty25Cb4soW4.5F/6dz7AhrODEhD6UaeOGVlSFH/S3Ui	\N	\N	0	2	\N	\N	\N	2026-10-21 12:24:46	2026-10-21 12:24:46	\N	Johnny	Tillman	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-23	OH-AI-00007	5	184	26	McLean	Gregorio Price	akedata98489@gmail.com	524-601-6245	1	2008-04-07	\N	8709 N Pine Street	44102-67-676	$2y$12$galW9Vk2ssBXtmo0OiXzRuUniup34lv2b2bChiaptYPaHLujPt9ke	\N	\N	0	2	\N	\N	\N	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	Gregorio	Price	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-24	OH-AI-00008	5	104	7	Caldwell	Betty Cummings	fakedata90174@gmail.com	9876546549	2	2007-12-18	\N	368 Grady Crest	64585	$2y$12$BcFBLP0LeC60OR8Vk9IGBOunAIJ2jkdx3oNbw4tjABo3vt8TIF3CC	\N	\N	0	2	\N	\N	\N	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	Betty	Cummings	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-25	OH-AI-00009	5	104	1	Belleville	Kristin Rippin	your.email+fakedata15978@gmail.com	781-860-9800	2	2008-06-24	\N	4980 Wilkinson Tunnel	27486	$2y$12$pcFm/897y6sJR5PPHQ8f0.INMKvwBmLN0SQU6eS5I3xwUz3dDk7xa	\N	\N	0	2	\N	\N	\N	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	Kristin	Rippin	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-26	OH-AI-00010	5	104	2	Artist Statement	Full Name	artiststatement@gmail.com	\N	\N	2008-10-25	\N	\N	112222	$2y$12$rZR6Lz94ExenPDlCbQgezuE5iBtLC0mrfzhgEu.B4f5AEsC43G2gG	\N	\N	0	2	\N	\N	\N	2026-10-25 18:02:24	2026-10-25 18:02:24	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-27	OH-AI-00011	5	104	25	Full Name	Full Name	fullname@gmail.com	\N	1	2008-10-25	\N	\N	1122333	$2y$12$zH2RaormGyyaDSimEx/IleLA9AToh6/BoI.JEPG7kzp6GL5LbU5Ce	\N	\N	0	2	\N	\N	\N	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-30	OH-AI-00012	5	104	25	Everett	Elna McClure	fakedata98271@gmail.com	743-806-9715	1	2007-11-14	\N	8758 N East Street	51068-0786	$2y$12$f7DrN.aBT0jEDc5XtgMHEeY0M4F7I5rkT6ITFT6QlzrMBw4dRXa/G	\N	\N	0	2	\N	\N	\N	2026-10-25 18:47:19	2026-10-27 06:43:29	\N	Elna	McClure	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-34	OH-AO-00016	7	104	4	Cerritos	Representative	fakedata57768@gmail.com	911-769-6116	\N	\N	Representative Designation	358 E Jackson Street	65569	$2y$12$ShUvq46nUTueEzPcscEzFOgR2Z9iFgIqcpUbhn6ZMqfzPfYunm5Zu	\N	\N	0	2	\N	7	7	2026-10-27 08:39:51	2026-10-27 08:39:51	\N	Representative	Representative	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-35	OH-AI-00017	5	104	35	Downers Grove	Ricky Cruickshank-Schoen	fakedata94762@gmail.com	288-878-1451	\N	2008-10-16	\N	40285 Ofelia Points	55102-6249	$2y$12$MiUZmDF.EPEpzHjFrklBMuyjKt4q8uisXfMXG4Lm2xWAb/UrEZ8VS	\N	\N	0	2	\N	7	7	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	Ricky	Cruickshank-Schoen	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-36	OH-AI-00018	5	104	15	Towson	Tony Jenkins	your.email+fakedata75638@gmail.com	271-219-9269	2	2008-03-07	\N	4227 Moen Locks	42710	$2y$12$Ya7dCbWQGEqWCvX2y84h..vnPtFfkcJWTXsCyz2QVhZr9O6WEDYGC	\N	\N	0	2	\N	7	7	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	Tony	Jenkins	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-57	OH-AI-00019	5	104	7	Delhi	Ashish	ashish@gmal.com	9876543219	1	2002-01-21	\N	delhi address	879879	$2y$12$.5laSFLIMuJRkcvb0H9zUeJWqZY/K21esmgEzRV8zGgdNAWIhrFx6	\N	\N	0	2	\N	7	7	2026-10-27 18:05:06	2026-10-28 05:34:20	\N	Ashish	Ashish	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-58	OH-AI-00020	5	104	7	delhi	Rahul kumar	rahul101@gmail.com	\N	1	2008-10-05	\N	delhi	110001	$2y$12$jOq4PLkt1x8nVeM5O59hUeHhm3O9vXcj3fdDjzSDa5cfOrcs5TORi	\N	\N	0	2	\N	\N	7	2026-10-28 06:37:49	2026-10-28 08:26:12	\N	Rahul	kumar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-61	OH-AI-00021	5	104	7	New Delhi	Arupa Lahiry	arupa.dreams@gmail.com	09836050404	1	1990-01-01	\N	J 1934, C.R. Park, New Delhi-110019, Permanent Address: 127/ A/ 9, Jyotish Roy, Road, P.O: New Alipore, Kolkata - 700 053, West Bengal, India.	110019	$2y$12$IFRtnzNhPvn4jaxmDNrJUuGnn5YrpN7hZLDaR5NjDpytiMpv2VGcC	\N	\N	0	1	\N	7	7	2026-10-29 13:35:22	2026-10-29 13:35:22	\N	Arupa	Lahiry	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-62	OH-AI-00022	5	104	26	Puttur	Dr. Bhavani Shankar	e-mail-samanvaya87@gmail.com	08251-234026; 009964023548	1	1990-01-01	\N	Shri Mookambika Cultural Academy (R), Main Road, Darbe, Puttur-574202 (Dakshina Kannada District), Karnataka	574202	$2y$12$tOjKiHk1solQITN.Djk11OOzjslPmotXWtM7sjc4c.XTPeID6nDeC	\N	\N	0	1	\N	7	7	2026-10-29 13:35:24	2026-10-29 13:35:24	\N	Dr.	Bhavani Shankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-31	OH-AI-00013	5	104	17	Lorem est ullamco vo	Len Carson	demo1@demo.com	+1 (657) 409-4783	2	1983-03-16	\N	Consequat Qui corru	Fugiat voluptates es	$2y$12$wrmxxyxO5CfDsN5IoLzfCe.cJAvjn8t7M41MGtE6iZRdiedLHkVUq	\N	\N	0	0	\N	\N	7	2026-10-26 06:12:29	2026-11-28 08:07:23	\N	Len	Carson	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-32	OH-AG-00014	6	104	1	Cupiditate duis even	Acton Jordan	demo2@demo.com	+1 (374) 551-8966	\N	\N	Aut doloribus dolore	Et dolor anim qui la	Doloremque nulla dol	$2y$12$JrJLgJNceNNZXl4P8mxyxeLhaYbRXYtKl2jw3PTUK59aJqIrcFTxu	\N	\N	0	0	\N	\N	7	2026-10-26 06:15:18	2026-11-28 08:07:23	\N	Acton	Jordan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-63	OH-AI-00023	5	104	26	Tumkur	Nilalaya Nritya Kendra	bala@neelalaya.com	\N	1	1990-01-01	\N	125, Athreya , Nalanda Convent Road,, Raghavendra Nagar,, Tumkur- 572 102	\N	$2y$12$YrnhNV6Cp7IZQrUl/1TCOu754.1GPaPMfuy2pnHEc2fanfgbandnO	\N	\N	0	1	\N	7	7	2026-10-29 13:35:26	2026-10-29 13:35:26	\N	Nilalaya	Nritya Kendra	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-64	OH-AI-00024	5	104	24	Mumbai	Dr. Sanddhya V Pureccha	sandhyapurecha2010@gmail.com	+91-22-21703849; 919322677311	2	1990-01-01	\N	1 Maya CHSL, 5 MTNL Marg, Dadar(W), Mumbai-400028	400028	$2y$12$iSlS8/iOit/Q3uhEhcv6pu89.Q8antxxX8VjJxfcRaBYbfcg8XaL.	\N	\N	0	1	\N	7	7	2026-10-29 13:35:28	2026-10-29 13:35:28	\N	Dr.	Sanddhya V Pureccha	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-65	OH-AI-00025	5	104	30	Chennai	Dr. Swarnamalya Ganesh	swarnamalya@gmail.com	\N	2	1990-01-01	\N	No 12,11th Street, Nandanam Extn,, Chennai-600035	600035	$2y$12$X1rzSNKbDGxXagilvumwGexea8udnKMmhLNxZy5e9dS05ndl7NrqW	\N	\N	0	1	\N	7	7	2026-10-29 13:35:30	2026-10-29 13:35:30	\N	Dr.	Swarnamalya Ganesh	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-66	OH-AI-00026	5	104	7	New Delhi	Kalashree Janhavi R Birpalia	janhavi.birpalia@gmail.com	9811516905	2	1990-01-01	\N	21-D-B, Yusuf Sarai, Green Park Extn,, New Delhi 110016	110016	$2y$12$/O6HsYLBKMH7NlwkBuKiQOu9tvr50omAz5I1HmTBDeqNbK4mOUbmq	\N	\N	0	1	\N	7	7	2026-10-29 13:35:32	2026-10-29 13:35:32	\N	Kalashree	Janhavi R Birpalia	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-67	OH-AI-00027	5	104	30	Chennai	Sathvik aa Shankarar	ssathvikaa@gmail.com	09940014596	1	1990-01-01	\N	\N	\N	$2y$12$AVUeQ3zqXXPD/l2Mnu66DO61StBPJhccOgVFzlGj022IvQShfpe0q	\N	\N	0	1	\N	7	7	2026-10-29 13:35:34	2026-10-29 13:35:34	\N	Sathvik	aa Shankarar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-68	OH-AI-00028	5	104	7	Delhi	Saroja Vaidyanathan	saroja_vaidyanathan@hotmail.com	011-26862995/26567397	2	1990-01-01	\N	C-16 Qutab Institutional Area, New, Delhi-110016	110016	$2y$12$YWWuh2GAyPWZ.aDL2EDtkujXktn4KhXqVwXTkyfWIum3Tv6JpDMPS	\N	\N	0	1	\N	7	7	2026-10-29 13:35:36	2026-10-29 13:35:36	\N	Saroja	Vaidyanathan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-69	OH-AI-00029	5	104	18	Kolkata	Jhinook Mukherjee Sinha	jhinookm@yahoo.com	9830006237	1	1990-01-01	\N	16Y, Dover Lane, Kolkata â€“ 700 029,, West Bengal, India	\N	$2y$12$eBOmLufO5.vdf1KAyRQaYOvc/UAx6ZPgMXbjCvMUzx6F9ygZuQPCq	\N	\N	0	1	\N	7	7	2026-10-29 13:35:38	2026-10-29 13:35:38	\N	Jhinook	Mukherjee Sinha	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-70	OH-AI-00030	5	104	7	New Delhi	Anwesha Das	anweshadasdancer@gmail.com	001-5855201521; 09873516568	\N	1990-01-01	\N	106 New Moti Bagh, New Delhi-, 110023, 17320 122nd Ave NE, Bothell WA  98011, USA	110023	$2y$12$.VH7I4VViHk0sKMIcheZzenoYEwk1f3gSqfn9DLFqDK0hSp2BxZIy	\N	\N	0	1	\N	7	7	2026-10-29 13:35:39	2026-10-29 13:35:39	\N	Anwesha	Das	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-71	OH-AI-00031	5	104	32	Hyderabad	Kiranmayee Madhupu	kiran.madupu@gmail.com	09985430239	\N	1990-01-01	\N	F3, Eden Banjara, Arora Colony,, Banjara Hills, Rd-03,  Hyderabad, 500034	500034	$2y$12$HYh8ENdvxXJJI2PMT.sIX.Nq9Fl6xVti9JRjsWuMmakKIoupjMYc6	\N	\N	0	1	\N	7	7	2026-10-29 13:35:41	2026-10-29 13:35:41	\N	Kiranmayee	Madhupu	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-72	OH-AI-00032	5	104	21	Bhilai	G. Ratheesh Babu	nrithyathy@gmail.com	0788-2293561	\N	1990-01-01	\N	House No.: 36, Ayodhya Nagar, Street, 21, Smriti Nagar, Bhilai, Dist.: Durg, C.G. â€“, 490 020	\N	$2y$12$/EEz3ECvdLbNKJ3eALARyOLGuZl5XExIkZQEQ/EuOLTUUMakiTRgG	\N	\N	0	1	\N	7	7	2026-10-29 13:35:43	2026-10-29 13:35:43	\N	G.	Ratheesh Babu	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-73	OH-AI-00033	5	104	7	New Delhi	Jyotsna Shourie	jshourie@gmail.com	\N	\N	1990-01-01	\N	A 31 West End, New Delhi â€“ 110021	110021	$2y$12$teXckQstiRD13cuuPXNyju.XD1t/VWAgXGTtEGH4kzvSdiClygeY2	\N	\N	0	1	\N	7	7	2026-10-29 13:35:45	2026-10-29 13:35:45	\N	Jyotsna	Shourie	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-74	OH-AI-00034	5	104	26	Shimoga	Dr.K.S.Pavitra	pavitraks2011@gmail.com	08182278627; 9845229499	\N	1990-01-01	\N	Srivijaya Kalanikethana, 6th cross,, Rajendra nagar,, Shimoga-577204, Karnataka	577204	$2y$12$AKkhu390YPX71GZb5OmM/.uQ/Uu3TieoHqlul.ICUgWy/HxnqJI1u	\N	\N	0	1	\N	7	7	2026-10-29 13:35:47	2026-10-29 13:35:47	\N	Dr.K.S.Pavitra	Dr.K.S.Pavitra	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-75	OH-AI-00035	5	104	30	Chennai	Roja Kannan	rojakannan6@gmail.com	\N	\N	1990-01-01	\N	GA, 61A, Seethamma Road, Alwarpet,, Chennai- 600 018.	\N	$2y$12$UagtlenU2CivbaSccqgXyuyf62GtbxhkcWm/g0cU2VkkKIH6NRPD6	\N	\N	0	1	\N	7	7	2026-10-29 13:35:49	2026-10-29 13:35:49	\N	Roja	Kannan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-76	OH-AI-00036	5	104	30	Chennai	Bala Devi Chandrashekar	baladevichandrashekar@gmail.com	91 91765 85235; 1 703 395 3400; 1 609 430 0301	\N	1990-01-01	\N	E 53 Fort Indraprastha, 45 Kalashetra, Road, Tiruvanmiyur,, Chennai - 600041	600041	$2y$12$Wk8RVHNDH8dlbKBJm5vGke/KNv/jKtsb87u6mAqZp/XmBkupmW7TK	\N	\N	0	1	\N	7	7	2026-10-29 13:35:51	2026-10-29 13:35:51	\N	Bala	Devi Chandrashekar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-77	OH-AI-00037	5	104	26	Bangalore	Sudha Nagaraj	sudhanag1966@gmail.com	\N	\N	1990-01-01	\N	88, 1st stage, Kirloskar Colony,, Mahalakshmipuram,  Bangalore â€“ 560086.	560086	$2y$12$q0gz/lxL7smI8MSUjzp26uJn2gY.TaQEDT0JpEOc3rgfxnMQBWYXe	\N	\N	0	1	\N	7	7	2026-10-29 13:35:53	2026-10-29 13:35:53	\N	Sudha	Nagaraj	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-78	OH-AI-00038	5	104	24	Mumbai	Revathi Srinivasraghavan	revathisr@gmail.com	09820024593	\N	1990-01-01	\N	Shop No. 8, C Wing Gold Mist CHS,, Near Terapant Bhawan, Thakur Complex, Kandiwali East, Mumbai- 400101	400101	$2y$12$n.VxKM/oMc1R41m680XCWeGsIJQccvuwQjtyeto6bIHkXf/fxOeh2	\N	\N	0	1	\N	7	7	2026-10-29 13:35:55	2026-10-29 13:35:55	\N	Revathi	Srinivasraghavan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-79	OH-AI-00039	5	104	32	Hyderabad	Neha Khaitan	neha.khaitan@gmail.com	09177370958	\N	1990-01-01	\N	406, Krishe Gardens, Begumpet Police, Lines, Chiran Fort Lane,  Hyderabad â€“, 500016   Telangana	500016	$2y$12$nScMyo4aroPT/XJeR14p1up.vMsbYmNATa3FQxQNg7GhJw.qeSqfa	\N	\N	0	1	\N	7	7	2026-10-29 13:35:57	2026-10-29 13:35:57	\N	Neha	Khaitan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-80	OH-AI-00040	5	104	7	New Delhi	Sudhana Sankar	sudhanasankar@gmail.com	9818381995	\N	1990-01-01	\N	D/o P. Sankar, Qtrs No. 439, Sector 4,, R.K. Puram, New Delhi - 110022	110022	$2y$12$2T6cn0oXj1.2z1eRIScc7OE4hsV5dBQHMD8DhMOV8cEU5hoPatnCG	\N	\N	0	1	\N	7	7	2026-10-29 13:35:59	2026-10-29 13:35:59	\N	Sudhana	Sankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-81	OH-AI-00041	5	104	7	New Delhi	Kalaivani RajMohan	vanigovindarajan71@gmail.com	09811211235	\N	1990-01-01	\N	Flat No.  30, Vishwakarma Apartments, Vasundhara Enclave, New Delhi -110096	110096	$2y$12$zZyJfh0ar1TKajTz6UqFl.ElPPz19z5v5PKngS0Yy2X5NHgC0gyli	\N	\N	0	1	\N	7	7	2026-10-29 13:36:01	2026-10-29 13:36:01	\N	Kalaivani	RajMohan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-82	OH-AI-00042	5	104	7	Delhi	Kanaka Srinivasan	srikara5@yahoo.com	9868111955	\N	1990-01-01	\N	D-II/17,  Road no.-1, Andrews Ganj,, Delhi-110049	110049	$2y$12$o1wKJQIzwxZkiOUHc7ipY.Hw18qTXC/0V6CRnH0tvy6qY1Vabl7xS	\N	\N	0	1	\N	7	7	2026-10-29 13:36:03	2026-10-29 14:17:03	\N	Kanaka	Srinivasan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-83	OH-AI-00043	5	104	30	Coimbatore	Lavanya Sankar	lavsankar@gmail.com	\N	\N	1990-01-01	\N	"Laya", 61, 7th Cross, Bharathi Park,, Coimbatore - 641 011 (Tamil Nadu), M: +91 98940 20685	\N	$2y$12$lcuyjMYrrQIwIksJzLSzruMa/aZ9Lpcq3tQJOEMmraSoJft1A.kju	\N	\N	0	1	\N	7	7	2026-10-29 13:36:05	2026-10-29 14:16:55	\N	Lavanya	Sankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-84	OH-AI-00044	5	104	29	Pathanamthitta	Vidhun Kumar	vidhun599@gmail.com	9605944648/9496464846	\N	1990-01-01	\N	Thengumthondalil, Kaipattoor P.O, Pathanamthitta, Kerala: 689648, Contact: 9605944648/9496464846	689648	$2y$12$1Fyp9qwBJnKyPRexn6Km4.6I85teEpSMFXX8jYk7ooP4nVdZLDbOC	\N	\N	0	1	\N	7	7	2026-10-29 13:36:07	2026-10-29 14:16:48	\N	Vidhun	Kumar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-85	OH-AI-00045	5	104	26	Puttur	Vidwan  B Deepak Kumar &Vidushi	samanvaya87@gmail.com	234026/9964001039/9964023548	\N	1990-01-01	\N	\N	574202	$2y$12$Ycc6g40W9lTDO7o2slD4We7eLN3SO1ilwl0QlmIXWex0u7BogGlyO	\N	\N	0	1	\N	7	7	2026-10-29 13:36:09	2026-10-29 14:16:42	\N	Vidwan	 B Deepak Kumar &Vidushi	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-86	OH-AI-00046	5	104	26	Bangalore	Chitra Chandrasekhar Dasarathy	chitracdasarathy@gmail.com	+09844335129	\N	1990-01-01	\N	290, 8th A Main, 4th Block,, Koramangala, Bangalore 560034. INDIA	560034	$2y$12$th.2.tRHn689LQq.KNc9xOZ6CHfT4NzKuwe6RPjrzR6gm4VmVVyc2	\N	\N	0	1	\N	7	7	2026-10-29 13:36:11	2026-10-29 14:16:35	\N	Chitra	Chandrasekhar Dasarathy	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-87	OH-AI-00047	5	104	26	Bangalore	Rasika Dance Ensemble	thekiransandrasika@gmail.com	09900847382; 09845039821	\N	1990-01-01	\N	Kiran Subramanyam Sandhya Kiran, No.34(66), 18th Cross, Malleswaram,, Bangalore- 560055, Ph : 09900847382, 09845039821	560055	$2y$12$g428VFZEdDInrsnNZcLc/O4WK7r6M.LEa1PonwDEGUBw5m2c8Ypdq	\N	\N	0	1	\N	7	7	2026-10-29 13:36:13	2026-10-29 14:16:28	\N	Rasika	Dance Ensemble	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-89	OH-AI-00049	5	104	6	Faridabad	Ragini Chandershekar	ragini276@hotmail.com	9891692567	\N	1990-01-01	\N	601, Woodbury Tower,, Charmwood Village, Surajkund Road, Faridabad â€“ 121 009	\N	$2y$12$fNQPYejXvlSHw7WH3B6sW.gAWFbf3jwTBe3L/uuBAjCpGaUu.upt2	\N	\N	0	1	\N	7	7	2026-10-29 13:36:16	2026-10-29 14:10:28	\N	Ragini	Chandershekar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-90	OH-AI-00050	5	104	26	Bengaluru	DIVYA RAVI	divyaravi1891@gmail.com	9036003366 /9243004488	\N	1990-01-01	\N	74, 5th Cross, HIG Colony / Dollars, Colony, RMV 2nd Stage, Sanjay Nagar,, Bengaluru -560094	560094	$2y$12$0lewiBaKKoTUFOUYUDw3/e9y1Kt3djG90JGFkYREQANlN/FwbI49y	\N	\N	0	1	\N	7	7	2026-10-29 13:36:18	2026-10-29 14:10:07	\N	DIVYA	RAVI	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-91	OH-AI-00051	5	104	26	Bangalore	Aparna Vinod Menon	aparnapaliyath.menon@gmail.com	98863 95832	\N	1990-01-01	\N	27, Orange Tree, Near Ryan, International School, Brookefields,, Bangalore 560037	560037	$2y$12$A/EaHT3hW4wJK3PwtnSOQOGr83LQSOBLPUnG3yJvuVfjtIe8HS2L.	\N	\N	0	1	\N	7	7	2026-10-29 13:36:20	2026-10-29 13:38:10	\N	Aparna	Vinod Menon	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-93	OH-AI-00053	5	104	17	Covina	Oran Paucek	ashiku03-01@gmail.com	433-171-3842	1	2008-10-14	\N	95353 Jefferson Avenue	22202-0094	$2y$12$2YQ8N/UrAyf/8MhDi14YAu07batnyKWwB0nEDQ9SxHl7W4kegMFVC	\N	\N	0	0	\N	\N	\N	2026-11-06 06:46:13	2026-11-06 06:46:13	\N	Oran	Paucek	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-94	OH-AI-00054	5	104	2	Reston	Coby Thiel	ashiku03@gmail.com	595-687-4534	2	2008-04-01	\N	3276 Jordy River	89943-9682	$2y$12$DfU9pikeUdAvx4myJf2wPua5q4iYCvHYl5m7sQo/jccQMAHqU0X8K	\N	\N	0	0	\N	\N	\N	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	Coby	Thiel	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-95	OH-AI-00055	5	104	19	town	Full Name	test@gmial.com	\N	1	2008-11-09	\N	\N	\N	$2y$12$/ZLecn0/yPo7As5DJ/i1Qu6h8ev./OOaiFoyNthuU0Poxu/HLQEXa	\N	\N	0	0	\N	\N	\N	2026-11-09 17:55:40	2026-11-09 17:55:40	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-33	OH-AO-00015	7	104	1	Non et fuga Perspic	Amy Stafford	demo3@demo.com	+1 (929) 493-5677	\N	\N	Consequatur ut exerc	Deleniti iusto ut nu	100010	$2y$12$4Xo3GbHhoAuWJLtW.CIo.uKNb.gHEVRTLlQwzzVRR5McsMOI5Gz8K	\N	\N	0	0	\N	\N	7	2026-10-26 06:19:57	2026-11-28 08:07:23	\N	Amy	Stafford	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
-115	OH-AI-00059	5	104	\N	New Delhi	Hari Kumar	omjisingh42ai@gmail.com	7835945613	\N	\N	\N	\N	110001	$2y$12$E5uD9ISlKpBZYVlWcylINeq0SODpB9vp5xrG4RB441iIXgeZp8lZO	2026-11-25 10:47:30	2026-11-25 10:47:30	1	1	2026-11-29 20:01:46	\N	7	2026-11-25 10:47:30	2026-11-29 20:01:46	\N	Hari	Kumar	7	93	\N	\N	2026-11-25 10:47:30	2026-11-25 10:47:30	1.0	t	\N	0	\N	\N	\N
-122	OH-AI-00061	5	104	\N	\N	Ramesh Kemar	ramesh-ai1@gmail.com	7878787878	\N	\N	\N	\N	110001	$2y$12$0ChoRdvhyN6Vu2Pnvrf/dujzteVcNeY9NiLZdYVqV2mKvm8RNbMjW	2026-11-27 10:52:14	2026-11-27 10:52:14	1	1	2026-11-30 12:28:14	\N	7	2026-11-27 10:52:14	2026-11-30 12:28:14	\N	Ramesh	Kemar	7	93	\N	\N	2026-11-27 10:52:14	2026-11-27 10:52:14	1.0	t	\N	0	\N	\N	\N
-140	OH-AI-00070	5	104	10	Testing	Amit Kumar Singh	demitest@gmail.com	6565656655	\N	\N	\N	\N	767666	$2y$12$XBI9MkDFj7.9lFs9HapZFehScvxQGVtwy7J0KDpEsZIsDVt795iXO	2026-11-28 21:16:28	2026-11-28 21:16:28	1	1	2026-11-30 12:30:13	\N	128	2026-11-28 21:16:28	2026-11-30 12:30:13	\N	Amit	Kumar Singh	10	210	\N	\N	2026-11-28 21:16:28	2026-11-28 21:16:28	1.0	t	\N	0	\N	\N	\N
-102	OH-AI-00056	5	104	\N	delhi	Abc Xyz	singhom896@gmail.com	7835945603	1	\N	\N	\N	110045	$2y$12$U3TEPLcOG/kO7l8R1O9aP.BZ/J9Suaq2zNLOqf/8BR68t2XWduov2	\N	\N	1	1	2026-12-07 17:02:44	\N	7	2026-11-10 15:55:42	2026-12-07 17:02:44	\N	Abc	Xyz	7	95	\N	\N	\N	\N	\N	t	\N	0	\N	\N	\N
-92	OH-AI-00052	5	104	7	Kissimmee	Jennyfer Heller	ashiku03-02@gmail.com	074-918-0256	1	2007-12-10	\N	82040 N Elm Street	69753-2652	$2y$12$pPlnb6eWm6.2gUBPztlvKO3Nwj.v75qM5/MPoszTytHNhOp4SwJfW	\N	\N	0	1	\N	\N	128	2026-11-05 12:48:18	2026-11-30 17:25:40	\N	Jennyfer	Heller	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N
+COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, email, mobile, gender, dob, designation, address, pincode, password, email_verified_at, mobile_verified_at, active, verified_status, last_login_at, created_by, updated_by, created_at, updated_at, father_name, firstname, lastname, state, district, account_name, organisation_type, terms_accepted_at, privacy_accepted_at, policy_version, profile_completed, zcc_id, registration_rejections, resubmit_after, registration_blocked_at, preferred_zcc_id, assigned_zcc_id) FROM stdin;
+2	IND-A-00001	2	104	\N	\N	Admin	admin@gmail.com	9876543211	1	2025-12-17	\N	\N	\N	$2y$12$5vLr0XCtpVElYNJKPGtlCOeJ/kERic61AA0pT5H4Cy.CP2mutcN4e	\N	\N	1	1	\N	\N	1	2025-12-23 12:17:03	2026-10-08 21:42:54	\N	Rahul	Kumar	7	77	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+4	IND-D-00001	4	104	\N	\N	Dadmin	dadmin@gmail.com	9876543213	1	\N	\N	\N	\N	490d82249f8ede3205d1bd99e52fa2cbdf8907c24dcbbe7a4d1645fda1772be0	\N	\N	1	1	\N	\N	1	2026-01-22 09:48:34	2026-09-01 05:23:04	\N	Raju	Kumar	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+3	IND-M-00001	3	104	\N	\N	Mamdin	moculture@gmail.com	9876543212	1	1992-12-23	\N	\N	\N	$2y$12$SIbSFGKQdSM6BKf3QU/a9.ZDCefjQIn2c4Gu1pPplLRbX.fpNgwLi	\N	\N	1	1	2026-12-03 17:40:05	\N	1	2025-12-30 06:16:34	2026-12-03 17:40:05	test father name	Manoj	Kumar	7	80	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	ajay-singh@gmail.com	8989898989	\N	\N	\N	\N	276404	$2y$12$oVekB7j9SSNqw1UQoRacjuAyL0y5OX52qQS7sC2gy.PwF.cERRpYy	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-04 15:09:53	\N	128	2026-12-04 15:08:48	2026-12-04 16:14:58	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N	\N
+146	OH-AI-00075	5	104	9	Aligarh	Sunil Sharma	sunil@gmail.com	8785756475	1	\N	\N	\N	276404	$2y$12$2ZYq907ZDICY0AKX8dcUjOWxxyGKLK.mTIZzueQTdAjLcPi8BIPUy	2026-12-08 11:25:26	2026-12-08 11:25:26	1	0	2026-12-08 12:08:24	\N	146	2026-12-08 11:25:26	2026-12-08 12:08:24	\N	Sunil	Sharma	9	136	\N	\N	2026-12-08 11:25:26	2026-12-08 11:25:26	1.0	t	\N	0	\N	\N	\N	\N
+17	OH-AG-00001	6	104	35	rajiv chowk	gn demo	gndemo@gmail.com	9876543210	\N	\N	gn  Designation	dehli	110001	$2y$12$35D.bifO34L2/Md1YGLDLu8uDgO7/Hzlo7t26/liL.8/tzAwUkhiq	\N	\N	0	2	\N	\N	\N	2026-10-21 08:30:31	2026-10-21 08:30:31	\N	gn	demo	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+18	OH-AI-00002	5	104	7	New Delh	Rahul ind	rahulind@gmai.com	9876543210	1	2008-10-01	\N	Kartavya Bhavan - 2,	110001	$2y$12$vI91bKpyxD6AIRqQ8IzP.uTh/WMCcwpScf1ZIcMAm7I/W0n3DeBI.	\N	\N	0	2	\N	\N	\N	2026-10-21 08:46:07	2026-10-21 08:46:07	\N	Rahul	Individual	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+121	OH-AI-00060	5	\N	\N	\N	Aman Gupta	omjisingh4214@gmail.com	7835945614	\N	\N	\N	\N	\N	$2y$12$KedD/IaHLlfAJgqopNaXDe2toBR1hIvpKCuLKjI08HX87YgW0DLey	2026-11-26 14:31:54	2026-11-26 14:31:54	1	0	2026-12-03 15:20:54	\N	\N	2026-11-26 14:31:54	2026-12-03 15:20:54	\N	Aman	Gupta	\N	\N	\N	\N	2026-11-26 14:31:54	2026-11-26 14:31:54	1.0	f	\N	0	\N	\N	\N	\N
+128	OH-ZCC-00128	8	104	\N	Prayagraj	Shri Abhinav Rai	ohp-nczcc@gmail.com	7783987420	\N	\N	Assistant (Admin.)	\N	\N	$2y$12$v0JsmbDyEXoMSCa5go2cnudPyr.E/OEYvowpWazAegtXwDgwmPj.a	\N	\N	1	1	2026-12-08 11:30:34	\N	\N	2026-11-28 08:07:26	2026-12-08 11:30:34	\N	Abhinav	Rai	\N	\N	North Central Zone Cultural Centre (NCZCC)	\N	\N	\N	\N	f	6	0	\N	\N	\N	\N
+1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	sadmin@gmail.com	6589896563	1	2008-01-02	Designation	Designation Address Address Address	110001	$2y$12$wOQGW1e1By4ThV4d.NBqd./O2uNRZid8zmzjuPwsYJHto2sZ0NJta	\N	\N	1	1	2026-12-09 15:26:06	\N	1	2025-12-23 05:29:08	2026-12-09 15:26:06	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+124	OH-ZCC-00124	8	104	\N	Kolkata	Shri Bidyut Sarkar	ohp-ezcc@gmail.com	9062959777	\N	\N	Section Officer	\N	\N	$2y$12$pkkd4clR0rO0er6MRCeAr.CIcFbScBpj54nSFUv7Biu/hZ3weEdzG	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:25	2026-11-28 09:16:19	\N	Bidyut	Sarkar	\N	\N	Eastern Zonal Cultural Centre (EZCC)	\N	\N	\N	\N	f	2	0	\N	\N	\N	\N
+125	OH-ZCC-00125	8	104	\N	Thanjavur	Shri. Mariappan	ohp-szcc@gmail.com	7339031693	\N	\N	AAO Estt.	\N	\N	$2y$12$aJarBtb/hETY//NicEUyD.x22T9/D/Ex1Kra4WF606bxZLgqae4Ly	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:25	2026-11-28 09:16:20	\N	Mariappan	\N	\N	\N	South Zone Cultural Centre (SZCC)	\N	\N	\N	\N	f	3	0	\N	\N	\N	\N
+126	OH-ZCC-00126	8	104	\N	Udaipur	Shri Hemant	ohp-wzcc@gmail.com	9414162733	\N	\N	Program Executive	\N	\N	$2y$12$D7uNChHz8.OFctE8/QMWNeSZAmZ/zobMC70tD2EErE/y1ZlTS7UFi	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-11-28 09:16:20	\N	Hemant	\N	\N	\N	West Zone Cultural Centre (WZCC)	\N	\N	\N	\N	f	4	0	\N	\N	\N	\N
+127	OH-ZCC-00127	8	104	\N	Nagpur	Smt. Nisha Pande Bhalerao	ohp-sczcc@gmail.com	7385845890	\N	\N	Jr. Assistant	\N	\N	$2y$12$lWvxZPv.ld2hv7PgI1JuHO5ZSk5NlMdScV.Gefhcy/n2KEmcTH/zq	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-11-28 09:16:20	\N	Nisha	Pande Bhalerao	\N	\N	South Central Zone Cultural Centre (SCZCC)	\N	\N	\N	\N	f	5	0	\N	\N	\N	\N
+129	OH-ZCC-00129	8	104	\N	Dimapur	Shri. S Arennungla Lomkumer	ohp-nezcc@gmail.com	7085917196	\N	\N	AAO	\N	\N	$2y$12$am5oGa4l9rgD6kGqvlgqRuAMIEqptiRjMZ3R4bV2gNMJqGbTNhpka	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:27	2026-11-28 09:16:21	\N	S	Arennungla Lomkumer	\N	\N	North East Zone Cultural Centre (NEZCC)	\N	\N	\N	\N	f	7	0	\N	\N	\N	\N
+88	OH-AI-00048	5	104	29	Thrissur	Sruthy Jayan	sruthyjayan.kalakshetra@gmail.com	09846728093; 09847202848	\N	1990-01-01	\N	Valiyaparambil House,Pushpagiri, Road,Valarkkavu,, P O â€“Kuriachira,Thrissur-680006, Kerala,	680006	$2y$12$8p.sU7RAwg8X.kzuzhk5kueEl.Mkf.g8wC/AqRU2gokdMXAntFjyC	\N	\N	0	1	\N	7	7	2026-10-29 13:36:14	2026-10-29 14:16:15	\N	Sruthy	Jayan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+123	OH-ZCC-00123	8	104	\N	Patiala	Mrs. Gulshan Kaur	ohp-nzcc@gmail.com	7341121749	\N	\N	Asst. Director Admn	\N	\N	$2y$12$gbY/yHXQCSqEBJsUngOVD.gite6gVDMqJ7UxyZTWW1Z6LAYglCisq	\N	\N	1	1	2026-11-30 16:31:26	\N	\N	2026-11-28 08:07:25	2026-11-30 16:31:26	\N	Gulshan	Kaur	\N	\N	North Zone Cultural Centre (NZCC)	\N	\N	\N	\N	f	1	0	\N	\N	\N	\N
+114	OH-EP-00058	11	\N	7	Dwarka	Rajesh Kumar	omjisingh42ep@gmail.com	7835945612	\N	\N	Event Manager	Palam, New Delhi	110045	$2y$12$TqrIWAVoPmRO/Q6aSDQ7uOjyB4yEQXm5Z13I1X456viTJ/4pqRzo2	2026-11-25 10:33:36	2026-11-25 10:33:36	1	1	2026-12-02 17:50:47	\N	114	2026-11-25 10:33:36	2026-12-02 17:50:47	\N	Rajesh	Kumar	7	98	APR Grand Hotel	Event Organiser	2026-11-25 10:33:36	2026-11-25 10:33:36	1.0	t	\N	0	\N	\N	\N	\N
+142	OH-AI-00072	5	104	9	Aligarh	Dishank Sharma	dishank@gmail.com	9896865656	\N	\N	\N	\N	646546	$2y$12$gH7usq10qite6CO9vZzwmOIP61krkU0R.iUD/7OwpEpKNGQaXp4Q.	2026-11-30 17:45:25	2026-11-30 17:45:25	1	1	2026-11-30 17:45:57	\N	128	2026-11-30 17:45:25	2026-11-30 17:49:20	\N	Dishank	Sharma	9	136	\N	\N	2026-11-30 17:45:25	2026-11-30 17:45:25	1.0	t	\N	0	\N	\N	\N	\N
+143	OH-AI-00073	5	104	9	Gunjarpar	OP Singh	op.singh@gmail.com	7645745645	\N	\N	\N	\N	276404	$2y$12$aaHYDIWmM7R1aEyb1h5q8ejPgDXcXmaBcX6z8l7y2fMje02tiNK72	2026-12-01 11:10:07	2026-12-01 11:10:07	1	0	2026-12-01 11:10:29	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:29	\N	OP	Singh	9	140	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:07	1.0	f	\N	0	\N	\N	\N	\N
+103	OH-AO-00057	7	104	\N	New Delhi	Amit Kumar Singh	omjisingh42@gmail.com	9315172298	\N	\N	Cultural Dance Coordinator	Kartavy Bhawan	110045	$2y$12$666VQg8wm20HD3a8qlYJQuNsbxO9x40n4LE/zdrPyd4qKHTMPnDlG	2026-11-23 14:49:12	2026-11-23 14:49:12	1	1	2026-12-07 16:59:47	\N	7	2026-11-23 14:49:12	2026-12-07 16:59:47	\N	Amit	Kumar Singh	7	91	Cultural Dance Academy	Cultural Institution	2026-11-23 14:49:12	2026-11-23 14:49:12	1.0	t	\N	0	\N	\N	\N	\N
+141	OH-AI-00071	5	104	10	Demo	Harish Kumar Sharma	demoindvidual@gmail.com	7887878787	\N	\N	\N	\N	575757	$2y$12$YA5uPM2dA2knnmNlCFk6AeCAeGTd/EVYmxPm0iZsWf9ySSsOGQfbu	2026-11-29 18:36:53	2026-11-29 18:36:53	1	1	2026-12-07 18:19:56	\N	128	2026-11-29 18:36:53	2026-12-07 18:19:56	\N	Harish	Kumar Sharma	10	210	\N	\N	2026-11-29 18:36:53	2026-11-29 18:36:53	1.0	t	\N	0	\N	\N	\N	\N
+21	OH-AO-00005	7	104	12	Oak Lawn	Jovanny Brakus	your.email+fakedata69690@gmail.com	9876543219	\N	\N	Designation	926 S Jefferson Street	\N	$2y$12$8/VgsUJu6Olu3ODJit87m.bH2eXqNZSLLVzBqF24o30YiLVUJP9tm	\N	\N	0	2	\N	\N	\N	2026-10-21 12:27:58	2026-10-21 12:27:58	\N	Jovanny	Brakus	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+22	OH-AO-00006	7	104	1	High Point	Brandt Carroll	fakedata81508@gmail.com	9879879874	\N	\N	Designation	561 Central Street	\N	$2y$12$hPBkG8fJW5foK0Tr.YUgcung.Sxp7sXwou3x0Qzj2RLdhB/iM3zVO	\N	\N	0	2	\N	\N	\N	2026-10-21 12:35:17	2026-10-21 12:35:17	\N	Brandt	Carroll	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+19	OH-AI-00003	5	104	1	Owensboro	Lydia Becker	your.email+fakedata10897@gmail.com	9876543210	1	2007-12-16	\N	7315 Green Street	123151	$2y$12$zTDS.RunbdEawah.n.Jv7eIRpTQeqlkm4DUaEIiqkJSIpg5hPTxhq	\N	\N	0	2	\N	\N	\N	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	Lydia	Becker	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+20	OH-AG-00004	6	104	21	Corpus Christi	Johnny Tillman	your.email+fakedata83362@gmail.com	9876543210	\N	\N	Designation  Designation	501 N Poplar Street	998877	$2y$12$x8hZwg.lbQty25Cb4soW4.5F/6dz7AhrODEhD6UaeOGVlSFH/S3Ui	\N	\N	0	2	\N	\N	\N	2026-10-21 12:24:46	2026-10-21 12:24:46	\N	Johnny	Tillman	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+23	OH-AI-00007	5	184	26	McLean	Gregorio Price	akedata98489@gmail.com	524-601-6245	1	2008-04-07	\N	8709 N Pine Street	44102-67-676	$2y$12$galW9Vk2ssBXtmo0OiXzRuUniup34lv2b2bChiaptYPaHLujPt9ke	\N	\N	0	2	\N	\N	\N	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	Gregorio	Price	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+24	OH-AI-00008	5	104	7	Caldwell	Betty Cummings	fakedata90174@gmail.com	9876546549	2	2007-12-18	\N	368 Grady Crest	64585	$2y$12$BcFBLP0LeC60OR8Vk9IGBOunAIJ2jkdx3oNbw4tjABo3vt8TIF3CC	\N	\N	0	2	\N	\N	\N	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	Betty	Cummings	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+25	OH-AI-00009	5	104	1	Belleville	Kristin Rippin	your.email+fakedata15978@gmail.com	781-860-9800	2	2008-06-24	\N	4980 Wilkinson Tunnel	27486	$2y$12$pcFm/897y6sJR5PPHQ8f0.INMKvwBmLN0SQU6eS5I3xwUz3dDk7xa	\N	\N	0	2	\N	\N	\N	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	Kristin	Rippin	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+26	OH-AI-00010	5	104	2	Artist Statement	Full Name	artiststatement@gmail.com	\N	\N	2008-10-25	\N	\N	112222	$2y$12$rZR6Lz94ExenPDlCbQgezuE5iBtLC0mrfzhgEu.B4f5AEsC43G2gG	\N	\N	0	2	\N	\N	\N	2026-10-25 18:02:24	2026-10-25 18:02:24	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+27	OH-AI-00011	5	104	25	Full Name	Full Name	fullname@gmail.com	\N	1	2008-10-25	\N	\N	1122333	$2y$12$zH2RaormGyyaDSimEx/IleLA9AToh6/BoI.JEPG7kzp6GL5LbU5Ce	\N	\N	0	2	\N	\N	\N	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+30	OH-AI-00012	5	104	25	Everett	Elna McClure	fakedata98271@gmail.com	743-806-9715	1	2007-11-14	\N	8758 N East Street	51068-0786	$2y$12$f7DrN.aBT0jEDc5XtgMHEeY0M4F7I5rkT6ITFT6QlzrMBw4dRXa/G	\N	\N	0	2	\N	\N	\N	2026-10-25 18:47:19	2026-10-27 06:43:29	\N	Elna	McClure	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+34	OH-AO-00016	7	104	4	Cerritos	Representative	fakedata57768@gmail.com	911-769-6116	\N	\N	Representative Designation	358 E Jackson Street	65569	$2y$12$ShUvq46nUTueEzPcscEzFOgR2Z9iFgIqcpUbhn6ZMqfzPfYunm5Zu	\N	\N	0	2	\N	7	7	2026-10-27 08:39:51	2026-10-27 08:39:51	\N	Representative	Representative	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+35	OH-AI-00017	5	104	35	Downers Grove	Ricky Cruickshank-Schoen	fakedata94762@gmail.com	288-878-1451	\N	2008-10-16	\N	40285 Ofelia Points	55102-6249	$2y$12$MiUZmDF.EPEpzHjFrklBMuyjKt4q8uisXfMXG4Lm2xWAb/UrEZ8VS	\N	\N	0	2	\N	7	7	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	Ricky	Cruickshank-Schoen	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+36	OH-AI-00018	5	104	15	Towson	Tony Jenkins	your.email+fakedata75638@gmail.com	271-219-9269	2	2008-03-07	\N	4227 Moen Locks	42710	$2y$12$Ya7dCbWQGEqWCvX2y84h..vnPtFfkcJWTXsCyz2QVhZr9O6WEDYGC	\N	\N	0	2	\N	7	7	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	Tony	Jenkins	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+57	OH-AI-00019	5	104	7	Delhi	Ashish	ashish@gmal.com	9876543219	1	2002-01-21	\N	delhi address	879879	$2y$12$.5laSFLIMuJRkcvb0H9zUeJWqZY/K21esmgEzRV8zGgdNAWIhrFx6	\N	\N	0	2	\N	7	7	2026-10-27 18:05:06	2026-10-28 05:34:20	\N	Ashish	Ashish	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+58	OH-AI-00020	5	104	7	delhi	Rahul kumar	rahul101@gmail.com	\N	1	2008-10-05	\N	delhi	110001	$2y$12$jOq4PLkt1x8nVeM5O59hUeHhm3O9vXcj3fdDjzSDa5cfOrcs5TORi	\N	\N	0	2	\N	\N	7	2026-10-28 06:37:49	2026-10-28 08:26:12	\N	Rahul	kumar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+61	OH-AI-00021	5	104	7	New Delhi	Arupa Lahiry	arupa.dreams@gmail.com	09836050404	1	1990-01-01	\N	J 1934, C.R. Park, New Delhi-110019, Permanent Address: 127/ A/ 9, Jyotish Roy, Road, P.O: New Alipore, Kolkata - 700 053, West Bengal, India.	110019	$2y$12$IFRtnzNhPvn4jaxmDNrJUuGnn5YrpN7hZLDaR5NjDpytiMpv2VGcC	\N	\N	0	1	\N	7	7	2026-10-29 13:35:22	2026-10-29 13:35:22	\N	Arupa	Lahiry	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+62	OH-AI-00022	5	104	26	Puttur	Dr. Bhavani Shankar	e-mail-samanvaya87@gmail.com	08251-234026; 009964023548	1	1990-01-01	\N	Shri Mookambika Cultural Academy (R), Main Road, Darbe, Puttur-574202 (Dakshina Kannada District), Karnataka	574202	$2y$12$tOjKiHk1solQITN.Djk11OOzjslPmotXWtM7sjc4c.XTPeID6nDeC	\N	\N	0	1	\N	7	7	2026-10-29 13:35:24	2026-10-29 13:35:24	\N	Dr.	Bhavani Shankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+31	OH-AI-00013	5	104	17	Lorem est ullamco vo	Len Carson	demo1@demo.com	+1 (657) 409-4783	2	1983-03-16	\N	Consequat Qui corru	Fugiat voluptates es	$2y$12$wrmxxyxO5CfDsN5IoLzfCe.cJAvjn8t7M41MGtE6iZRdiedLHkVUq	\N	\N	0	0	\N	\N	7	2026-10-26 06:12:29	2026-11-28 08:07:23	\N	Len	Carson	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+32	OH-AG-00014	6	104	1	Cupiditate duis even	Acton Jordan	demo2@demo.com	+1 (374) 551-8966	\N	\N	Aut doloribus dolore	Et dolor anim qui la	Doloremque nulla dol	$2y$12$JrJLgJNceNNZXl4P8mxyxeLhaYbRXYtKl2jw3PTUK59aJqIrcFTxu	\N	\N	0	0	\N	\N	7	2026-10-26 06:15:18	2026-11-28 08:07:23	\N	Acton	Jordan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+63	OH-AI-00023	5	104	26	Tumkur	Nilalaya Nritya Kendra	bala@neelalaya.com	\N	1	1990-01-01	\N	125, Athreya , Nalanda Convent Road,, Raghavendra Nagar,, Tumkur- 572 102	\N	$2y$12$YrnhNV6Cp7IZQrUl/1TCOu754.1GPaPMfuy2pnHEc2fanfgbandnO	\N	\N	0	1	\N	7	7	2026-10-29 13:35:26	2026-10-29 13:35:26	\N	Nilalaya	Nritya Kendra	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+64	OH-AI-00024	5	104	24	Mumbai	Dr. Sanddhya V Pureccha	sandhyapurecha2010@gmail.com	+91-22-21703849; 919322677311	2	1990-01-01	\N	1 Maya CHSL, 5 MTNL Marg, Dadar(W), Mumbai-400028	400028	$2y$12$iSlS8/iOit/Q3uhEhcv6pu89.Q8antxxX8VjJxfcRaBYbfcg8XaL.	\N	\N	0	1	\N	7	7	2026-10-29 13:35:28	2026-10-29 13:35:28	\N	Dr.	Sanddhya V Pureccha	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+65	OH-AI-00025	5	104	30	Chennai	Dr. Swarnamalya Ganesh	swarnamalya@gmail.com	\N	2	1990-01-01	\N	No 12,11th Street, Nandanam Extn,, Chennai-600035	600035	$2y$12$X1rzSNKbDGxXagilvumwGexea8udnKMmhLNxZy5e9dS05ndl7NrqW	\N	\N	0	1	\N	7	7	2026-10-29 13:35:30	2026-10-29 13:35:30	\N	Dr.	Swarnamalya Ganesh	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+66	OH-AI-00026	5	104	7	New Delhi	Kalashree Janhavi R Birpalia	janhavi.birpalia@gmail.com	9811516905	2	1990-01-01	\N	21-D-B, Yusuf Sarai, Green Park Extn,, New Delhi 110016	110016	$2y$12$/O6HsYLBKMH7NlwkBuKiQOu9tvr50omAz5I1HmTBDeqNbK4mOUbmq	\N	\N	0	1	\N	7	7	2026-10-29 13:35:32	2026-10-29 13:35:32	\N	Kalashree	Janhavi R Birpalia	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+67	OH-AI-00027	5	104	30	Chennai	Sathvik aa Shankarar	ssathvikaa@gmail.com	09940014596	1	1990-01-01	\N	\N	\N	$2y$12$AVUeQ3zqXXPD/l2Mnu66DO61StBPJhccOgVFzlGj022IvQShfpe0q	\N	\N	0	1	\N	7	7	2026-10-29 13:35:34	2026-10-29 13:35:34	\N	Sathvik	aa Shankarar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+68	OH-AI-00028	5	104	7	Delhi	Saroja Vaidyanathan	saroja_vaidyanathan@hotmail.com	011-26862995/26567397	2	1990-01-01	\N	C-16 Qutab Institutional Area, New, Delhi-110016	110016	$2y$12$YWWuh2GAyPWZ.aDL2EDtkujXktn4KhXqVwXTkyfWIum3Tv6JpDMPS	\N	\N	0	1	\N	7	7	2026-10-29 13:35:36	2026-10-29 13:35:36	\N	Saroja	Vaidyanathan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+69	OH-AI-00029	5	104	18	Kolkata	Jhinook Mukherjee Sinha	jhinookm@yahoo.com	9830006237	1	1990-01-01	\N	16Y, Dover Lane, Kolkata â€“ 700 029,, West Bengal, India	\N	$2y$12$eBOmLufO5.vdf1KAyRQaYOvc/UAx6ZPgMXbjCvMUzx6F9ygZuQPCq	\N	\N	0	1	\N	7	7	2026-10-29 13:35:38	2026-10-29 13:35:38	\N	Jhinook	Mukherjee Sinha	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+70	OH-AI-00030	5	104	7	New Delhi	Anwesha Das	anweshadasdancer@gmail.com	001-5855201521; 09873516568	\N	1990-01-01	\N	106 New Moti Bagh, New Delhi-, 110023, 17320 122nd Ave NE, Bothell WA  98011, USA	110023	$2y$12$.VH7I4VViHk0sKMIcheZzenoYEwk1f3gSqfn9DLFqDK0hSp2BxZIy	\N	\N	0	1	\N	7	7	2026-10-29 13:35:39	2026-10-29 13:35:39	\N	Anwesha	Das	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+71	OH-AI-00031	5	104	32	Hyderabad	Kiranmayee Madhupu	kiran.madupu@gmail.com	09985430239	\N	1990-01-01	\N	F3, Eden Banjara, Arora Colony,, Banjara Hills, Rd-03,  Hyderabad, 500034	500034	$2y$12$HYh8ENdvxXJJI2PMT.sIX.Nq9Fl6xVti9JRjsWuMmakKIoupjMYc6	\N	\N	0	1	\N	7	7	2026-10-29 13:35:41	2026-10-29 13:35:41	\N	Kiranmayee	Madhupu	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+72	OH-AI-00032	5	104	21	Bhilai	G. Ratheesh Babu	nrithyathy@gmail.com	0788-2293561	\N	1990-01-01	\N	House No.: 36, Ayodhya Nagar, Street, 21, Smriti Nagar, Bhilai, Dist.: Durg, C.G. â€“, 490 020	\N	$2y$12$/EEz3ECvdLbNKJ3eALARyOLGuZl5XExIkZQEQ/EuOLTUUMakiTRgG	\N	\N	0	1	\N	7	7	2026-10-29 13:35:43	2026-10-29 13:35:43	\N	G.	Ratheesh Babu	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+73	OH-AI-00033	5	104	7	New Delhi	Jyotsna Shourie	jshourie@gmail.com	\N	\N	1990-01-01	\N	A 31 West End, New Delhi â€“ 110021	110021	$2y$12$teXckQstiRD13cuuPXNyju.XD1t/VWAgXGTtEGH4kzvSdiClygeY2	\N	\N	0	1	\N	7	7	2026-10-29 13:35:45	2026-10-29 13:35:45	\N	Jyotsna	Shourie	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+74	OH-AI-00034	5	104	26	Shimoga	Dr.K.S.Pavitra	pavitraks2011@gmail.com	08182278627; 9845229499	\N	1990-01-01	\N	Srivijaya Kalanikethana, 6th cross,, Rajendra nagar,, Shimoga-577204, Karnataka	577204	$2y$12$AKkhu390YPX71GZb5OmM/.uQ/Uu3TieoHqlul.ICUgWy/HxnqJI1u	\N	\N	0	1	\N	7	7	2026-10-29 13:35:47	2026-10-29 13:35:47	\N	Dr.K.S.Pavitra	Dr.K.S.Pavitra	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+75	OH-AI-00035	5	104	30	Chennai	Roja Kannan	rojakannan6@gmail.com	\N	\N	1990-01-01	\N	GA, 61A, Seethamma Road, Alwarpet,, Chennai- 600 018.	\N	$2y$12$UagtlenU2CivbaSccqgXyuyf62GtbxhkcWm/g0cU2VkkKIH6NRPD6	\N	\N	0	1	\N	7	7	2026-10-29 13:35:49	2026-10-29 13:35:49	\N	Roja	Kannan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+76	OH-AI-00036	5	104	30	Chennai	Bala Devi Chandrashekar	baladevichandrashekar@gmail.com	91 91765 85235; 1 703 395 3400; 1 609 430 0301	\N	1990-01-01	\N	E 53 Fort Indraprastha, 45 Kalashetra, Road, Tiruvanmiyur,, Chennai - 600041	600041	$2y$12$Wk8RVHNDH8dlbKBJm5vGke/KNv/jKtsb87u6mAqZp/XmBkupmW7TK	\N	\N	0	1	\N	7	7	2026-10-29 13:35:51	2026-10-29 13:35:51	\N	Bala	Devi Chandrashekar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+77	OH-AI-00037	5	104	26	Bangalore	Sudha Nagaraj	sudhanag1966@gmail.com	\N	\N	1990-01-01	\N	88, 1st stage, Kirloskar Colony,, Mahalakshmipuram,  Bangalore â€“ 560086.	560086	$2y$12$q0gz/lxL7smI8MSUjzp26uJn2gY.TaQEDT0JpEOc3rgfxnMQBWYXe	\N	\N	0	1	\N	7	7	2026-10-29 13:35:53	2026-10-29 13:35:53	\N	Sudha	Nagaraj	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+78	OH-AI-00038	5	104	24	Mumbai	Revathi Srinivasraghavan	revathisr@gmail.com	09820024593	\N	1990-01-01	\N	Shop No. 8, C Wing Gold Mist CHS,, Near Terapant Bhawan, Thakur Complex, Kandiwali East, Mumbai- 400101	400101	$2y$12$n.VxKM/oMc1R41m680XCWeGsIJQccvuwQjtyeto6bIHkXf/fxOeh2	\N	\N	0	1	\N	7	7	2026-10-29 13:35:55	2026-10-29 13:35:55	\N	Revathi	Srinivasraghavan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+79	OH-AI-00039	5	104	32	Hyderabad	Neha Khaitan	neha.khaitan@gmail.com	09177370958	\N	1990-01-01	\N	406, Krishe Gardens, Begumpet Police, Lines, Chiran Fort Lane,  Hyderabad â€“, 500016   Telangana	500016	$2y$12$nScMyo4aroPT/XJeR14p1up.vMsbYmNATa3FQxQNg7GhJw.qeSqfa	\N	\N	0	1	\N	7	7	2026-10-29 13:35:57	2026-10-29 13:35:57	\N	Neha	Khaitan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+80	OH-AI-00040	5	104	7	New Delhi	Sudhana Sankar	sudhanasankar@gmail.com	9818381995	\N	1990-01-01	\N	D/o P. Sankar, Qtrs No. 439, Sector 4,, R.K. Puram, New Delhi - 110022	110022	$2y$12$2T6cn0oXj1.2z1eRIScc7OE4hsV5dBQHMD8DhMOV8cEU5hoPatnCG	\N	\N	0	1	\N	7	7	2026-10-29 13:35:59	2026-10-29 13:35:59	\N	Sudhana	Sankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+81	OH-AI-00041	5	104	7	New Delhi	Kalaivani RajMohan	vanigovindarajan71@gmail.com	09811211235	\N	1990-01-01	\N	Flat No.  30, Vishwakarma Apartments, Vasundhara Enclave, New Delhi -110096	110096	$2y$12$zZyJfh0ar1TKajTz6UqFl.ElPPz19z5v5PKngS0Yy2X5NHgC0gyli	\N	\N	0	1	\N	7	7	2026-10-29 13:36:01	2026-10-29 13:36:01	\N	Kalaivani	RajMohan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+82	OH-AI-00042	5	104	7	Delhi	Kanaka Srinivasan	srikara5@yahoo.com	9868111955	\N	1990-01-01	\N	D-II/17,  Road no.-1, Andrews Ganj,, Delhi-110049	110049	$2y$12$o1wKJQIzwxZkiOUHc7ipY.Hw18qTXC/0V6CRnH0tvy6qY1Vabl7xS	\N	\N	0	1	\N	7	7	2026-10-29 13:36:03	2026-10-29 14:17:03	\N	Kanaka	Srinivasan	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+83	OH-AI-00043	5	104	30	Coimbatore	Lavanya Sankar	lavsankar@gmail.com	\N	\N	1990-01-01	\N	"Laya", 61, 7th Cross, Bharathi Park,, Coimbatore - 641 011 (Tamil Nadu), M: +91 98940 20685	\N	$2y$12$lcuyjMYrrQIwIksJzLSzruMa/aZ9Lpcq3tQJOEMmraSoJft1A.kju	\N	\N	0	1	\N	7	7	2026-10-29 13:36:05	2026-10-29 14:16:55	\N	Lavanya	Sankar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+84	OH-AI-00044	5	104	29	Pathanamthitta	Vidhun Kumar	vidhun599@gmail.com	9605944648/9496464846	\N	1990-01-01	\N	Thengumthondalil, Kaipattoor P.O, Pathanamthitta, Kerala: 689648, Contact: 9605944648/9496464846	689648	$2y$12$1Fyp9qwBJnKyPRexn6Km4.6I85teEpSMFXX8jYk7ooP4nVdZLDbOC	\N	\N	0	1	\N	7	7	2026-10-29 13:36:07	2026-10-29 14:16:48	\N	Vidhun	Kumar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+85	OH-AI-00045	5	104	26	Puttur	Vidwan  B Deepak Kumar &Vidushi	samanvaya87@gmail.com	234026/9964001039/9964023548	\N	1990-01-01	\N	\N	574202	$2y$12$Ycc6g40W9lTDO7o2slD4We7eLN3SO1ilwl0QlmIXWex0u7BogGlyO	\N	\N	0	1	\N	7	7	2026-10-29 13:36:09	2026-10-29 14:16:42	\N	Vidwan	 B Deepak Kumar &Vidushi	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+86	OH-AI-00046	5	104	26	Bangalore	Chitra Chandrasekhar Dasarathy	chitracdasarathy@gmail.com	+09844335129	\N	1990-01-01	\N	290, 8th A Main, 4th Block,, Koramangala, Bangalore 560034. INDIA	560034	$2y$12$th.2.tRHn689LQq.KNc9xOZ6CHfT4NzKuwe6RPjrzR6gm4VmVVyc2	\N	\N	0	1	\N	7	7	2026-10-29 13:36:11	2026-10-29 14:16:35	\N	Chitra	Chandrasekhar Dasarathy	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+87	OH-AI-00047	5	104	26	Bangalore	Rasika Dance Ensemble	thekiransandrasika@gmail.com	09900847382; 09845039821	\N	1990-01-01	\N	Kiran Subramanyam Sandhya Kiran, No.34(66), 18th Cross, Malleswaram,, Bangalore- 560055, Ph : 09900847382, 09845039821	560055	$2y$12$g428VFZEdDInrsnNZcLc/O4WK7r6M.LEa1PonwDEGUBw5m2c8Ypdq	\N	\N	0	1	\N	7	7	2026-10-29 13:36:13	2026-10-29 14:16:28	\N	Rasika	Dance Ensemble	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+89	OH-AI-00049	5	104	6	Faridabad	Ragini Chandershekar	ragini276@hotmail.com	9891692567	\N	1990-01-01	\N	601, Woodbury Tower,, Charmwood Village, Surajkund Road, Faridabad â€“ 121 009	\N	$2y$12$fNQPYejXvlSHw7WH3B6sW.gAWFbf3jwTBe3L/uuBAjCpGaUu.upt2	\N	\N	0	1	\N	7	7	2026-10-29 13:36:16	2026-10-29 14:10:28	\N	Ragini	Chandershekar	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+90	OH-AI-00050	5	104	26	Bengaluru	DIVYA RAVI	divyaravi1891@gmail.com	9036003366 /9243004488	\N	1990-01-01	\N	74, 5th Cross, HIG Colony / Dollars, Colony, RMV 2nd Stage, Sanjay Nagar,, Bengaluru -560094	560094	$2y$12$0lewiBaKKoTUFOUYUDw3/e9y1Kt3djG90JGFkYREQANlN/FwbI49y	\N	\N	0	1	\N	7	7	2026-10-29 13:36:18	2026-10-29 14:10:07	\N	DIVYA	RAVI	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+91	OH-AI-00051	5	104	26	Bangalore	Aparna Vinod Menon	aparnapaliyath.menon@gmail.com	98863 95832	\N	1990-01-01	\N	27, Orange Tree, Near Ryan, International School, Brookefields,, Bangalore 560037	560037	$2y$12$A/EaHT3hW4wJK3PwtnSOQOGr83LQSOBLPUnG3yJvuVfjtIe8HS2L.	\N	\N	0	1	\N	7	7	2026-10-29 13:36:20	2026-10-29 13:38:10	\N	Aparna	Vinod Menon	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+93	OH-AI-00053	5	104	17	Covina	Oran Paucek	ashiku03-01@gmail.com	433-171-3842	1	2008-10-14	\N	95353 Jefferson Avenue	22202-0094	$2y$12$2YQ8N/UrAyf/8MhDi14YAu07batnyKWwB0nEDQ9SxHl7W4kegMFVC	\N	\N	0	0	\N	\N	\N	2026-11-06 06:46:13	2026-11-06 06:46:13	\N	Oran	Paucek	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+94	OH-AI-00054	5	104	2	Reston	Coby Thiel	ashiku03@gmail.com	595-687-4534	2	2008-04-01	\N	3276 Jordy River	89943-9682	$2y$12$DfU9pikeUdAvx4myJf2wPua5q4iYCvHYl5m7sQo/jccQMAHqU0X8K	\N	\N	0	0	\N	\N	\N	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	Coby	Thiel	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+95	OH-AI-00055	5	104	19	town	Full Name	test@gmial.com	\N	1	2008-11-09	\N	\N	\N	$2y$12$/ZLecn0/yPo7As5DJ/i1Qu6h8ev./OOaiFoyNthuU0Poxu/HLQEXa	\N	\N	0	0	\N	\N	\N	2026-11-09 17:55:40	2026-11-09 17:55:40	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+33	OH-AO-00015	7	104	1	Non et fuga Perspic	Amy Stafford	demo3@demo.com	+1 (929) 493-5677	\N	\N	Consequatur ut exerc	Deleniti iusto ut nu	100010	$2y$12$4Xo3GbHhoAuWJLtW.CIo.uKNb.gHEVRTLlQwzzVRR5McsMOI5Gz8K	\N	\N	0	0	\N	\N	7	2026-10-26 06:19:57	2026-11-28 08:07:23	\N	Amy	Stafford	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
+115	OH-AI-00059	5	104	\N	New Delhi	Hari Kumar	omjisingh42ai@gmail.com	7835945613	\N	\N	\N	\N	110001	$2y$12$E5uD9ISlKpBZYVlWcylINeq0SODpB9vp5xrG4RB441iIXgeZp8lZO	2026-11-25 10:47:30	2026-11-25 10:47:30	1	1	2026-11-29 20:01:46	\N	7	2026-11-25 10:47:30	2026-11-29 20:01:46	\N	Hari	Kumar	7	93	\N	\N	2026-11-25 10:47:30	2026-11-25 10:47:30	1.0	t	\N	0	\N	\N	\N	\N
+122	OH-AI-00061	5	104	\N	\N	Ramesh Kemar	ramesh-ai1@gmail.com	7878787878	\N	\N	\N	\N	110001	$2y$12$0ChoRdvhyN6Vu2Pnvrf/dujzteVcNeY9NiLZdYVqV2mKvm8RNbMjW	2026-11-27 10:52:14	2026-11-27 10:52:14	1	1	2026-11-30 12:28:14	\N	7	2026-11-27 10:52:14	2026-11-30 12:28:14	\N	Ramesh	Kemar	7	93	\N	\N	2026-11-27 10:52:14	2026-11-27 10:52:14	1.0	t	\N	0	\N	\N	\N	\N
+140	OH-AI-00070	5	104	10	Testing	Amit Kumar Singh	demitest@gmail.com	6565656655	\N	\N	\N	\N	767666	$2y$12$XBI9MkDFj7.9lFs9HapZFehScvxQGVtwy7J0KDpEsZIsDVt795iXO	2026-11-28 21:16:28	2026-11-28 21:16:28	1	1	2026-11-30 12:30:13	\N	128	2026-11-28 21:16:28	2026-11-30 12:30:13	\N	Amit	Kumar Singh	10	210	\N	\N	2026-11-28 21:16:28	2026-11-28 21:16:28	1.0	t	\N	0	\N	\N	\N	\N
+102	OH-AI-00056	5	104	\N	delhi	Abc Xyz	singhom896@gmail.com	7835945603	1	\N	\N	\N	110045	$2y$12$U3TEPLcOG/kO7l8R1O9aP.BZ/J9Suaq2zNLOqf/8BR68t2XWduov2	\N	\N	1	1	2026-12-07 17:02:44	\N	7	2026-11-10 15:55:42	2026-12-07 17:02:44	\N	Abc	Xyz	7	95	\N	\N	\N	\N	\N	t	\N	0	\N	\N	\N	\N
+92	OH-AI-00052	5	104	7	Kissimmee	Jennyfer Heller	ashiku03-02@gmail.com	074-918-0256	1	2007-12-10	\N	82040 N Elm Street	69753-2652	$2y$12$pPlnb6eWm6.2gUBPztlvKO3Nwj.v75qM5/MPoszTytHNhOp4SwJfW	\N	\N	0	1	\N	\N	128	2026-11-05 12:48:18	2026-11-30 17:25:40	\N	Jennyfer	Heller	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N
 \.
 
 
@@ -7121,6 +7189,14 @@ COPY public.zcc_status_corrections (id, user_id, old_status, new_status, correct
 2	32	1	0	2026-11-28 08:07:23
 3	33	1	0	2026-11-28 08:07:23
 4	121	1	0	2026-11-28 08:07:23
+\.
+
+
+--
+-- Data for Name: zcc_transfers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zcc_transfers (id, user_id, from_zcc_id, to_zcc_id, status, reason, requested_by, decided_by, decided_at, decision_remarks, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -7241,21 +7317,21 @@ SELECT pg_catalog.setval('public.artist_institution_portfolio_links_id_seq', 6, 
 -- Name: artist_performance_calls_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_performance_calls_id_seq', 11, true);
+SELECT pg_catalog.setval('public.artist_performance_calls_id_seq', 12, true);
 
 
 --
 -- Name: artist_portfolio_links_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_portfolio_links_id_seq', 176, true);
+SELECT pg_catalog.setval('public.artist_portfolio_links_id_seq', 178, true);
 
 
 --
 -- Name: artist_profile_revision_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_profile_revision_events_id_seq', 37, true);
+SELECT pg_catalog.setval('public.artist_profile_revision_events_id_seq', 40, true);
 
 
 --
@@ -7269,7 +7345,7 @@ SELECT pg_catalog.setval('public.artist_profile_revisions_id_seq', 21, true);
 -- Name: artist_registrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_registrations_id_seq', 63, true);
+SELECT pg_catalog.setval('public.artist_registrations_id_seq', 64, true);
 
 
 --
@@ -7360,7 +7436,7 @@ SELECT pg_catalog.setval('public.documents_id_seq', 13, false);
 -- Name: email_otps_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.email_otps_id_seq', 49, true);
+SELECT pg_catalog.setval('public.email_otps_id_seq', 53, true);
 
 
 --
@@ -7416,21 +7492,21 @@ SELECT pg_catalog.setval('public.institution_types_id_seq', 7, false);
 -- Name: login_histories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.login_histories_id_seq', 386, true);
+SELECT pg_catalog.setval('public.login_histories_id_seq', 391, true);
 
 
 --
 -- Name: menu_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.menu_items_id_seq', 53, true);
+SELECT pg_catalog.setval('public.menu_items_id_seq', 55, true);
 
 
 --
 -- Name: migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.migrations_id_seq', 61, true);
+SELECT pg_catalog.setval('public.migrations_id_seq', 62, true);
 
 
 --
@@ -7444,14 +7520,14 @@ SELECT pg_catalog.setval('public.ministers_id_seq', 4, false);
 -- Name: mobile_otps_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.mobile_otps_id_seq', 25, true);
+SELECT pg_catalog.setval('public.mobile_otps_id_seq', 26, true);
 
 
 --
 -- Name: modules_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.modules_id_seq', 101, true);
+SELECT pg_catalog.setval('public.modules_id_seq', 102, true);
 
 
 --
@@ -7479,7 +7555,7 @@ SELECT pg_catalog.setval('public.partner_shortlists_id_seq', 19, true);
 -- Name: permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.permissions_id_seq', 206, true);
+SELECT pg_catalog.setval('public.permissions_id_seq', 209, true);
 
 
 --
@@ -7493,7 +7569,7 @@ SELECT pg_catalog.setval('public.registration_number_history_id_seq', 83, true);
 -- Name: registration_number_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.registration_number_seq', 74, true);
+SELECT pg_catalog.setval('public.registration_number_seq', 75, true);
 
 
 --
@@ -7514,7 +7590,7 @@ SELECT pg_catalog.setval('public.schemes_id_seq', 1, false);
 -- Name: site_visits_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.site_visits_id_seq', 7, true);
+SELECT pg_catalog.setval('public.site_visits_id_seq', 18, true);
 
 
 --
@@ -7535,14 +7611,14 @@ SELECT pg_catalog.setval('public.testimonials_id_seq', 2, false);
 -- Name: user_notifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.user_notifications_id_seq', 100, true);
+SELECT pg_catalog.setval('public.user_notifications_id_seq', 116, true);
 
 
 --
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 145, true);
+SELECT pg_catalog.setval('public.users_id_seq', 146, true);
 
 
 --
@@ -7571,6 +7647,13 @@ SELECT pg_catalog.setval('public.zcc_states_id_seq', 102, true);
 --
 
 SELECT pg_catalog.setval('public.zcc_status_corrections_id_seq', 4, true);
+
+
+--
+-- Name: zcc_transfers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.zcc_transfers_id_seq', 6, true);
 
 
 --
@@ -8205,6 +8288,14 @@ ALTER TABLE ONLY public.zcc_status_corrections
 
 
 --
+-- Name: zcc_transfers zcc_transfers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zcc_transfers
+    ADD CONSTRAINT zcc_transfers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: zonal_cultural_centres zonal_cultural_centres_code_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -8711,6 +8802,27 @@ CREATE INDEX zcc_states_state_id_index ON public.zcc_states USING btree (state_i
 
 
 --
+-- Name: zcc_transfers_from_zcc_id_status_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX zcc_transfers_from_zcc_id_status_index ON public.zcc_transfers USING btree (from_zcc_id, status);
+
+
+--
+-- Name: zcc_transfers_to_zcc_id_status_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX zcc_transfers_to_zcc_id_status_index ON public.zcc_transfers USING btree (to_zcc_id, status);
+
+
+--
+-- Name: zcc_transfers_user_id_status_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX zcc_transfers_user_id_status_index ON public.zcc_transfers USING btree (user_id, status);
+
+
+--
 -- Name: assets trg_assets_updated_at; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -8978,6 +9090,14 @@ ALTER TABLE ONLY public.user_notifications
 
 
 --
+-- Name: users users_assigned_zcc_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_assigned_zcc_id_foreign FOREIGN KEY (assigned_zcc_id) REFERENCES public.zonal_cultural_centres(id) ON DELETE SET NULL;
+
+
+--
 -- Name: users users_preferred_zcc_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -9010,8 +9130,32 @@ ALTER TABLE ONLY public.zcc_states
 
 
 --
+-- Name: zcc_transfers zcc_transfers_from_zcc_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zcc_transfers
+    ADD CONSTRAINT zcc_transfers_from_zcc_id_foreign FOREIGN KEY (from_zcc_id) REFERENCES public.zonal_cultural_centres(id) ON DELETE SET NULL;
+
+
+--
+-- Name: zcc_transfers zcc_transfers_to_zcc_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zcc_transfers
+    ADD CONSTRAINT zcc_transfers_to_zcc_id_foreign FOREIGN KEY (to_zcc_id) REFERENCES public.zonal_cultural_centres(id) ON DELETE CASCADE;
+
+
+--
+-- Name: zcc_transfers zcc_transfers_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zcc_transfers
+    ADD CONSTRAINT zcc_transfers_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
-\unrestrict fxfvlsqzY7j5TtZdS0Rdm9l4eYKWOkAbczlkv9M8Tpg4hqA8IxAymPQf5gqGtlr
+\unrestrict ZOfUubbivpjdY4cu33qPfB05BP5NQsEvTCraN4hpmxkrIrl4v4hfeDipXFTABzJ
 
