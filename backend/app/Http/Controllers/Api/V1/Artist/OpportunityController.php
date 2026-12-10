@@ -28,6 +28,7 @@ use Illuminate\Validation\Rule;
  *   GET  /artist/opportunities/{id}             opportunity (by id) + my response / booking / feedback
  *   POST /artist/opportunities/{id}/interest    { interest: interested|not_available, note }  (accept / decline)
  *   POST /artist/opportunities/{id}/save        { saved: bool }
+ *   POST /artist/opportunities/{id}/feedback    { performed, rating, feedback }  (after the event)
  */
 class OpportunityController extends Controller
 {
@@ -46,6 +47,7 @@ class OpportunityController extends Controller
     public function index(Request $request): JsonResponse
     {
         $artist = $this->artist($request);
+        $this->bookings->autoComplete();
         $f = $request->validate(['tab' => ['nullable', Rule::in(array_keys(self::TAB_MODULES))], 'page' => ['nullable', 'integer', 'min:1']]);
         $tab = $f['tab'] ?? 'open';
         $today = now()->toDateString();
@@ -59,7 +61,7 @@ class OpportunityController extends Controller
             'requests' => fn ($q) => $live($q)->whereNotNull('booking_matches.invited_at')->where('booking_matches.interest', 'pending')->whereNull('booking_matches.booking_status'),
             'bookings' => fn ($q) => $q->where('booking_matches.booking_status', 'confirmed'),
             'saved'    => fn ($q) => $q->whereNotNull('booking_matches.saved_at'),
-            'history'  => fn ($q) => $q->where(fn ($w) => $w->whereIn('booking_matches.booking_status', ['completed', 'cancelled'])
+            'history'  => fn ($q) => $q->where(fn ($w) => $w->whereIn('booking_matches.booking_status', ['completed', 'not_performed', 'cancelled'])
                 ->orWhere(fn ($x) => $x->whereNull('booking_matches.booking_status')->where(fn ($y) => $y->whereDate('r.event_date', '<', $today)
                     ->orWhereIn('r.status', [Requirement::STATUS_CLOSED, Requirement::STATUS_CANCELLED]))->where('booking_matches.interest', '!=', 'pending'))),
             'all'      => fn ($q) => $q,
@@ -74,7 +76,7 @@ class OpportunityController extends Controller
         return $this->success([
             'items' => collect($page->items())->map(fn (BookingMatch $m) => [
                 'requirement' => $this->summary($reqs[$m->requirement_id]),
-                'mine' => $this->bookings->matchState($m),
+                'mine' => $this->bookings->matchState($m->setRelation('requirement', $reqs[$m->requirement_id])),
             ])->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
             'counts' => $counts,
@@ -83,6 +85,7 @@ class OpportunityController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
+        $this->bookings->autoComplete();
         $m = $this->match($request, $id);
         $r = $m->requirement;
         $data = $this->bookings->present($r);
@@ -113,6 +116,16 @@ class OpportunityController extends Controller
             $invited => 'Request declined. The organiser has been informed.',
             default => 'Your response has been saved.',
         });
+    }
+
+    /** After the event: "Did you perform on that date?" + rating of the organiser. */
+    public function feedback(Request $request, int $id): JsonResponse
+    {
+        $m = $this->match($request, $id);
+        $d = $this->bookings->validateFeedback($request, 'the organiser');
+        $m = $this->bookings->artistFeedback($m, $d['performed'], $d['rating'], $d['feedback']);
+
+        return $this->success($this->bookings->matchState($m->fresh('requirement')), 'Thank you. Your feedback has been saved and shared with the organiser.');
     }
 
     public function save(Request $request, int $id): JsonResponse

@@ -108,8 +108,9 @@ class EngagementController extends Controller
     public function bookings(Request $request): JsonResponse
     {
         $partner = $this->partner($request);
+        $this->bookings->autoComplete();
         $f = $request->validate([
-            'status' => ['nullable', Rule::in(['confirmed', 'completed', 'cancelled', 'all'])],
+            'status' => ['nullable', Rule::in(['confirmed', 'completed', 'not_performed', 'cancelled', 'all'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $base = $this->matchBase($partner->id)->whereNotNull('booking_matches.booking_status');
@@ -130,6 +131,7 @@ class EngagementController extends Controller
             ] + $this->bookings->matchState($m))->values(),
             'meta' => self::pageMeta($page),
             'counts' => ['confirmed' => (int) ($counts['confirmed'] ?? 0), 'completed' => (int) ($counts['completed'] ?? 0),
+                'not_performed' => (int) ($counts['not_performed'] ?? 0),
                 'cancelled' => (int) ($counts['cancelled'] ?? 0), 'all' => (int) $counts->sum()],
         ]);
     }

@@ -50,12 +50,21 @@ class ArtistPerformanceService
             throw ValidationException::withMessages(['time' => 'Choose a date and time in the future.']);
         }
 
-        [$user, $call, $rescheduled] = DB::transaction(function () use ($userId, $data, $at) {
+        $centre = null;
+        if ($data['mode'] === 'physical') {
+            $centre = self::centreQuery()->where('c.id', (int) $data['art_centre_id'])->first();
+            if (! $centre) {
+                throw ValidationException::withMessages(['art_centre_id' => 'Choose an active Performance Centre of your ZCC.']);
+            }
+        }
+
+        [$user, $call, $rescheduled] = DB::transaction(function () use ($userId, $data, $at, $centre) {
             $user = $this->lockArtist($userId, [0]);
             $row = [
                 'mode' => $data['mode'],
                 'scheduled_at' => $at,
-                'venue' => $data['mode'] === 'physical' ? trim($data['venue']) : null,
+                'art_centre_id' => $centre ? (int) $centre->id : null,
+                'venue' => $centre ? self::centreVenue($centre) : null,
                 'meeting_link' => $data['mode'] === 'online' ? trim($data['meeting_link']) : null,
                 'instructions' => trim((string) ($data['instructions'] ?? '')) ?: null,
                 'updated_by' => Auth::id(),
@@ -116,6 +125,31 @@ class ArtistPerformanceService
         ]);
     }
 
+    /** Active Performance Centres for a physical performance (ZCC: in its member States / UTs). */
+    public static function centres(): array
+    {
+        return self::centreQuery()->orderBy('c.name')->get()
+            ->map(fn ($c) => ['id' => (int) $c->id, 'name' => $c->name, 'venue' => self::centreVenue($c)])->all();
+    }
+
+    private static function centreQuery()
+    {
+        return DB::table('art_centres as c')
+            ->leftJoin('states as s', 's.id', '=', 'c.state_id')
+            ->leftJoin('districts as d', 'd.id', '=', 'c.district_id')
+            ->where('c.status', 1)
+            ->when(ZccScope::isZcc(), fn ($q) => $q->whereIn('c.state_id', ZccScope::coverage(ZccScope::zccId())['states'] ?: [-1]))
+            ->select(['c.id', 'c.name', 'c.address', 'c.city', 'c.pincode', 's.StateName as state_name', 'd.DistrictName as district_name']);
+    }
+
+    /** Name and address of the centre, stored as the call's venue (shown to the artist and in emails). */
+    private static function centreVenue(object $c): string
+    {
+        $place = implode(', ', array_unique(array_filter([$c->address, $c->city, $c->district_name, $c->state_name]))).($c->pincode ? ' - '.$c->pincode : '');
+
+        return mb_substr(trim($c->name."\n".$place), 0, 500);
+    }
+
     private function lockArtist(int $userId, array $statuses): User
     {
         $user = User::query()->whereIn('role_id', [5, 6, 7])->whereKey($userId)->lockForUpdate()->firstOrFail();
@@ -171,6 +205,7 @@ class ArtistPerformanceService
             'time' => $at->format('H:i'),
             'when' => $at->format('d-m-Y, h:i A'),
             'is_past' => $at->isPast(),
+            'art_centre_id' => isset($c->art_centre_id) ? (int) $c->art_centre_id : null,
             'venue' => $c->venue,
             'meeting_link' => $c->meeting_link,
             'instructions' => $c->instructions,

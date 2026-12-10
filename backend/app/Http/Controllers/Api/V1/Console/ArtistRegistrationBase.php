@@ -589,10 +589,10 @@ protected function artistList(array $filters, int $perPage = 15)
             };
             $remarks = trim($validated['remarks'] ?? '');
 
-            // A ZCC may approve straight away, but must see the artist perform (online / offline) before rejecting.
-            if ($newStatus === 2 && ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $user->id)) {
+            // A ZCC must see the artist perform (online / offline) before approving or rejecting.
+            if (in_array($newStatus, [1, 2], true) && ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $user->id)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Call the applicant for a performance (online or offline) and mark it completed before rejecting the registration.',
+                    'status' => 'Call the applicant for a performance (online or offline) and mark it completed before '.($newStatus === 1 ? 'approving' : 'rejecting').' the registration.',
                 ]);
             }
 
@@ -671,6 +671,8 @@ protected function artistList(array $filters, int $perPage = 15)
         $languages = $languageIds
             ? DB::table('art_languages')->whereIn('id', $languageIds)->pluck('name')
             : collect();
+        $spokenIds = array_filter(explode(',', (string) ($individual->spoken_language_id ?? '')));
+        $spokenLanguages = $spokenIds ? DB::table('art_languages')->whereIn('id', $spokenIds)->orderBy('name')->pluck('name') : collect();
         // Latest rejection reason for every registration type.
         $rejectionReason = DB::table('artist_status_histories')
             ->where('user_id', $artist->id)
@@ -707,6 +709,7 @@ protected function artistList(array $filters, int $perPage = 15)
             'socialLinks',
             'portfolioLinks',
             'languages',
+            'spokenLanguages',
             'rejectionReason',
             'approvalRemarks',
             'supportsRejectionRemarks'

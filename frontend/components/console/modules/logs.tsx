@@ -35,7 +35,7 @@ export default function LogsPage() {
         }}
       >
         <input type="search" className="form-control w-auto" placeholder="Name, email, Reg. No. or IP" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search login history" />
-        <button type="submit" className="theme-btn rounded-2">Search</button>
+        <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center">Search</button>
       </form>
 
       {loading && !data ? (

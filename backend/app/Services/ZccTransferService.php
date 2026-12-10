@@ -30,6 +30,9 @@ class ZccTransferService
         $artist = User::query()->whereIn('role_id', self::ARTIST_ROLES)->findOrFail($artistId);
         ZccScope::authorize($artist, $viewer);
 
+        if ((int) $artist->verified_status === 1) {
+            throw ValidationException::withMessages(['to_zcc_id' => 'An approved artist cannot be transferred to another ZCC.']);
+        }
         if ($toZccId === $fromZccId) {
             throw ValidationException::withMessages(['to_zcc_id' => 'Choose a Zonal Cultural Centre other than your own.']);
         }
@@ -66,6 +69,9 @@ class ZccTransferService
     public function accept(User $viewer, int $transferId, ?string $remarks): void
     {
         $t = $this->decide($viewer, $transferId, 'accepted', $remarks, function ($t) {
+            if ((int) DB::table('users')->where('id', $t->user_id)->value('verified_status') === 1) {
+                throw ValidationException::withMessages(['status' => 'The artist has been approved in the meantime and can no longer be transferred. Reject the request instead.']);
+            }
             DB::table('users')->where('id', $t->user_id)->update(['assigned_zcc_id' => $t->to_zcc_id, 'updated_at' => now()]);
         });
         $to = $this->zccName($t->to_zcc_id);
@@ -142,7 +148,8 @@ class ZccTransferService
     public function targetsFor(object $artist, User $viewer): array
     {
         $own = ZccScope::isZcc($viewer) ? ZccScope::zccId($viewer) : null;
-        if (! $own || ! ZccScope::canAccess($artist, $viewer)) {
+        // An approved artist stays with the ZCC that approved it.
+        if (! $own || (int) $artist->verified_status === 1 || ! ZccScope::canAccess($artist, $viewer)) {
             return [];
         }
 

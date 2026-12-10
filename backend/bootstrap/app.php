@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withSchedule(function (Schedule $schedule) {
         // $schedule->command('fetch:proposal')->everyMinute();
+        // Bookings with no feedback within 3 days of the event are completed automatically
+        // (also run when booking pages load, in case the scheduler is not set up).
+        $schedule->call(fn () => app(\App\Services\BookingService::class)->autoComplete(true))->hourly()->name('bookings:auto-complete')->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([

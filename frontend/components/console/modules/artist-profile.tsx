@@ -246,7 +246,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const regRequired =
     type === "group" ? groupTypeName.startsWith("Registered") : type === "organisation" ? (o.registration_required ?? []).includes(category) : false;
   const languageOptions = toOptions(o.languages);
-  const artFormOptions = toOptions(o.art_forms);
+  const artFormOptions = toOptions(o.art_forms).sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
   const strings = (xs?: string[]) => (xs ?? []).map((x) => ({ value: x, label: x }));
 
   // ---- client-side checks (the server validates everything again)
@@ -257,6 +257,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
     need("full_name", type === "individual" ? "Artist's full name" : type === "group" ? "Representative's full name" : "Contact person name");
     nameOk("full_name");
+    if (type === "individual") nameOk("teacher_guru");
     if (!/^[6-9]\d{9}$/.test(text("mobile"))) e.mobile = ["Enter a valid 10-digit Indian mobile number."];
     need("state_id", "State / Union Territory");
     need("district_id", "District");
@@ -273,8 +274,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (type === "group" && !files.profile_photo && !fileUrl("profile_photo")) e.profile_photo = ["Please upload a photograph of the group."];
 
     if (type === "individual") {
-      need("art_form_id", "Primary art category");
-      if (hasSubArtForms) need("subgenre_id", "Specific art form");
+      need("art_form_id", "Art form");
+      if (hasSubArtForms) need("subgenre_id", "Sub art form");
       if (text("subgenre_id") === "other") need("other_subgenre", "Art form name");
       need("years_of_practice", "Years of practice");
       need("biography", "Artist introduction");
@@ -650,16 +651,16 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
             <Section icon="bi-palette" title="Artistic Profile">
               <Col>
-                <SelectInput name="art_form_id" label="Primary Art Category" icon="bi-grid" required value={text("art_form_id")}
-                  onChange={(val) => setV((cur) => ({ ...cur, art_form_id: val, subgenre_id: "", other_subgenre: "", language_ids: [] }))} options={artFormOptions} placeholder="Select category" error={err("art_form_id")} />
+                <SelectInput searchable name="art_form_id" label="Art Form" icon="bi-grid" required value={text("art_form_id")}
+                  onChange={(val) => setV((cur) => ({ ...cur, art_form_id: val, subgenre_id: "", other_subgenre: "", language_ids: [] }))} options={artFormOptions} placeholder="Select art form" error={err("art_form_id")} />
               </Col>
-              {/* Categories without sub-categories (Contemporary Dance, Theatre, Exhibitions) take no specific art form. */}
+              {/* Art forms without sub art forms (Contemporary Dance, Theatre, Exhibitions) take none. */}
               {(!text("art_form_id") || hasSubArtForms) && (
                 <Col>
-                  <SelectInput name="subgenre_id" label="Specific Art Form" icon="bi-music-note-beamed" required value={text("subgenre_id")}
+                  <SelectInput searchable name="subgenre_id" label="Sub Art Form" icon="bi-music-note-beamed" required value={text("subgenre_id")}
                     onChange={(val) => setV((cur) => ({ ...cur, subgenre_id: val, ...(isVocal(val) ? {} : { language_ids: [] }) }))}
-                    options={[...toOptions(subArtForms), ...(text("art_form_id") ? [{ value: "other", label: "Other (please specify)" }] : [])]}
-                    placeholder={text("art_form_id") ? "Select art form" : "Select category first"} disabled={!text("art_form_id")} error={err("subgenre_id")} />
+                    options={toOptions(subArtForms)} trailing={text("art_form_id") ? [{ value: "other", label: "Other (please specify)" }] : []}
+                    placeholder={text("art_form_id") ? "Select sub art form" : "Select art form first"} disabled={!text("art_form_id")} error={err("subgenre_id")} />
                 </Col>
               )}
               {text("subgenre_id") === "other" && (
@@ -671,15 +672,28 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <TextInput name="art_tradition" label="Art Form Details / Tradition" icon="bi-flower1" value={text("art_tradition")} onChange={set("art_tradition")} maxLength={255}
                   error={err("art_tradition")} help="e.g. regional style, gharana, folk tradition or speciality." />
               </Col>
-              <Col size="col-lg-2 col-md-6">
-                <TextInput name="years_of_practice" label="Years of Practice" required icon="bi-hourglass-split" inputMode="numeric" value={text("years_of_practice")}
-                  onChange={(val) => set("years_of_practice")(val.replace(/\D/g, "").slice(0, 3))} error={err("years_of_practice")} />
-              </Col>
               {vocal && (
                 <div className="col-12">
                   <CheckChips name="language_ids" label="Languages Used in Performance" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
                 </div>
               )}
+              <Col size="col-lg-2 col-md-6">
+                <TextInput name="years_of_practice" label="Years of Practice" required icon="bi-hourglass-split" inputMode="numeric" value={text("years_of_practice")}
+                  onChange={(val) => set("years_of_practice")(val.replace(/\D/g, "").slice(0, 3))} error={err("years_of_practice")} />
+              </Col>
+              <Col>
+                <TextInput name="teacher_guru" label="Guru Name" icon="bi-person-workspace" value={text("teacher_guru")} onChange={set("teacher_guru")} maxLength={255}
+                  error={err("teacher_guru")} help="Optional." />
+              </Col>
+              <Col>
+                <TextInput name="gharana" label="Gharana" icon="bi-diagram-3" value={text("gharana")} onChange={set("gharana")} maxLength={255}
+                  error={err("gharana")} help="Optional. e.g. Kirana, Jaipur, Lucknow." />
+              </Col>
+              <div className="col-12">
+                <CheckChips name="spoken_language_ids" label="Spoken Languages" options={languageOptions} value={list("spoken_language_ids")} onChange={set("spoken_language_ids")}
+                  error={err("spoken_language_ids")} />
+                <div className="form-text">Optional. Select all the languages you speak.</div>
+              </div>
               <div className="col-12">
                 <TextArea name="biography" label="Artist Introduction" required rows={4} maxLength={500} value={text("biography")} onChange={set("biography")}
                   error={err("biography")} help="A short public introduction for organisers browsing artist profiles." />
@@ -739,7 +753,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                   help={regRequired ? "Required for a registered group." : "Only if the group is formally registered."} />
               </Col>
               <Col>
-                <SelectInput name="primary_art_form_id" label="Primary Art Form" icon="bi-palette" required value={text("primary_art_form_id")}
+                <SelectInput searchable name="primary_art_form_id" label="Primary Art Form" icon="bi-palette" required value={text("primary_art_form_id")}
                   onChange={(val) => setV((cur) => ({ ...cur, primary_art_form_id: val, other_art_form_ids: asList(cur.other_art_form_ids).filter((x) => x !== val) }))}
                   options={artFormOptions} placeholder="Select art form" error={err("primary_art_form_id")} />
               </Col>

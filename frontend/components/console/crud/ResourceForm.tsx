@@ -144,7 +144,8 @@ export default function ResourceForm({ config, id }: Props) {
                 const err = errors[f.name]?.[0] ?? errors[`${f.name}.0`]?.[0];
                 const disabled = (f.name === "country_id" && !!lockedCountryId) || !!f.disabledIf?.(effective, ctx);
                 const opts: Option[] = f.optionsFrom ? options[f.name] ?? [] : f.options ?? [];
-                const common = { name: f.name, label: f.label, required, error: err, help: f.help };
+                const label = f.labelFor?.(effective) ?? f.label;
+                const common = { name: f.name, label, required, error: err, help: f.help };
 
                 return (
                   <div key={f.name} className={`${cardCol(f.col)} mb-3`}>
@@ -154,8 +155,9 @@ export default function ResourceForm({ config, id }: Props) {
                         icon={f.icon}
                         value={effective[f.name] as string}
                         options={opts}
-                        placeholder={f.emptyOption ?? (f.placeholder || `Select ${f.label}`)}
+                        placeholder={f.emptyOption ?? (f.placeholder || `Select ${label}`)}
                         disabled={disabled}
+                        searchable={f.searchable}
                         onChange={(v) => set(f, v)}
                       />
                     ) : f.type === "checkboxes" ? (
@@ -177,7 +179,7 @@ export default function ResourceForm({ config, id }: Props) {
                         value={effective[f.name] as string}
                         rows={f.rows}
                         maxLength={f.maxLength}
-                        placeholder={f.placeholder ?? `Enter ${f.label.toLowerCase()}`}
+                        placeholder={f.placeholder ?? `Enter ${label.toLowerCase()}`}
                         onChange={(v) => set(f, v)}
                       />
                     ) : f.type === "file" ? (
@@ -197,7 +199,7 @@ export default function ResourceForm({ config, id }: Props) {
                         type={f.type}
                         icon={f.icon}
                         value={effective[f.name] as string}
-                        placeholder={f.placeholder ?? f.label}
+                        placeholder={f.placeholder ?? label}
                         maxLength={f.maxLength}
                         pattern={f.pattern}
                         title={f.patternMessage}

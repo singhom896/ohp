@@ -88,12 +88,13 @@ export function MyCalendar() {
   const toggle = (d: string) => setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
   const add = (list: string[]) => setPicked((p) => [...new Set([...p, ...list])]);
 
-  function addRange() {
+  function addRange(start = from, endDate = to) {
     const list: string[] = [];
-    const end = parse(to);
-    for (let d = parse(from); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) list.push(iso(d));
+    const end = parse(endDate);
+    for (let d = parse(start); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) list.push(iso(d));
+    // Booked days of other months are skipped by the server when saving.
     add(list.filter((d) => !bookings.has(d)));
-    setMonth(from.slice(0, 7));
+    setMonth(start.slice(0, 7));
   }
 
   async function save(status: DayStatus | "clear") {
@@ -143,7 +144,12 @@ export function MyCalendar() {
         <div className="col-lg-4">
           {canEdit && (
             <Panel icon="bi-pencil-square" title="Set Availability">
-              <p className="small text-muted mb-2">Click days in the calendar, or choose a date range.</p>
+              <p className="small text-muted mb-2">
+                Click days in the calendar, or choose a date range. You can set availability for the next 3 months{last ? ` (until ${formatDate(last)})` : ""}.
+              </p>
+              <button type="button" className="btn btn-primary w-100 mb-2" disabled={!ready || !today || !last} onClick={() => addRange(today, last)}>
+                <i className="bi bi-calendar-range me-1" aria-hidden="true" />Next 3 months
+              </button>
               <div className="d-flex flex-wrap gap-2 mb-3">
                 <button type="button" className="btn btn-sm btn-outline-primary" disabled={!ready} onClick={() => add(monthDays.filter(open))}>Whole month</button>
                 <button type="button" className="btn btn-sm btn-outline-primary" disabled={!ready} onClick={() => add(monthDays.filter((d) => open(d) && weekend(d)))}>Weekends</button>
@@ -152,7 +158,7 @@ export function MyCalendar() {
               <div className="cal-range">
                 <label>From<input type="date" className="form-control" value={from} min={today} max={last || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
                 <label>To<input type="date" className="form-control" value={to} min={from || today} max={last || undefined} onChange={(e) => setTo(e.target.value)} /></label>
-                <button type="button" className="btn btn-outline-primary" disabled={!rangeOk} onClick={addRange}>Select range</button>
+                <button type="button" className="btn btn-outline-primary" disabled={!rangeOk} onClick={() => addRange()}>Select range</button>
               </div>
               <div className="cal-picked">
                 <b>{picked.length}</b> {picked.length === 1 ? "day" : "days"} selected

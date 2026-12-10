@@ -6,6 +6,8 @@ export type Values = Record<string, unknown>;
 export type FieldDef = {
   name: string;
   label: string;
+  /** Label that depends on the current values (falls back to `label`). */
+  labelFor?: (v: Values) => string;
   /** "richtext" = CKEditor 5 (HTML), see ui/RichTextEditor.tsx */
   /** "checkboxes" = pick several options; the value is an array of option values (sent as name[]). */
   type: "text" | "number" | "email" | "url" | "date" | "time" | "datetime-local" | "select" | "checkboxes" | "textarea" | "richtext" | "file";
@@ -35,6 +37,8 @@ export type FieldDef = {
    * `pick` reads the list from the response data.
    */
   optionsFrom?: { url: (v: Values) => string | null; pick: (data: unknown) => Option[] };
+  /** Select fields: search box + A-Z list. */
+  searchable?: boolean;
   /** Prepended option, e.g. "Select Country" (value ""). */
   emptyOption?: string;
   /** Hide the field unless this returns true. */

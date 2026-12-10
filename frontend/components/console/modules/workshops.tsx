@@ -94,7 +94,7 @@ export const { List: WorkshopsList, Create: WorkshopsCreate, Edit: WorkshopsEdit
       { ...statusField(), col: "col-lg-3" },
       {
         name: "art_form_ids", label: "Art Forms", type: "checkboxes", required: true, col: "col-lg-12",
-        optionsFrom: { url: () => "/workshops/options", pick: (d) => toOptions((d as { art_forms: unknown }).art_forms) },
+        optionsFrom: { url: () => "/workshops/options", pick: (d) => toOptions((d as { art_forms: unknown }).art_forms).sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" })) },
         help: "The art forms the workshop covers.",
       },
       { name: "starts_at", label: "Start Date and Time", type: "datetime-local", icon: "bi-calendar-event", required: true, max: "9999-12-31T23:59", col: "col-lg-6", help: "When the workshop begins." },
@@ -148,7 +148,7 @@ export function ArtistWorkshops() {
             options={(data?.states ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.total})` }))} onChange={setState} />
         </div>
         <div className="col-md-4">
-          <SelectInput name="ws-art" label="Art Form" icon="bi-palette" value={artForm} placeholder="All Art Forms"
+          <SelectInput searchable name="ws-art" label="Art Form" icon="bi-palette" value={artForm} placeholder="All Art Forms"
             options={data?.art_forms ?? []} onChange={setArtForm} />
         </div>
         <div className="col-md-4">

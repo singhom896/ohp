@@ -27,11 +27,11 @@ class ArtistPerformanceController extends Controller
             'mode'         => ['required', Rule::in(['physical', 'online'])],
             'date'         => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'time'         => ['required', 'date_format:H:i'],
-            'venue'        => ['nullable', 'required_if:mode,physical', 'string', 'max:500'],
+            'art_centre_id' => ['nullable', 'required_if:mode,physical', 'integer'],
             'meeting_link' => ['nullable', 'required_if:mode,online', 'url:https', 'max:2048'],
             'instructions' => ['nullable', 'string', 'max:2000'],
         ], [
-            'venue.required_if'        => 'Enter the venue of the performance.',
+            'art_centre_id.required_if' => 'Choose the Performance Centre.',
             'meeting_link.required_if' => 'Enter the online meeting link.',
             'meeting_link.url'         => 'Use a full https:// link.',
             'date.after_or_equal'      => 'Choose a date and time in the future.',

@@ -541,7 +541,7 @@ export function ApplicationHistory() {
                 <p className="text-muted mb-0">No update requests yet.</p>
               ) : (
                 <div className="table-responsive">
-                  <table className="table table-bordered table-striped align-middle mb-0">
+                  <table className="table table-bordered table-data align-middle mb-0">
                     <thead>
                       <tr><th>#</th><th>Status</th><th>Submitted</th><th>Decided</th></tr>
                     </thead>
@@ -643,7 +643,7 @@ export function ProfileUpdateList() {
               <input id="pu-to" className="form-control" type="date" min={form.date_from || undefined} value={form.date_to} onChange={(e) => setForm({ ...form, date_to: e.target.value })} />
             </div>
             <div className="col-lg-2 col-md-12 d-flex gap-2">
-              <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+              <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
               <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setForm(NO_FILTERS); setApplied(NO_FILTERS); setPage(1); }}>Reset</button>
             </div>
           </div>
@@ -656,7 +656,7 @@ export function ProfileUpdateList() {
       ) : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th style={{ width: "5%" }}>S.No.</th>
@@ -881,7 +881,7 @@ export function ProfileUpdateReport() {
             <input id="rp-to" type="date" className="form-control" min={range.date_from || undefined} value={range.date_to} onChange={(e) => setRange({ ...range, date_to: e.target.value })} />
           </div>
           <div className="col-md-6 d-flex flex-wrap gap-2">
-            <button type="submit" className="theme-btn rounded-2 py-2 px-4">Apply</button>
+            <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Apply</button>
             <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { const e = { date_from: "", date_to: "" }; setRange(e); setApplied(e); }}>Reset</button>
             <button type="button" className="cms-btn rounded-2 py-2 px-3 ms-md-auto" disabled={!data?.rows.length} onClick={exportCsv}>
               <i className="bi bi-download me-1" /> Export CSV
@@ -903,7 +903,7 @@ export function ProfileUpdateReport() {
           </div>
           <Panel icon="bi-diagram-3" title="By Registration Type">
             <div className="table-responsive">
-              <table className="table table-bordered table-striped align-middle mb-0">
+              <table className="table table-bordered table-data align-middle mb-0">
                 <thead><tr><th>Registration Type</th><th>Pending</th><th>Approved</th><th>Rejected</th><th>Total</th></tr></thead>
                 <tbody>
                   {!data.by_type.length ? (

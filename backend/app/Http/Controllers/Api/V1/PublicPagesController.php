@@ -402,7 +402,7 @@ class PublicPagesController extends Controller
         };
         $facts = array_filter(match ($type) {
             'individual' => [
-                'Specific Art Form'  => $names[$detail->subgenre_id ?? 0] ?? ($detail->other_subgenre ?? null),
+                'Sub Art Form'       => $names[$detail->subgenre_id ?? 0] ?? ($detail->other_subgenre ?? null),
                 'Tradition / Style'  => $detail->art_tradition ?? null,
                 'Years of Practice'  => isset($detail->years_of_practice) ? $detail->years_of_practice . ' years' : null,
                 'Affiliation'        => $detail->institutional_affiliation ?? null,

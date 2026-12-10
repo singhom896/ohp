@@ -35,7 +35,7 @@ export default function ModuleGuard({ children }: { children: React.ReactNode })
         <i className="bi bi-shield-lock" aria-hidden="true" />
         <h1 className="mt-3 mb-2 fw-bold">Access Denied</h1>
         <p className="text-muted mb-4">You do not have permission to view this module ({modulePath}).</p>
-        <Link href={href("/dashboard")} className="theme-btn rounded-2">
+        <Link href={href("/dashboard")} className="theme-btn rounded-2 d-inline-flex align-items-center">
           <i className="bi bi-speedometer2 me-1" /> Back to Dashboard
         </Link>
       </div>

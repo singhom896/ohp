@@ -1456,9 +1456,7 @@ a.opp-card:hover h3{color:#8d1d45}
    ========================================================= */
 .home section[id]{scroll-margin-top:96px}
 
-/* Reveal on scroll (only when JS runs: html.reveal-ready; never with reduced motion) */
-html.reveal-ready [data-reveal]{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
-html.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
+/* Reveal on scroll: done with the Web Animations API in HomeClient.tsx (ScrollReveal); no CSS needed. */
 
 .link-arrow{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14.5px;color:var(--wine);text-decoration:none}
 .link-arrow .bi{transition:transform .2s}
@@ -1839,3 +1837,29 @@ html.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
   .an-card-go{display:none}
 }
 .an-ext{font-size:12px;color:#7c1d3e}
+
+/* Explore by art form: auto-scrolling row (right to left), verified-artist count on top. */
+.cat-marquee{overflow:hidden;padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.cat-track{display:flex;gap:14px;width:max-content;animation:cat-scroll var(--cat-duration,40s) linear infinite}
+.cat-marquee:hover .cat-track,.cat-marquee:focus-within .cat-track{animation-play-state:paused}
+.cat-track .cat-card{flex:0 0 190px}
+@keyframes cat-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 7px))}}
+.cat-count{margin:-4px 0 12px;padding-bottom:10px;border-bottom:1px dashed #eadcc6;line-height:1.1}
+.cat-count b{display:block;font-size:30px;font-weight:900;color:var(--wine);letter-spacing:-.5px}
+.cat-count span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8a6d4f;margin-top:3px}
+@media (max-width:575px){.cat-track .cat-card{flex-basis:160px}.cat-count b{font-size:26px}}
+@media (prefers-reduced-motion:reduce){
+  .cat-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
+  .cat-track{animation:none}
+  .cat-track .cat-card[aria-hidden="true"]{display:none}
+}
+
+/* Art Forms page: sub art forms clipped to 3 lines, "View More" opens the full list. */
+.op-chips li{line-height:20px}
+.op-chips-clamp{max-height:calc(3 * 32px + 2 * 8px);overflow:hidden;margin-bottom:8px}
+.op-more{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:4px 0;margin-bottom:8px;border:0;background:none;color:var(--wine);font-weight:700;font-size:14.5px}
+.op-more span{font-weight:600;color:#8a6d4f}
+.op-more:hover{text-decoration:underline}
+.op-af-modal .modal-title{font-family:Georgia,"Times New Roman",serif;font-size:22px;color:#102b55}
+.op-af-modal .modal-title small{display:block;font-family:inherit;font-size:13px;color:#7b8190;font-family:system-ui,sans-serif;margin-top:2px}
+.op-af-modal .modal-content{border-radius:18px;border:1px solid #eadfce}

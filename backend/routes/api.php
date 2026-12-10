@@ -201,6 +201,7 @@ Route::prefix('v1')->group(function () {
             Route::get('{id}', 'show')->whereNumber('id')->middleware('api.permission:/opportunities,view');
             Route::post('{id}/interest', 'interest')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:30,1']);
             Route::post('{id}/save', 'save')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:60,1']);
+            Route::post('{id}/feedback', 'feedback')->whereNumber('id')->middleware(['api.permission:/opportunities,edit', 'throttle:30,1']);
         });
         Route::get('artist/art-centres', [Console\ArtCentreController::class, 'forArtist'])->middleware('api.permission:/performance-centres,view');
         Route::get('artist/workshops', [Console\WorkshopController::class, 'forArtist'])->middleware('api.permission:/upcoming-workshops,view');

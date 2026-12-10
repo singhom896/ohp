@@ -96,22 +96,24 @@ export function TestimonialTabs({ groups }: { groups: { key: string; label: stri
 }
 
 /**
- * Fades sections in as they scroll into view. Only elements with
- * [data-reveal] are affected, and only once this script runs (html.reveal-ready),
- * so the content is fully visible without JavaScript or with reduced motion.
+ * Fades sections in as they scroll into view. Only elements with [data-reveal]
+ * are affected; content is fully visible without JavaScript or with reduced motion.
+ *
+ * Uses the Web Animations API instead of adding a class: sections streamed in later
+ * (Suspense) are picked up before React hydrates them, and changing their
+ * className then caused a hydration mismatch. An animation never touches attributes.
  */
 export function ScrollReveal() {
   useEffect(() => {
-    if (reducedMotion() || !("IntersectionObserver" in window)) return;
-    const root = document.documentElement;
+    if (reducedMotion() || !("IntersectionObserver" in window) || typeof Element.prototype.animate !== "function") return;
     const seen = new WeakSet<Element>();
+    const fades = new Map<Element, Animation>();
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-visible");
-            io.unobserve(e.target);
-          }
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          fades.get(e.target)?.play();
         }
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
@@ -120,20 +122,28 @@ export function ScrollReveal() {
       for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"))) {
         if (seen.has(el)) continue;
         seen.add(el);
-        // Already on screen: show at once (no flash for the first view).
-        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add("is-visible");
-        else io.observe(el);
+        // Already on screen: leave as is (no flash for the first view).
+        if (el.getBoundingClientRect().top < window.innerHeight) continue;
+        // Hidden (paused at the first frame) until it scrolls into view.
+        const a = el.animate(
+          [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }],
+          { duration: 700, easing: "ease", fill: "both" },
+        );
+        a.pause();
+        a.onfinish = () => { a.cancel(); fades.delete(el); }; // back to the element's own styles
+        fades.set(el, a);
+        io.observe(el);
       }
     };
     track();
     // Sections streamed in later (Suspense) are picked up too.
     const mo = new MutationObserver(track);
     mo.observe(document.body, { childList: true, subtree: true });
-    root.classList.add("reveal-ready");
     return () => {
       io.disconnect();
       mo.disconnect();
-      root.classList.remove("reveal-ready");
+      fades.forEach((a) => a.cancel());
+      fades.clear();
     };
   }, []);
   return null;

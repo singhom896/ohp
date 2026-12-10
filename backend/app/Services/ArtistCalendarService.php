@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\DB;
 /** An artist's calendar: availability set by the artist + days blocked by confirmed bookings. */
 class ArtistCalendarService
 {
-    /** Availability can be set for today and this many months ahead. */
-    public const MONTHS_AHEAD = 12;
+    /** Availability can be set from today for the next this many months. */
+    public const MONTHS_AHEAD = 3;
 
     public static function lastDay(): string
     {
-        return CarbonImmutable::today()->addMonthsNoOverflow(self::MONTHS_AHEAD)->endOfMonth()->toDateString();
+        return CarbonImmutable::today()->addMonthsNoOverflow(self::MONTHS_AHEAD)->toDateString();
     }
 
     /** First and last date of "YYYY-MM" (default: this month). @return array{0:string,1:string} */

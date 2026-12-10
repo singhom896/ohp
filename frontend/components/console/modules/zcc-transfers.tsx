@@ -1,7 +1,7 @@
 "use client";
 
 // Transfer of an artist profile from one Zonal Cultural Centre to another.
-//   ZccTransferPanel  Artist Registration Preview (side panel): request a transfer, or
+//   ZccTransferPanel  Artist Registration Preview (bottom): request a transfer, or
 //                     accept / reject / withdraw the pending one.
 //   ZccTransferList   /admin/zcc-transfers: incoming and outgoing requests of the own ZCC
 //                     (Admin: every request, view only).
@@ -15,6 +15,7 @@ import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
+import FormDialog from "../ui/FormDialog";
 
 export type TransferStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
@@ -106,46 +107,17 @@ function Actions({ t, onChanged, size = "" }: { t: ZccTransfer; onChanged: () =>
 
 // ---- Artist preview side panel --------------------------------------------------
 
-export function ZccTransferPanel({ artistId, pending, history, targets, onChanged }: {
-  artistId: number | string;
+/** No transfer pending and there is a ZCC to transfer to. */
+export const canRequestTransfer = (pending: ZccTransfer | null | undefined, targets: TransferTarget[] | undefined) => !pending && (targets?.length ?? 0) > 0;
+
+/** Pending request and past requests; a new request opens ZccTransferDialog from the preview's action bar. */
+export function ZccTransferPanel({ pending, history, onChanged }: {
   pending: ZccTransfer | null | undefined;
   history: ZccTransfer[] | undefined;
-  targets: TransferTarget[] | undefined;
   onChanged: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [to, setTo] = useState("");
-  const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<{ to?: string; reason?: string }>({});
-  const [busy, setBusy] = useState(false);
   const past = history ?? [];
-  const canRequest = !pending && (targets?.length ?? 0) > 0;
-
-  if (!pending && !canRequest && !past.length) return null;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const errs: typeof errors = {};
-    if (!to) errs.to = "Choose the Zonal Cultural Centre.";
-    if (reason.trim().length < 5) errs.reason = "Enter the reason for the transfer (at least 5 characters).";
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-    const name = targets?.find((z) => String(z.id) === to)?.name ?? "the selected ZCC";
-    if (!(await confirmAction("Send transfer request?", `${name} will be asked to take over this artist. The artist stays with your ZCC until they accept.`, "Yes, send"))) return;
-    setBusy(true);
-    try {
-      const res = await http.post(`/artists/${artistId}/zcc-transfer`, { to_zcc_id: Number(to), reason: reason.trim() });
-      await success(res.message, "Request sent!", "pending");
-      setOpen(false);
-      setTo("");
-      setReason("");
-      onChanged();
-    } catch (err) {
-      await failure(err);
-    } finally {
-      setBusy(false);
-    }
-  }
+  if (!pending && !past.length) return null;
 
   return (
     <div className="pv-verify">
@@ -161,32 +133,6 @@ export function ZccTransferPanel({ artistId, pending, history, targets, onChange
         </div>
       )}
 
-      {canRequest && !open && (
-        <button type="button" className="btn btn-outline-primary btn-sm w-100" onClick={() => setOpen(true)}>
-          <i className="bi bi-send me-1" aria-hidden="true" />Transfer to another ZCC
-        </button>
-      )}
-
-      {canRequest && open && (
-        <form onSubmit={submit} noValidate className="small">
-          <label className="form-label fw-bold mb-1" htmlFor="zt-to">Transfer to <span className="text-danger">*</span></label>
-          <select id="zt-to" className={`form-select form-select-sm${errors.to ? " is-invalid" : ""}`} value={to} onChange={(e) => setTo(e.target.value)}>
-            <option value="">Select ZCC</option>
-            {targets!.map((z) => <option key={z.id} value={z.id}>{z.name} ({z.code})</option>)}
-          </select>
-          {errors.to && <div className="invalid-feedback d-block">{errors.to}</div>}
-          <label className="form-label fw-bold mb-1 mt-2" htmlFor="zt-reason">Reason <span className="text-danger">*</span></label>
-          <textarea id="zt-reason" className={`form-control form-control-sm${errors.reason ? " is-invalid" : ""}`} rows={3} maxLength={1000}
-            placeholder="e.g. The artist now lives and performs in another zone" value={reason} onChange={(e) => setReason(e.target.value)} />
-          {errors.reason && <div className="invalid-feedback d-block">{errors.reason}</div>}
-          <div className="text-muted mt-1">The artist stays with your ZCC until the receiving ZCC accepts.</div>
-          <div className="d-flex gap-2 mt-2">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Send Request</button>
-            <button type="button" className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => { setOpen(false); setErrors({}); }}>Cancel</button>
-          </div>
-        </form>
-      )}
-
       {past.length > 0 && (
         <details className="small mt-2">
           <summary>Previous requests ({past.length})</summary>
@@ -200,6 +146,62 @@ export function ZccTransferPanel({ artistId, pending, history, targets, onChange
         </details>
       )}
     </div>
+  );
+}
+
+/** "ZCC Transfer" popup: ask another ZCC to take over the artist. */
+export function ZccTransferDialog({ artistId, targets, onClose, onSent }: {
+  artistId: number;
+  targets: TransferTarget[];
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [to, setTo] = useState("");
+  const [reason, setReason] = useState("");
+  const [errors, setErrors] = useState<{ to?: string; reason?: string }>({});
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const errs: typeof errors = {};
+    if (!to) errs.to = "Choose the Zonal Cultural Centre.";
+    if (reason.trim().length < 5) errs.reason = "Enter the reason for the transfer (at least 5 characters).";
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    const name = targets?.find((z) => String(z.id) === to)?.name ?? "the selected ZCC";
+    if (!(await confirmAction("Send transfer request?", `${name} will be asked to take over this artist. The artist stays with your ZCC until they accept.`, "Yes, send"))) return;
+    setBusy(true);
+    try {
+      const res = await http.post(`/artists/${artistId}/zcc-transfer`, { to_zcc_id: Number(to), reason: reason.trim() });
+      await success(res.message, "Request sent!", "pending");
+      onSent();
+    } catch (err) {
+      await failure(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FormDialog title="ZCC Transfer" icon="bi-arrow-left-right" onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <label className="form-label fw-bold mb-1" htmlFor="zt-to">Transfer to <span className="text-danger">*</span></label>
+        <select id="zt-to" className={`form-select${errors.to ? " is-invalid" : ""}`} value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">Select ZCC</option>
+          {targets.map((z) => <option key={z.id} value={z.id}>{z.name} ({z.code})</option>)}
+        </select>
+        {errors.to && <div className="invalid-feedback d-block">{errors.to}</div>}
+        <label className="form-label fw-bold mb-1 mt-3" htmlFor="zt-reason">Reason <span className="text-danger">*</span></label>
+        <textarea id="zt-reason" className={`form-control${errors.reason ? " is-invalid" : ""}`} rows={4} maxLength={1000}
+          placeholder="e.g. The artist now lives and performs in another zone" value={reason} onChange={(e) => setReason(e.target.value)} />
+        {errors.reason && <div className="invalid-feedback d-block">{errors.reason}</div>}
+        <div className="text-muted small mt-1">The artist stays with your ZCC until the receiving ZCC accepts.</div>
+        <div className="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}><i className="bi bi-send me-1" aria-hidden="true" />Send Request</button>
+        </div>
+      </form>
+    </FormDialog>
   );
 }
 
@@ -245,7 +247,7 @@ export function ZccTransferList() {
     <div className="container-fluid">
       <PageHeader title="ZCC Transfers" />
       <p className="text-muted small">
-        A ZCC asks another ZCC to take over an artist from the artist&apos;s preview (Registered Artist &gt; Preview &gt; Transfer to another ZCC).
+        A ZCC asks another ZCC to take over an artist from the artist&apos;s preview (Registered Artist &gt; Preview &gt; ZCC Transfer).
         The artist stays with the current ZCC until the receiving ZCC accepts the request.
       </p>
 
@@ -274,7 +276,7 @@ export function ZccTransferList() {
       <form className="d-flex flex-wrap gap-2 mb-3" onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()); setPage(1); }}>
         <input className="form-control" style={{ maxWidth: 340 }} type="search" maxLength={100} placeholder="Registration no., name or email"
           aria-label="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+        <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
         <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setSearch(""); setApplied(""); setPage(1); }}>Reset</button>
       </form>
 
@@ -284,7 +286,7 @@ export function ZccTransferList() {
       ) : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th style={{ width: "5%" }}>S.No.</th>

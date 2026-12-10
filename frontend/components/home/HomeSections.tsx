@@ -30,7 +30,7 @@ function artFormLook(name: string, i: number): { icon: string; tone: string } {
   return { icon, tone: tones[i % tones.length] };
 }
 
-function CategoryFrame({ children }: { children: React.ReactNode }) {
+function CategoryFrame({ children, scrolling = false, count = 0 }: { children: React.ReactNode; scrolling?: boolean; count?: number }) {
   return (
     <section className="categories" id="categories" data-reveal>
       <div className="container">
@@ -38,7 +38,15 @@ function CategoryFrame({ children }: { children: React.ReactNode }) {
           <span className="eyebrow">Explore by art form</span>
           <Link href="/artist-list" className="link-arrow">Browse all artists <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
         </div>
-        <div className="cat-grid">{children}</div>
+        {scrolling ? (
+          // Auto-scrolls right to left (CSS only); pauses on hover / keyboard focus; a plain
+          // swipeable row with reduced motion. The cards are listed twice for a seamless loop.
+          <div className="cat-marquee">
+            <div className="cat-track" style={{ "--cat-duration": `${Math.max(count, 4) * 4}s` } as React.CSSProperties}>{children}</div>
+          </div>
+        ) : (
+          <div className="cat-grid">{children}</div>
+        )}
       </div>
     </section>
   );
@@ -56,23 +64,28 @@ export function CategoryGridPlaceholder() {
 export async function CategoryGrid() {
   const cats = (await getHomeData())?.categories ?? [];
   if (!cats.length) return null;
+  const card = (c: (typeof cats)[number], i: number, copy: boolean) => {
+    const look = artFormLook(c.name, i);
+    return (
+      <Link key={`${copy ? "b" : "a"}${c.id}`} href={`/artist-list?art_form=${c.id}`} className="cat-card"
+        {...(copy ? { "aria-hidden": true, tabIndex: -1 } : {})}>
+        <div className="cat-count">
+          <b>{c.artists.toLocaleString("en-IN")}</b>
+          <span>Verified {c.artists === 1 ? "Artist" : "Artists"}</span>
+        </div>
+        <div className={`cat-icon ${look.tone}`}><i className={`bi ${look.icon}`} aria-hidden="true" /></div>
+        <h3>{c.name}</h3>
+        <i className="bi bi-arrow-right cat-go" aria-hidden="true" />
+      </Link>
+    );
+  };
   return (
-    <CategoryFrame>
-      {cats.map((c, i) => {
-        const look = artFormLook(c.name, i);
-        return (
-          <Link key={c.id} href={`/artist-list?art_form=${c.id}`} className="cat-card">
-            <div className={`cat-icon ${look.tone}`}><i className={`bi ${look.icon}`} aria-hidden="true" /></div>
-            <h3>{c.name}</h3>
-            <p>{c.artists > 0 ? `${c.artists.toLocaleString("en-IN")} verified ${c.artists === 1 ? "artist" : "artists"}` : "Explore artists"}</p>
-            <i className="bi bi-arrow-right cat-go" aria-hidden="true" />
-          </Link>
-        );
-      })}
+    <CategoryFrame scrolling count={cats.length}>
+      {cats.map((c, i) => card(c, i, false))}
+      {cats.map((c, i) => card(c, i, true))}
     </CategoryFrame>
   );
 }
-
 // ---------------------------------------------------------------- stats
 
 /** Live platform figures (no invented numbers). */

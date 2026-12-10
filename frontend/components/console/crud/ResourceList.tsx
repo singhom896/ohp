@@ -120,7 +120,7 @@ export default function ResourceList<T extends Row>(cfg: ListConfig<T>) {
         {cfg.toolbarStart && <div className="me-auto d-flex gap-2">{cfg.toolbarStart}</div>}
         {cfg.toolbar}
         {canCreate && cfg.createHref && (
-          <Link href={cfg.createHref} className="theme-btn rounded-2">
+          <Link href={cfg.createHref} className="theme-btn rounded-2 d-inline-flex align-items-center">
             <i className="bi bi-plus-lg me-1" /> Create
           </Link>
         )}
@@ -178,7 +178,7 @@ export function CountryFilter({ value, onChange, onSearch, onReset }: { value: s
               </div>
               <div className="col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
                 <div className="d-flex align-items-center gap-2">
-                  <button type="submit" className="theme-btn rounded-2 py-2 px-4">
+                  <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">
                     Search
                   </button>
                   <button type="button" className="border-btn rounded-2 py-2 px-4" onClick={onReset}>

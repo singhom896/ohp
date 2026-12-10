@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import PageHero from "@/components/site/pages/PageHero";
+import SearchSelect from "@/components/common/SearchSelect";
 import Pager, { fmtDate, one } from "@/components/site/pages/Pager";
 import { getOpportunities } from "@/lib/api/pages";
 
@@ -37,13 +38,11 @@ async function OpportunityList({ searchParams }: Props) {
           <span>Opportunity or city</span>
           <span className="op-input"><i className="bi bi-search" aria-hidden="true" /><input type="search" name="search" defaultValue={q.search} placeholder="Search opportunities…" /></span>
         </label>
-        <label className="op-field">
+        <div className="op-field">
           <span>Art form</span>
-          <select name="art_form" defaultValue={q.art_form ?? ""}>
-            <option value="">All art forms</option>
-            {data?.art_forms.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </label>
+          <SearchSelect key={q.art_form ?? ""} name="art_form" ariaLabel="Art form" placeholder="All art forms" defaultValue={q.art_form ?? ""}
+            options={(data?.art_forms ?? []).map((a) => ({ value: a.id, label: a.name }))} />
+        </div>
         <label className="op-field">
           <span>State / UT</span>
           <select name="state_id" defaultValue={q.state_id ?? ""}>

@@ -27,10 +27,19 @@ class BookingRequirement extends Model
     /** public: matching artists are notified and it is listed publicly; invite_only: only invited artists see it. */
     public const VISIBILITY = ['public' => 'Public – notify matching artists', 'invite_only' => 'Invite only – artists I send requests to'];
 
+    /** Invite only: preferred artists picked in the form (sent the request on publish). */
+    public const MAX_SELECTED_ARTISTS = 5;
+
+    /** @return int[] */
+    public function selectedArtistIds(): array
+    {
+        return array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $this->selected_artist_ids)))));
+    }
+
     protected $fillable = [
         'reference', 'organisation_id', 'title', 'programme_type', 'art_form_id', 'sub_art_form_id', 'artist_type',
         'language_id', 'performers_needed', 'event_date', 'event_end_date', 'event_time', 'end_time', 'duration', 'venue', 'venue_map_url', 'city',
-        'state_id', 'district_id', 'match_scope', 'visibility', 'audience_size', 'budget', 'description', 'technical_requirements',
+        'state_id', 'district_id', 'match_scope', 'visibility', 'selected_artist_ids', 'audience_size', 'budget', 'description', 'technical_requirements',
         'artist_requirements', 'additional_instructions',
         'respond_by', 'contact_name', 'contact_mobile', 'contact_email', 'status', 'published_at', 'closed_at',
         'close_reason', 'closed_by',

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import PageHero from "@/components/site/pages/PageHero";
+import ArtFormChips from "@/components/site/pages/ArtFormChips";
 import { getArtForms } from "@/lib/api/pages";
 
 export const metadata: Metadata = { title: "Art Forms" };
@@ -35,9 +36,7 @@ async function ArtFormGrid() {
           <h2>{g.name}</h2>
           {g.description && <p>{g.description}</p>}
           {g.forms.length > 0 && (
-            <ul className="op-chips" aria-label={`${g.name} forms`}>
-              {g.forms.map((f) => <li key={f}>{f}</li>)}
-            </ul>
+            <ArtFormChips name={g.name} forms={g.forms} href={`/artist-list?art_form=${g.id}`} />
           )}
           <Link className="op-link" href={`/artist-list?art_form=${g.id}`}>
             View artists <i className="bi bi-arrow-right" aria-hidden="true" />

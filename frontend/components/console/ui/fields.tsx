@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import SearchSelect from "@/components/common/SearchSelect";
 
 // React versions of the Blade components in backend/resources/views/components:
 // <x-text-input>, <x-select-input>, <x-textarea>, plus a file input with the
@@ -96,9 +97,13 @@ type SelectProps = Base & {
   options: Option[];
   placeholder?: string;
   disabled?: boolean;
+  /** Search box + A-Z list (SearchSelect). */
+  searchable?: boolean;
+  /** Searchable only: options kept after the A-Z list. */
+  trailing?: Option[];
 };
 
-export function SelectInput({ name, label, required, error, help, icon, value, onChange, options, placeholder, disabled }: SelectProps) {
+export function SelectInput({ name, label, required, error, help, icon, value, onChange, options, placeholder, disabled, searchable, trailing }: SelectProps) {
   return (
     <>
       <Label name={name} label={label} required={required} />
@@ -108,6 +113,10 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
             <i className={`bi ${icon}`} />
           </span>
         )}
+        {searchable ? (
+          <SearchSelect name={name} value={value} onChange={onChange} options={options} trailing={trailing} placeholder={placeholder}
+            disabled={disabled} required={required} invalid={!!error} className="form-select" ariaLabel={label} />
+        ) : (
         <select
           className={`form-select${error ? " is-invalid" : ""}`}
           id={name}
@@ -125,6 +134,7 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
             </option>
           ))}
         </select>
+        )}
       </div>
       <Feedback error={error} help={help} />
     </>
@@ -138,11 +148,17 @@ type MultiSelectProps = Base & {
   options: Option[];
   placeholder?: string;
   max?: number;
+  /** Search box + A-Z list. */
+  searchable?: boolean;
 };
 
 /** Multi-select dropdown: tick several options; the choices show as removable chips in the same box. */
-export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options, placeholder = "Select", max }: MultiSelectProps) {
+export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options: given, placeholder = "Select", max, searchable }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const options = searchable ? [...given].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base", numeric: true })) : given;
+  const q = query.trim().toLowerCase();
+  const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
   const boxRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const disabled = !options.length;
@@ -191,7 +207,7 @@ export function MultiSelect({ name, label, required, error, help, icon, value, o
               aria-controls={`${name}-menu`}
               aria-label={`${label}: ${value.length ? value.map(labelOf).join(", ") : placeholder}`}
               disabled={disabled}
-              onClick={() => setOpen((x) => !x)}
+              onClick={() => { setQuery(""); setOpen((x) => !x); }}
             >
               <span>{value.length ? "" : placeholder}</span>
               <i className="bi bi-chevron-down" aria-hidden="true" />
@@ -200,7 +216,14 @@ export function MultiSelect({ name, label, required, error, help, icon, value, o
         </div>
         {expanded && (
           <div className="ms-menu" id={`${name}-menu`} role="group" aria-label={label}>
-            {options.map((o) => {
+            {searchable && (
+              <div className="ms-search">
+                <i className="bi bi-search" aria-hidden="true" />
+                <input type="search" autoFocus placeholder="Type to search…" aria-label={`Search ${label}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+              </div>
+            )}
+            {searchable && !shown.length && <div className="ms-none">No match found</div>}
+            {shown.map((o) => {
               const v = String(o.value);
               const on = value.includes(v);
               return (

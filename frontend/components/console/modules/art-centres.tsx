@@ -42,7 +42,7 @@ export const { List: ArtCentresList, Create: ArtCentresCreate, Edit: ArtCentresE
   {
     endpoint: "/art-centres",
     module: "/art-centres",
-    title: "Art / Performance Centres",
+    title: "Performance Centres",
     entity: "Centre",
     createHref: "/admin/art-centres/create",
     editHref: (r) => `/admin/art-centres/edit?id=${r.id}`,
@@ -149,7 +149,7 @@ export function PerformanceCentres() {
 
   return (
     <div className="container-fluid ar-page">
-      <PageHeader title="Art & Performance Centres" />
+      <PageHeader title="Performance Centres" />
       <p className="text-muted">Auditoriums, open-air theatres, rehearsal spaces and galleries listed by the Zonal Cultural Centres, where you can perform or practise.</p>
 
       <form

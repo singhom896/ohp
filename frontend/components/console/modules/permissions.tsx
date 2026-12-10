@@ -83,7 +83,7 @@ export function PermissionsPage() {
               </div>
               <div className="col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
                 <div className="d-flex align-items-center gap-2">
-                  <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+                  <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
                   <button type="button" className="border-btn rounded-2 py-2 px-4" onClick={() => { setChoice(""); router.push("/admin/permissions"); }}>
                     Reset
                   </button>

@@ -56,7 +56,8 @@ class RequirementController extends Controller
         $counts = (clone $base)->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status');
         $q = (clone $base)->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($request->boolean('live'), fn ($q) => $q->whereIn('status', [Requirement::STATUS_OPEN, Requirement::STATUS_BOOKED])->whereDate('event_date', '>=', now()->toDateString()))
-            ->orderByRaw("CASE status WHEN 'open' THEN 0 WHEN 'booked' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")->orderBy('event_date');
+            // Newest first; the "live" picker (Send Engagement Request) lists by event date.
+            ->when($request->boolean('live'), fn ($q) => $q->orderBy('event_date'), fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'));
         $page = $q->paginate($request->boolean('live') ? 100 : 15, ['*'], 'page', (int) ($f['page'] ?? 1));
 
         return $this->success([
@@ -129,6 +130,7 @@ class RequirementController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
+        $this->bookings->autoComplete();
         $r = $this->mine($request, $id);
 
         // Artist contact details are shared once the artist has accepted / said
@@ -157,7 +159,7 @@ class RequirementController extends Controller
             return $this->error('Please complete your organisation details in Update Profile before posting opportunities.', 403, 'profile_incomplete');
         }
         $publish = $request->input('action') === 'publish';
-        $data = $this->bookings->validate($request, $publish);
+        $data = $this->bookings->validate($request, $publish, $publish);
         if ($fail = $this->verifyContacts($request, $partner, null, $data, $publish, $verified)) {
             return $fail;
         }
@@ -175,7 +177,7 @@ class RequirementController extends Controller
         }
         $publish = $request->input('action') === 'publish';
         $partner = $this->partner($request);
-        $data = $this->bookings->validate($request, $publish);
+        $data = $this->bookings->validate($request, $publish, $publish && $r->status === Requirement::STATUS_DRAFT);
         if ($fail = $this->verifyContacts($request, $partner, $r, $data, $publish, $verified)) {
             return $fail;
         }
@@ -266,11 +268,9 @@ class RequirementController extends Controller
     {
         $r = $this->mine($request, $id);
         $m = BookingMatch::query()->where('requirement_id', $r->id)->findOrFail($matchId);
-        $data = $request->validate([
-            'rating'   => ['required', 'integer', 'between:1,5'],
-            'feedback' => ['nullable', 'string', 'max:2000'],
-        ]);
-        $m = $this->bookings->feedback($m, (int) $data['rating'], $data['feedback'] ?? null);
+        $m->setRelation('requirement', $r);
+        $d = $this->bookings->validateFeedback($request, 'the artist');
+        $m = $this->bookings->feedback($m, $d['performed'], $d['rating'], $d['feedback']);
 
         return $this->success($this->bookings->matchState($m->fresh()), 'Thank you. Your feedback has been saved and shared with the artist.');
     }
@@ -418,8 +418,10 @@ class RequirementController extends Controller
             return 'Opportunity saved as a draft. Publish it to notify matching artists.';
         }
         if ($r->visibility === 'invite_only') {
+            $n = $r->matches()->whereNotNull('invited_at')->count();
+
             return $publish
-                ? 'Opportunity published as invite only. Use Search Artists to send engagement requests.'
+                ? "Opportunity published as invite only. Engagement request sent to {$n} selected artist(s) by email and SMS."
                 : 'Opportunity updated.';
         }
         $n = $r->matches()->count();

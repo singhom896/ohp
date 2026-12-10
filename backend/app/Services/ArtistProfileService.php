@@ -419,7 +419,7 @@ class ArtistProfileService
             'art_form_id', 'primary_art_form_id' => (string) ($lk['art_forms'][(int) $value] ?? ''),
             'subgenre_id'   => $value === 'other' ? 'Other: '.($values['other_subgenre'] ?? '') : (string) ($lk['art_forms'][(int) $value] ?? ''),
             'other_art_form_ids', 'art_form_ids' => $names($lk['art_forms'], $value),
-            'language_ids'  => $names($lk['languages'], $value),
+            'language_ids', 'spoken_language_ids' => $names($lk['languages'], $value),
             'group_type_id' => (string) ($lk['groups'][(int) $value] ?? ''),
             'gender'        => (string) (genderOptions()[(string) $value] ?? ''),
             'hosts_programmes' => (string) (self::HOSTS_PROGRAMMES[(string) $value] ?? ''),
@@ -456,8 +456,9 @@ class ArtistProfileService
         return match ($type) {
             'individual' => [
                 'full_name' => ['Full Name', 'Identity'], 'stage_name' => ['Stage Name', 'Identity'], 'dob' => ['Date of Birth', 'Identity'],
-                'gender' => ['Gender', 'Identity'], 'art_form_id' => ['Primary Art Category', 'Profile'], 'subgenre_id' => ['Specific Art Form', 'Profile'],
+                'gender' => ['Gender', 'Identity'], 'art_form_id' => ['Art Form', 'Profile'], 'subgenre_id' => ['Sub Art Form', 'Profile'],
                 'art_tradition' => ['Art Form Details / Tradition', 'Profile'], 'years_of_practice' => ['Years of Practice', 'Profile'],
+                'teacher_guru' => ['Guru Name', 'Profile'], 'gharana' => ['Gharana', 'Profile'],'spoken_language_ids' => ['Spoken Languages', 'Profile'],
                 'biography' => ['Artist Introduction', 'Profile'], 'institutional_affiliation' => ['Affiliation', 'Profile'],
             ] + $contact + $common,
             'group' => [
@@ -587,7 +588,7 @@ class ArtistProfileService
                 'dob'             => ['nullable', 'date', 'after:1900-01-01', 'before:today'],
                 'gender'          => ['nullable', Rule::in(array_keys(genderOptions()))],
                 'art_form_id'     => ['required', 'integer', $topArtForm],
-                // Categories without sub-categories (e.g. Theatre, Exhibitions) take no specific art form.
+                // Art forms without sub art forms (e.g. Theatre, Exhibitions) take none.
                 'subgenre_id'     => [Rule::requiredIf(fn () => DB::table('art_forms')->where('parent_id', $artFormId)->where('status', 1)->exists()), 'nullable', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
                     if ($value === 'other') {
                         return;
@@ -595,12 +596,16 @@ class ArtistProfileService
                     $ok = ctype_digit((string) $value) && DB::table('art_forms')->where('id', (int) $value)
                         ->where('parent_id', $artFormId)->where('status', 1)->exists();
                     if (! $ok) {
-                        $fail('Select a specific art form of the selected category.');
+                        $fail('Select a sub art form of the selected art form.');
                     }
                 }],
                 'other_subgenre'  => ['nullable', 'required_if:subgenre_id,other', 'string', 'max:150'],
                 'art_tradition'   => ['nullable', 'string', 'max:255'],
                 'years_of_practice' => ['required', 'integer', 'between:0,100'],
+                'teacher_guru'    => ['nullable', 'string', 'max:255', 'regex:'.self::NAME_REGEX],
+                'gharana'         => ['nullable', 'string', 'max:255', 'regex:'.self::PLACE_REGEX],
+                'spoken_language_ids'   => ['nullable', 'array', 'max:20'],
+                'spoken_language_ids.*' => ['integer', 'distinct', Rule::exists('art_languages', 'id')->where('country_id', self::INDIA)->where('status', 1)],
                 'biography'       => ['required', 'string', 'max:500'],
                 'institutional_affiliation' => ['nullable', 'string', 'max:255'],
                 // Required: a new upload, unless a photograph is already on record.
@@ -706,7 +711,7 @@ class ArtistProfileService
     {
         return [
             'full_name' => 'full name', 'stage_name' => 'stage name', 'dob' => 'date of birth',
-            'art_form_id' => 'primary art category', 'subgenre_id' => 'specific art form', 'other_subgenre' => 'art form name',
+            'art_form_id' => 'art form', 'subgenre_id' => 'sub art form', 'other_subgenre' => 'art form name',
             'art_tradition' => 'art form details / tradition', 'biography' => 'artist introduction',
             'state_id' => 'State / Union Territory', 'district_id' => 'district', 'city' => 'city / town / village',
             'zcc_id' => 'Zonal Cultural Centre',
@@ -755,7 +760,7 @@ class ArtistProfileService
         foreach ($v as $k => $value) {
             if (in_array($k, self::BOOLEAN_VALUES, true)) {
                 $v[$k] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-            } elseif (in_array($k, ['language_ids', 'other_art_form_ids', 'art_form_ids'], true)) {
+            } elseif (in_array($k, ['language_ids', 'spoken_language_ids', 'other_art_form_ids', 'art_form_ids'], true)) {
                 $ids = array_values(array_unique(array_map('intval', (array) $value)));
                 sort($ids);
                 $v[$k] = $ids;
@@ -813,6 +818,9 @@ class ArtistProfileService
                 'other_subgenre'    => (string) ($detail->other_subgenre ?? ''),
                 'art_tradition'     => (string) ($detail->art_tradition ?? ''),
                 'years_of_practice' => isset($detail->years_of_practice) ? (string) $detail->years_of_practice : '',
+                'teacher_guru'      => (string) ($detail->teacher_guru ?? ''),
+                'gharana'           => (string) ($detail->gharana ?? ''),
+                'spoken_language_ids' => $ids($detail->spoken_language_id ?? null),
                 'biography'         => (string) ($detail->biography ?? ''),
                 'institutional_affiliation' => (string) ($detail->institutional_affiliation ?? ''),
             ];
@@ -934,6 +942,9 @@ class ArtistProfileService
                 'years_of_practice' => $v['years_of_practice'] !== '' ? (int) $v['years_of_practice'] : null,
                 // Only a vocal art form (Hindustani / Carnatic Vocal) records performance languages.
                 'language_id'       => self::isVocalSub($v['subgenre_id'] ?? null) ? $csv($v['language_ids']) : null,
+                'teacher_guru'      => $blank($v['teacher_guru'] ?? null),
+                'gharana'           => $blank($v['gharana'] ?? null),
+                'spoken_language_id' => $csv($v['spoken_language_ids'] ?? []),
                 'biography'         => $v['biography'],
                 'institutional_affiliation' => $blank($v['institutional_affiliation']),
                 'consent'           => true,

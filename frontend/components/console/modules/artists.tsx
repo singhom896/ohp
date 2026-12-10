@@ -2,11 +2,11 @@
 
 // Artist Management -> Artist Registration
 // List: backend/views/backend/artist/list.blade.php (server-side pagination, 15/page)
-// Preview: artist/preview.blade.php with Approve / Request Changes / Reject for pending registrations.
+// Preview (page and popup from the list): action bar with ZCC Transfer / Performance Schedule / Approve / Request Changes / Reject.
 // ZCC officials (role 8) only get the artists of their member States / UTs (API-side).
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { useConsole } from "@/context/ConsoleContext";
@@ -16,8 +16,8 @@ import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { PreviewCard, RowGrid, type Row } from "../ui/Preview";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
-import { PerformancePanel, type PerformanceCall } from "./artist-performance";
-import { ZccTransferPanel, type TransferTarget, type ZccTransfer } from "./zcc-transfers";
+import { openCall, PerformancePanel, PerformanceScheduleDialog, type PerformanceCall, type PerformanceCentre } from "./artist-performance";
+import { canRequestTransfer, ZccTransferDialog, ZccTransferPanel, type TransferTarget, type ZccTransfer } from "./zcc-transfers";
 import type { Attempts } from "../ui/ArtistStatus";
 import { RevisionBadge, Timeline, type Summary } from "./applications";
 
@@ -77,13 +77,16 @@ export function ArtistList() {
   }
 
   const qs = new URLSearchParams(Object.entries({ ...applied, page: String(page) }).filter(([, v]) => v !== ""));
-  const { data, error, loading } = useApiData<ListData>(`/artists?${qs}`);
+  const { data, error, loading, reload } = useApiData<ListData>(`/artists?${qs}`);
   const canEdit = can("/artist", "edit");
   const [historyFor, setHistoryFor] = useState<{ id: number; name: string; regno: string | null } | null>(null);
+  const [previewId, setPreviewId] = useState<number | null>(null);
+  const closePreview = useCallback(() => setPreviewId(null), []);
 
   return (
     <div className="container-fluid artist-registration-list">
       {historyFor && <ArtistHistoryDialog artist={historyFor} reviewHref={reviewHref} onClose={() => setHistoryFor(null)} />}
+      {previewId && <ArtistPreviewDialog id={previewId} onClose={closePreview} onChanged={reload} />}
       <PageHeader title="Artist Registration Management" />
       <ErrorBox message={error} />
       {data?.zcc && (
@@ -146,7 +149,7 @@ export function ArtistList() {
                 </div>
                 <div className="col-lg-2 col-md-6 mb-3">
                   <div className="d-flex align-items-center gap-2">
-                    <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+                    <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
                     <button
                       type="button"
                       className="border-btn rounded-2 py-2 px-3"
@@ -173,7 +176,7 @@ export function ArtistList() {
           ) : (
             <>
               <div className="table-responsive">
-                <table className="table table-bordered table-striped align-middle">
+                <table className="table table-bordered table-data align-middle">
                   <thead>
                     <tr>
                       <th style={{ width: "5%" }}>S.No.</th>
@@ -205,9 +208,9 @@ export function ArtistList() {
                           <td>{statusBadge(a.verified_status)}</td>
                           <td>{formatDate(a.submitted_at)}</td>
                           <td className="text-nowrap">
-                            <Link href={`/admin/artist/preview?id=${a.user_id}`} className="btn btn-sm btn-outline-info" title="Preview" aria-label="Preview registration">
+                            <button type="button" className="btn btn-sm btn-outline-info" title="Preview" aria-label={`Preview the registration of ${a.display_name ?? a.regno}`} onClick={() => setPreviewId(a.user_id)}>
                               <i className="bi bi-eye" />
-                            </Link>
+                            </button>
                             <button type="button" className="btn btn-sm btn-outline-secondary ms-1" title="History" aria-label={`View history of ${a.display_name ?? a.regno}`}
                               onClick={() => setHistoryFor({ id: a.user_id, name: a.display_name ?? "", regno: a.regno })}>
                               <i className="bi bi-clock-history" />
@@ -259,6 +262,7 @@ type PreviewData = {
   portfolioLinks: string[];
   socialLinks: string[];
   languages: string[];
+  spokenLanguages?: string[];
   rejectionReason: string | null;
   approvalRemarks: string | null;
   state_name?: string | null;
@@ -266,6 +270,7 @@ type PreviewData = {
   can_change_status: boolean;
   can_close_performance: boolean;
   performances: PerformanceCall[];
+  performance_centres?: PerformanceCentre[];
   /** ZCC: Approve / Reject only after a completed performance. */
   performance_required?: boolean;
   changesRequested?: string | null;
@@ -294,7 +299,7 @@ function FileLink({ url, label }: { url: unknown; label: string }) {
 }
 
 /** Which card of the preview a type-specific row belongs to; everything else goes to the first card. */
-const ART_ROWS = ["Other Art Form", "Other Subgenre", "Art Form Details / Tradition", "Years of Practice", "Teacher / Guru", "Institutional Affiliation",
+const ART_ROWS = ["Other Art Form", "Other Subgenre", "Art Form Details / Tradition", "Years of Practice", "Teacher / Guru", "Gharana", "Spoken Languages", "Institutional Affiliation",
   "Hosts Cultural Programmes", "Types of Programmes", "Typical Audience Size", "Venue Availability", "Venue Types", "Venue Facilities", "Venue Locations", "Associated Artists"];
 const ABOUT_ROWS = ["Biography", "Description", "Cultural Activities", "Training / Research", "Major Events", "Collaborations"];
 const FILE_ROWS = ["Identity Proof", "Identity Document", "Identity / Authorisation Document", "Authorization Letter", "Registration Certificate", "Brochure", "Organisation Logo"];
@@ -307,18 +312,61 @@ function LinkList({ links }: { links: string[] }) {
 /** /admin/artist/preview?id=12 - wrap in <Suspense>. */
 export function ArtistPreview() {
   const id = Number(useSearchParams().get("id")) || 0;
+  return (
+    <div className="container-fluid">
+      <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
+      <ArtistPreviewBody id={id} />
+    </div>
+  );
+}
+
+/** Registered Artist > eye icon: the same preview (with its actions) in a popup. */
+function ArtistPreviewDialog({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+  useEffect(() => {
+    // Esc inside a SweetAlert prompt or a form popup on top must close only that one.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector(".swal2-container, .oh-form-dialog") && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.classList.add("modal-open");
+    return () => { window.removeEventListener("keydown", onKey); document.body.classList.remove("modal-open"); };
+  }, [onClose]);
+
+  return (
+    <>
+      <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="artist-preview-title" tabIndex={-1} onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h2 className="modal-title h5" id="artist-preview-title"><i className="bi bi-person-badge me-2" aria-hidden="true" />Artist Registration Preview</h2>
+              <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
+            </div>
+            <div className="modal-body bg-light">
+              <ArtistPreviewBody id={id} onChanged={onChanged} />
+            </div>
+            <div className="modal-footer">
+              <Link href={`/admin/artist/preview?id=${id}`} className="btn btn-outline-secondary btn-sm"><i className="bi bi-box-arrow-up-right me-1" aria-hidden="true" />Open full page</Link>
+              <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={onClose}>Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="modal-backdrop show" />
+    </>
+  );
+}
+
+function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => void }) {
   const { data, error, loading, reload } = useApiData<PreviewData>(id ? `/artists/${id}` : null);
   const [busy, setBusy] = useState(false);
+  const [perfOpen, setPerfOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
 
   if (loading && !data) return <Loader />;
-  if (!data) {
-    return (
-      <div className="container-fluid">
-        <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
-        <ErrorBox message={error ?? "Registration not found."} />
-      </div>
-    );
-  }
+  if (!data) return <ErrorBox message={error ?? "Registration not found."} />;
+
+  const refresh = () => {
+    reload();
+    onChanged?.();
+  };
 
   const a = data.artist;
   const d = (data.individual ?? data.group ?? data.institution ?? {}) as Detail;
@@ -350,7 +398,7 @@ export function ArtistPreview() {
     try {
       const res = await http.patch(`/artists/${id}/status`, { status, remarks });
       await success(res.message, status === "approved" ? "Approved!" : status === "rejected" ? "Rejected!" : "Changes requested", status === "approved" ? "success" : status === "rejected" ? "alert" : "pending");
-      reload();
+      refresh();
     } catch (e) {
       await failure(e);
     } finally {
@@ -381,6 +429,8 @@ export function ArtistPreview() {
           ["Art Form Details / Tradition", dash(d.art_tradition)],
           ["Years of Practice", dash(d.years_of_practice)],
           ["Teacher / Guru", dash(d.teacher_guru)],
+          ["Gharana", dash(d.gharana)],
+          ["Spoken Languages", data.spokenLanguages?.length ? data.spokenLanguages.join(", ") : "—"],
           ["Institutional Affiliation", dash(d.institutional_affiliation)],
           ["Public Profile", d.public_profile ? "Yes" : "No"],
           ["Biography", dash(d.biography)],
@@ -443,15 +493,18 @@ export function ArtistPreview() {
   if (data.portfolioLinks?.length) linkRows.push(["Performance Link", <LinkList key="p" links={data.portfolioLinks} />]);
   if (data.socialLinks?.length) linkRows.push(["Social Media Link", <LinkList key="s" links={data.socialLinks} />]);
 
-  return (
-    <div className="container-fluid">
-      <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
+  const canTransfer = canRequestTransfer(data.zcc_transfer, data.transfer_targets);
+  const scheduled = openCall(data.performances ?? []);
+  // ZCC: Approve (and Reject) only after the artist's performance is marked completed.
+  const needsPerformance = !!data.performance_required;
 
+  return (
+    <div className="pv-page">
       {data.view_only && (
         <div className="alert alert-warning">
           <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
           <b>Transfer request:</b> {dash(data.zcc_transfer?.from_zcc)} asks your ZCC to take over this artist. You can view the profile;
-          it moves to your ZCC only when you accept the request (panel on the right, or ZCC Transfers).
+          it moves to your ZCC only when you accept the request (ZCC Transfer panel below, or ZCC Transfers).
         </div>
       )}
       {data.rejectionReason && Number(a.verified_status) === 2 && (
@@ -467,8 +520,45 @@ export function ArtistPreview() {
         </div>
       )}
 
-      <div className="row g-3 pv-page">
-        <div className="col-lg-9 order-2 order-lg-1">
+      <div className="pv-hero">
+        <div className="pv-avatar">
+          {photo ? <img src={String(photo)} alt="Profile" /> : <i className="bi bi-person-fill" aria-hidden="true" />}
+        </div>
+        <div className="pv-hero-main">
+          <div className="pv-name">{dash(d.group_name ?? d.institution_name ?? a.full_name)}</div>
+          <div className="pv-type">{data.type_label}</div>
+          {statusBadge(status)}
+        </div>
+        <dl className="pv-hero-facts">
+          <div><dt>Registration Number</dt><dd className="text-wine">{dash(a.regno)}</dd></div>
+          <div><dt>Art Form</dt><dd>{artForms || "—"}</dd></div>
+          <div>
+            <dt>Performance Link</dt>
+            <dd>
+              {data.portfolioLinks?.length ? (
+                data.portfolioLinks.map((l, i) => (
+                  <a key={l} href={l} target="_blank" rel="noopener noreferrer" className="pv-verify-link d-block">
+                    <i className="bi bi-play-circle me-1" aria-hidden="true" />Watch performance{data.portfolioLinks.length > 1 ? ` ${i + 1}` : ""}
+                  </a>
+                ))
+              ) : (
+                <span className="text-danger">No performance link provided</span>
+              )}
+            </dd>
+          </div>
+          {data.attempts && (
+            <div>
+              <dt>Submission</dt>
+              <dd>
+                {data.attempts.blocked ? "Permanently blocked" : `${data.attempts.submission} of ${data.attempts.max}`}
+                {data.attempts.rejections > 0 && <small className="d-block text-muted fw-normal">Rejected {data.attempts.rejections} time{data.attempts.rejections > 1 ? "s" : ""} before.</small>}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      <div>
           <PreviewCard icon="bi-person-vcard" title={data.type === "individual" ? "Artist Identity" : data.type === "group" ? "Group Details" : "Organisation Details"}>
             <RowGrid rows={mainRows} />
           </PreviewCard>
@@ -503,81 +593,65 @@ export function ArtistPreview() {
           )}
         </div>
 
-        <div className="col-lg-3 order-1 order-lg-2">
-          <div className="pv-profile">
-            <div className="pv-avatar">
-              {photo ? <img src={String(photo)} alt="Profile" /> : <i className="bi bi-person-fill" aria-hidden="true" />}
-            </div>
-            <div className="pv-name">{dash(d.group_name ?? d.institution_name ?? a.full_name)}</div>
-            <div className="pv-type">{data.type_label}</div>
-            {statusBadge(status)}
-            <div className="pv-regno"><span>Registration Number</span><b>{dash(a.regno)}</b></div>
-          </div>
-
-          {/* What the ZCC checks before deciding: the art form and the performance link(s). */}
-          <div className="pv-verify">
-            <h2><i className="bi bi-clipboard2-check me-1" aria-hidden="true" />Verify before deciding</h2>
-            <div className="pv-verify-row"><span>Art Form</span><b>{artForms || "—"}</b></div>
-            <div className="pv-verify-row">
-              <span>Performance Link</span>
-              {data.portfolioLinks?.length ? (
-                data.portfolioLinks.map((l, i) => (
-                  <a key={l} href={l} target="_blank" rel="noopener noreferrer" className="pv-verify-link">
-                    <i className="bi bi-play-circle me-1" aria-hidden="true" />Watch performance{data.portfolioLinks.length > 1 ? ` ${i + 1}` : ""}
-                  </a>
-                ))
-              ) : (
-                <b className="text-danger">No performance link provided</b>
-              )}
-            </div>
-            {data.attempts && (
-              <div className="pv-verify-row">
-                <span>Submission</span>
-                <b>{data.attempts.blocked ? "Permanently blocked" : `${data.attempts.submission} of ${data.attempts.max}`}</b>
-                {data.attempts.rejections > 0 && <small className="text-muted">Rejected {data.attempts.rejections} time{data.attempts.rejections > 1 ? "s" : ""} before.</small>}
-              </div>
+      {data.zccs && (
+        <div className="pv-zcc">
+          <i className="bi bi-geo-alt" aria-hidden="true" />
+          <div>
+            <h2>Zonal Cultural Centre</h2>
+            {data.zccs.length ? (
+              data.zccs.map((z) => <div key={z.id}>{z.name} ({z.code}), {z.headquarters}</div>)
+            ) : (
+              <span className="text-muted">No ZCC mapped to this State / UT.</span>
             )}
           </div>
+        </div>
+      )}
 
-          <PerformancePanel artistId={id} calls={data.performances ?? []} canSchedule={data.can_change_status} canClose={data.can_close_performance} onChanged={reload} />
+      <div className="pv-bottom">
+        <PerformancePanel artistId={id} calls={data.performances ?? []} canClose={data.can_close_performance} onChanged={refresh} />
+        <ZccTransferPanel pending={data.zcc_transfer} history={data.zcc_transfer_history} onChanged={refresh} />
+      </div>
 
+      {perfOpen && (
+        <PerformanceScheduleDialog artistId={id} open={scheduled} centres={data.performance_centres ?? []} onClose={() => setPerfOpen(false)} onSaved={() => { setPerfOpen(false); refresh(); }} />
+      )}
+      {transferOpen && canTransfer && (
+        <ZccTransferDialog artistId={id} targets={data.transfer_targets ?? []} onClose={() => setTransferOpen(false)} onSent={() => { setTransferOpen(false); refresh(); }} />
+      )}
+
+      {(canTransfer || data.can_change_status) && (
+        <div className="pv-actions">
+          {data.can_change_status && needsPerformance && (
+            <div className="pv-actions-note">
+              <i className="bi bi-mic me-1" aria-hidden="true" />
+              {scheduled
+                ? "Approve and Reject unlock once the scheduled performance is marked completed."
+                : "Schedule a performance (online or offline) and mark it completed to unlock Approve and Reject."}
+            </div>
+          )}
+          {canTransfer && (
+            <button type="button" className="btn btn-outline-secondary" disabled={busy} aria-haspopup="dialog" onClick={() => setTransferOpen(true)}>
+              <i className="bi bi-arrow-left-right me-1" aria-hidden="true" /> ZCC Transfer
+            </button>
+          )}
           {data.can_change_status && (
-            <div className="d-grid gap-2 mt-3">
-              {data.performance_required && (
-                <div className="alert alert-warning small mb-0">
-                  <i className="bi bi-mic me-1" aria-hidden="true" />
-                  Call the applicant for a performance (online or offline) above and mark it completed before rejecting. You can approve without a performance.
-                </div>
-              )}
-              <button type="button" className="btn btn-success" disabled={busy} onClick={() => decide("approved")}>
-                <i className="bi bi-check-lg me-1" /> Approve
+            <>
+              <button type="button" className="btn btn-outline-primary" disabled={busy} aria-haspopup="dialog" onClick={() => setPerfOpen(true)}>
+                <i className="bi bi-calendar-event me-1" aria-hidden="true" /> {scheduled ? "Reschedule Performance" : "Performance Schedule"}
+              </button>
+              <button type="button" className="btn btn-success" disabled={busy || needsPerformance} title={needsPerformance ? "Available after the performance is completed" : undefined} onClick={() => decide("approved")}>
+                <i className="bi bi-check-lg me-1" aria-hidden="true" /> Approve
               </button>
               <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => decide("returned")}>
-                <i className="bi bi-pencil-square me-1" /> Request Changes
+                <i className="bi bi-pencil-square me-1" aria-hidden="true" /> Request Changes
               </button>
-              <button type="button" className="btn btn-danger" disabled={busy || data.performance_required} onClick={() => decide("rejected")}>
-                <i className="bi bi-x-lg me-1" /> Reject
+              <button type="button" className="btn btn-danger" disabled={busy || needsPerformance} title={needsPerformance ? "Available after the performance is completed" : undefined} onClick={() => decide("rejected")}>
+                <i className="bi bi-x-lg me-1" aria-hidden="true" /> Reject
               </button>
-            </div>
-          )}
-
-          <ZccTransferPanel artistId={id!} pending={data.zcc_transfer} history={data.zcc_transfer_history} targets={data.transfer_targets} onChanged={reload} />
-
-          {data.zccs && (
-            <div className="pv-zcc">
-              <i className="bi bi-geo-alt" aria-hidden="true" />
-              <div>
-                <h2>Zonal Cultural Centre</h2>
-                {data.zccs.length ? (
-                  data.zccs.map((z) => <div key={z.id}>{z.name} ({z.code}), {z.headquarters}</div>)
-                ) : (
-                  <span className="text-muted">No ZCC mapped to this State / UT.</span>
-                )}
-              </div>
-            </div>
+            </>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

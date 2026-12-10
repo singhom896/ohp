@@ -38,7 +38,7 @@ class MasterDataController extends Controller
                 'description' => ['nullable', 'string'],
             ],
             'messages' => [
-                'parent_id.required' => 'Please select category type.',
+                'parent_id.required' => 'Please select the type / parent art form.',
                 'name.required'      => 'Please enter art form name.',
             ],
         ],
@@ -218,18 +218,18 @@ class MasterDataController extends Controller
         return $this->success(['item' => DB::table($t)->find($id)], $message, $existing ? 200 : 201);
     }
 
-    /** Art forms are two levels: main category (parent_id 0) and subcategory. */
+    /** Art forms are two levels: art form (parent_id 0) and sub art form. */
     private function checkArtFormParent(int $parentId, int $countryId, ?int $id): void
     {
         if ($parentId > 0) {
             $parentOk = DB::table('art_forms')->where('id', $parentId)
                 ->where('parent_id', 0)->where('country_id', $countryId)->exists();
-            abort_unless($parentOk, 422, 'Please select a valid main art form for the subcategory.');
+            abort_unless($parentOk, 422, 'Please select a valid parent art form for the sub art form.');
             abort_if($id && $id === $parentId, 422, 'An art form cannot be its own parent.');
             abort_if(
                 $id && DB::table('art_forms')->where('parent_id', $id)->exists(),
                 422,
-                'This main art form has subcategories and cannot be moved under another category.'
+                'This art form has sub art forms and cannot be moved under another art form.'
             );
         }
     }

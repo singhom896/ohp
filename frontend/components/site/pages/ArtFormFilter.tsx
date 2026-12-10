@@ -1,11 +1,14 @@
 "use client";
 
 // Art form + Sub art form selects of a GET filter form: the second list shows
-// only the sub art forms of the chosen art form.
+// only the sub art forms of the chosen art form. Both are searchable, A-Z.
 import { useState } from "react";
+import SearchSelect from "@/components/common/SearchSelect";
 
 type Option = { id: number; name: string };
 type Props = { artForms: Option[]; subArtForms: (Option & { parent_id: number })[]; artForm?: string; subArtForm?: string };
+
+const opts = (rows: Option[]) => rows.map((r) => ({ value: r.id, label: r.name }));
 
 export default function ArtFormFilter({ artForms, subArtForms, artForm = "", subArtForm = "" }: Props) {
   const [form, setForm] = useState(artForm);
@@ -14,20 +17,16 @@ export default function ArtFormFilter({ artForms, subArtForms, artForm = "", sub
 
   return (
     <>
-      <label className="op-field">
+      <div className="op-field">
         <span>Art form</span>
-        <select name="art_form" value={form} onChange={(e) => { setForm(e.target.value); setSub(""); }}>
-          <option value="">All art forms</option>
-          {artForms.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-      </label>
-      <label className="op-field">
+        <SearchSelect name="art_form" ariaLabel="Art form" placeholder="All art forms" value={form}
+          onChange={(v) => { setForm(v); setSub(""); }} options={opts(artForms)} />
+      </div>
+      <div className="op-field">
         <span>Sub art form</span>
-        <select name="sub_art_form" value={sub} onChange={(e) => setSub(e.target.value)} disabled={!subs.length}>
-          <option value="">{!form ? "Select art form first" : subs.length ? "All sub art forms" : "No sub art forms"}</option>
-          {subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </label>
+        <SearchSelect name="sub_art_form" ariaLabel="Sub art form" value={sub} onChange={setSub} options={opts(subs)} disabled={!subs.length}
+          placeholder={!form ? "Select art form first" : subs.length ? "All sub art forms" : "No sub art forms"} />
+      </div>
     </>
   );
 }

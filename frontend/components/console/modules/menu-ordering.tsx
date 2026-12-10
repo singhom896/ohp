@@ -249,7 +249,7 @@ export function MenuOrdering() {
                 <button type="button" className="border-btn rounded-2" onClick={reset} disabled={!dirty || saving}>
                   <i className="bi bi-arrow-counterclockwise me-1" /> Reset
                 </button>
-                <button type="button" className="theme-btn rounded-2" onClick={save} disabled={!dirty || saving}>
+                <button type="button" className="theme-btn rounded-2 d-inline-flex align-items-center" onClick={save} disabled={!dirty || saving}>
                   {saving ? <><span className="spinner-border spinner-border-sm me-1" aria-hidden="true" />Saving…</> : <><i className="bi bi-check2 me-1" /> Save Order</>}
                 </button>
               </div>

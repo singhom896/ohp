@@ -20,6 +20,7 @@ import { failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 import { socialErrors, socialPayload, type SocialLink } from "@/lib/social";
 import SocialLinksEditor from "@/components/common/SocialLinksEditor";
+import SearchSelect from "@/components/common/SearchSelect";
 import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import {
@@ -419,7 +420,7 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
   }
 
   return (
-    <div className="container-fluid ar-page">
+    <div className={`container-fluid ar-page${embedded ? " ar-page-full" : ""}`}>
       {!embedded && <PageHeader title="Search Artists" />}
       {requirement && <div className="alert alert-info"><i className="bi bi-send-plus me-2" />Select artists and use <b>Send Request</b> to invite them to your opportunity.</div>}
       <div className="bg-light border rounded-3 shadow-sm p-3 mb-3">
@@ -444,17 +445,13 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
           </div>
           <div className="col-lg-3 col-md-6">
             <label className="form-label fw-bold" htmlFor="pt-art">Art Form</label>
-            <select id="pt-art" className="form-select" value={draft.art_form} onChange={(e) => setDraft((c) => ({ ...c, art_form: e.target.value, sub_art_form: "" }))}>
-              <option value="">All</option>
-              {o?.art_forms.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <SearchSelect name="pt-art" className="form-select" ariaLabel="Art Form" placeholder="All" value={draft.art_form}
+              onChange={(v) => setDraft((c) => ({ ...c, art_form: v, sub_art_form: "" }))} options={toOptions(o?.art_forms)} />
           </div>
           <div className="col-lg-3 col-md-6">
-            <label className="form-label fw-bold" htmlFor="pt-sub">Specialisation</label>
-            <select id="pt-sub" className="form-select" value={draft.sub_art_form} disabled={!subs.length} onChange={(e) => set("sub_art_form")(e.target.value)}>
-              <option value="">Any</option>
-              {subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <label className="form-label fw-bold" htmlFor="pt-sub">Sub Art Form</label>
+            <SearchSelect name="pt-sub" className="form-select" ariaLabel="Sub Art Form" placeholder="Any" value={draft.sub_art_form}
+              disabled={!subs.length} onChange={set("sub_art_form")} options={toOptions(subs)} />
           </div>
           <div className="col-lg-2 col-md-4">
             <label className="form-label fw-bold" htmlFor="pt-state">State / UT</label>
@@ -476,7 +473,7 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
           </div>
           <div className="col-12 d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setDraft(NO_SEARCH); setFilters(NO_SEARCH); setPage(1); }}>Reset</button>
-            <button type="submit" className="theme-btn rounded-2 py-2 px-3"><i className="bi bi-search me-1" />Search</button>
+            <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-3"><i className="bi bi-search me-1" />Search</button>
           </div>
         </form>
       </div>
@@ -655,7 +652,7 @@ export function Shortlist() {
   }
 
   return (
-    <div className="container-fluid ar-page">
+    <div className="container-fluid ar-page ar-page-full">
       <PageHeader title="Shortlisted Artists" />
       <div className="d-flex flex-wrap justify-content-between gap-2 mb-3">
         <p className="mb-0 text-muted">Artists you shortlisted from Search Artists. Select several to send them an engagement request together.</p>
@@ -670,7 +667,7 @@ export function Shortlist() {
         <div className="ar-empty"><i className="bi bi-star" aria-hidden="true" /><p>No shortlisted artists yet.</p></div>
       ) : (
         <div className="table-responsive">
-          <table className="table table-bordered table-striped align-middle">
+          <table className="table table-bordered table-data align-middle">
             <thead><tr><th className="bk-col-sno"><span className="visually-hidden">Select</span></th><th>Artist</th><th>Art Forms</th><th>Location</th><th>Shortlisted</th><th className="bk-col-action">Action</th></tr></thead>
             <tbody>
               {data.items.map((a) => (
@@ -731,17 +728,17 @@ export function EngagementList() {
   const { data, error, loading } = useApiData<{ items: EngRow[]; meta: Meta; counts: Record<string, number>; opportunities: { id: number; title: string; reference: string }[] }>(`/partner/engagements?${qs}`);
 
   return (
-    <div className="container-fluid ar-page">
+    <div className="container-fluid ar-page ar-page-full">
       <PageHeader title="Engagement Requests" />
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <StatusTabs tabs={[["all", "All"], ["awaiting", "Awaiting Reply"], ["accepted", "Accepted"], ["declined", "Declined"], ["booked", "Booked"]]} active={status} counts={data?.counts as Partial<Record<typeof status, number>>} onChange={(k) => { setStatus(k); setPage(1); }} />
-        <div className="d-flex flex-wrap gap-2">
-          <select className="form-select" aria-label="Request type" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}>
+        <div className="d-flex flex-nowrap gap-2 pt-eng-filters">
+          <select className="form-select w-auto" aria-label="Request type" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}>
             <option value="invited">Requests I sent</option>
             <option value="matched">Matched (public) responses</option>
             <option value="all">Everything</option>
           </select>
-          <select className="form-select" aria-label="Opportunity" value={requirementId} onChange={(e) => { setRequirementId(e.target.value); setPage(1); }}>
+          <select className="form-select w-auto" aria-label="Opportunity" value={requirementId} onChange={(e) => { setRequirementId(e.target.value); setPage(1); }}>
             <option value="">All opportunities</option>
             {data?.opportunities.map((o) => <option key={o.id} value={o.id}>{o.title} ({o.reference})</option>)}
           </select>
@@ -751,7 +748,7 @@ export function EngagementList() {
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead><tr><th>Artist</th><th>Opportunity</th><th>Sent / Matched</th><th>Response</th><th>Booking</th><th className="bk-col-view">View</th></tr></thead>
               <tbody>
                 {!data?.items.length ? <tr><td colSpan={6} className="text-center py-4">Nothing here yet.</td></tr> : data.items.map((m) => (
@@ -776,22 +773,22 @@ export function EngagementList() {
 
 /** /partner/partner-bookings */
 export function PartnerBookings() {
-  const [status, setStatus] = useState<"all" | "confirmed" | "completed" | "cancelled">("all");
+  const [status, setStatus] = useState<"all" | "confirmed" | "completed" | "not_performed" | "cancelled">("all");
   const [page, setPage] = useState(1);
   const { data, error, loading } = useApiData<{ items: EngRow[]; meta: Meta; counts: Record<string, number> }>(`/partner/bookings?status=${status}&page=${page}`);
 
   return (
-    <div className="container-fluid ar-page">
+    <div className="container-fluid ar-page ar-page-full">
       <PageHeader title="Bookings & Engagement History" />
       <p className="text-muted">Confirmed, completed and cancelled bookings. Open an opportunity to mark a booking completed, give feedback or add event photos and videos.</p>
       <div className="mb-3">
-        <StatusTabs tabs={[["all", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"]]} active={status} counts={data?.counts as Partial<Record<typeof status, number>>} onChange={(k) => { setStatus(k); setPage(1); }} />
+        <StatusTabs tabs={[["all", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["not_performed", "Not Performed"], ["cancelled", "Cancelled"]]} active={status} counts={data?.counts as Partial<Record<typeof status, number>>} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead><tr><th>Artist</th><th>Event</th><th>Confirmed</th><th>Status</th><th>Feedback</th><th>Media</th><th className="bk-col-view">View</th></tr></thead>
               <tbody>
                 {!data?.items.length ? <tr><td colSpan={7} className="text-center py-4">No bookings yet.</td></tr> : data.items.map((m) => (
@@ -800,7 +797,7 @@ export function PartnerBookings() {
                     <td><b className="d-block">{m.title}</b><small className="text-muted">{formatDate(m.event_date)}{m.venue ? ` · ${m.venue}` : ""}</small></td>
                     <td className="small">{m.confirmed_via_label ?? "—"}<br />{formatDate(m.confirmed_on)}{m.agreed_fee && <span className="d-block text-muted">{m.agreed_fee}</span>}</td>
                     <td>{m.booking_status && <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span>}</td>
-                    <td>{m.rating ? <Stars value={m.rating} /> : m.booking_status === "completed" ? <small className="text-muted">Pending</small> : "—"}</td>
+                    <td>{m.rating ? <Stars value={m.rating} /> : m.feedback_open && !m.feedback_at ? <Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="small text-danger"><i className="bi bi-star me-1" />Give feedback{m.booking_status === "confirmed" && m.feedback_due ? ` by ${formatDate(m.feedback_due)}` : ""}</Link> : "—"}</td>
                     <td className="small">{m.media_count ? `${m.media_count} item(s)` : "—"}</td>
                     <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="btn btn-sm btn-outline-info" title="Open opportunity"><i className="bi bi-eye" /><span className="visually-hidden">Open opportunity</span></Link></td>
                   </tr>
@@ -898,7 +895,7 @@ export function PartnerReports({ embedded = false }: { embedded?: boolean } = {}
       </div>
       <Panel icon="bi-table" title="All Opportunities">
         <div className="table-responsive">
-          <table className="table table-bordered table-striped align-middle">
+          <table className="table table-bordered table-data align-middle">
             <thead><tr><th>Opportunity</th><th>Event Date</th><th>Status</th><th>Reached</th><th>Requests</th><th>Accepted</th><th>Booked</th></tr></thead>
             <tbody>
               {!data.opportunities.length ? <tr><td colSpan={7} className="text-center py-3">No opportunities yet.</td></tr> : data.opportunities.map((r) => (

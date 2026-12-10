@@ -62,7 +62,7 @@ export function EngagementPartnerList() {
             </select>
           </div>
           <div className="col-lg-2 col-md-6 d-flex gap-2">
-            <button type="submit" className="theme-btn rounded-2 py-2 px-3">Go</button>
+            <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-3">Go</button>
             <button type="button" className="border-btn rounded-2 py-2 px-2" aria-label="Reset filters" onClick={() => { const n = { search: "", type: "", state_id: "" }; setDraft(n); setFilters(n); setPage(1); }}><i className="bi bi-arrow-counterclockwise" /></button>
           </div>
         </form>
@@ -74,7 +74,7 @@ export function EngagementPartnerList() {
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead><tr><th className="bk-col-sno">S.No.</th><th>Organisation</th><th>Type</th><th>Contact</th><th>Location</th><th>Opportunities</th><th>Status</th><th className="bk-col-view">View</th></tr></thead>
               <tbody>
                 {!data?.items.length ? <tr><td colSpan={8} className="text-center py-4">No engagement partners found.</td></tr> : data.items.map((p, i) => (

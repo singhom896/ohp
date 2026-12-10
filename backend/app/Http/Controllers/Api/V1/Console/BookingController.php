@@ -54,7 +54,8 @@ class BookingController extends Controller
 
     public function confirmed(Request $request): JsonResponse
     {
-        $f = $this->filters($request, ['booking_status' => ['nullable', Rule::in(['confirmed', 'completed', 'cancelled'])]]);
+        $this->bookings->autoComplete();
+        $f = $this->filters($request, ['booking_status' => ['nullable', Rule::in(['confirmed', 'completed', 'not_performed', 'cancelled'])]]);
         $q = $this->requirements($f)->join('booking_matches as m', 'm.requirement_id', '=', 'r.id')->whereNotNull('m.booking_status')
             ->when($f['booking_status'] ?? null, fn ($w, $s) => $w->where('m.booking_status', $s))
             ->orderByDesc('m.booked_at')

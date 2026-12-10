@@ -15,7 +15,7 @@
 import { formatTime } from "@/lib/time";
 import Link from "next/link";
 import OtpField from "@/components/auth/OtpField";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
@@ -25,9 +25,15 @@ import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import FormCard from "../ui/FormCard";
+import FormDialog from "../ui/FormDialog";
 import { confirmAction, confirmDelete, failure, promptText, deleted, success, type Tone } from "../ui/alerts";
 import { FileInput, FormErrorNote, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
+import SearchSelect from "@/components/common/SearchSelect";
+import ArtistPickerDialog, { type PickedArtist } from "./artist-picker";
+
+/** Invite only: preferred artists picked in the form (BookingRequirement::MAX_SELECTED_ARTISTS). */
+const MAX_PICKED = 5;
 
 // ------------------------------------------------------------------ types
 
@@ -43,6 +49,8 @@ export type Requirement = {
   event_date: string; event_end_date: string | null; event_time: string | null; end_time: string | null; duration: string | null; venue: string; city: string | null;
   state_id: number; district_id: number | null; state: string | null; district: string | null; match_scope: string; match_scope_label: string;
   visibility: "public" | "invite_only"; visibility_label: string | null;
+  /** Invite only: preferred artists picked in the form (sent the request on publish). */
+  selected_artists?: PickedArtist[];
   audience_size: string | null; budget: string | null; description: string; technical_requirements: string | null;
   artist_requirements: string | null; additional_instructions: string | null; respond_by: string | null;
   contact_name: string; contact_mobile: string; contact_email: string;
@@ -64,10 +72,18 @@ export type ReqSlot = {
 export type MatchState = {
   match_id: number; source: "matched" | "invited"; invited: boolean; invited_at: string | null; invite_message: string | null;
   email_status: string; notified_at: string | null; interest: "pending" | "interested" | "not_available"; interest_label: string;
-  interest_note: string | null; responded_at: string | null; booking_status: "confirmed" | "completed" | "cancelled" | null; booking_label: string | null;
+  interest_note: string | null; responded_at: string | null; booking_status: BookingStatus | null; booking_label: string | null;
   confirmed_via: string | null; confirmed_via_label: string | null; confirmed_on: string | null; agreed_fee: string | null;
   booking_remarks: string | null; booked_at: string | null; saved: boolean; rating: number | null; feedback: string | null; feedback_at: string | null;
+  /** Feedback after the event: partner (rating / feedback) and artist (artist_*); "Did the performance take place?" from both. */
+  partner_performed?: boolean | null; artist_performed?: boolean | null; artist_rating?: number | null; artist_feedback?: string | null;
+  artist_feedback_at?: string | null; completed_by?: "partner" | "artist" | "auto" | null;
+  /** The event is over and the booking was confirmed: both sides can answer. */
+  feedback_open?: boolean;
+  /** Last day to answer; a booking still confirmed after it is completed automatically. */
+  feedback_due?: string | null;
 };
+export type BookingStatus = "confirmed" | "completed" | "not_performed" | "cancelled";
 type ArtistInfo = { id: number; name: string; type: string; regno: string | null; email: string | null; mobile: string | null; location: string; art_forms: string[]; photo: string | null; accredited?: boolean };
 type MatchRow = ArtistInfo & MatchState;
 export type Media = { id: number; type: "photo" | "video" | "youtube"; url: string; caption: string | null };
@@ -81,7 +97,7 @@ const REQ_BADGE: Record<ReqStatus, string> = {
   draft: "bg-secondary", open: "bg-success", booked: "bk-badge-booked", closed: "bg-dark", cancelled: "bg-danger",
 };
 export const INTEREST_BADGE: Record<string, string> = { pending: "bg-light text-muted border", interested: "bg-success", not_available: "bg-secondary" };
-export const BOOKING_BADGE: Record<string, string> = { confirmed: "bk-badge-booked", completed: "bg-success", cancelled: "bg-danger" };
+export const BOOKING_BADGE: Record<string, string> = { confirmed: "bk-badge-booked", completed: "bg-success", not_performed: "bg-warning text-dark", cancelled: "bg-danger" };
 
 function ReqBadge({ r }: { r: Pick<Requirement, "status" | "status_label"> }) {
   return <span className={`badge ${REQ_BADGE[r.status] ?? "bg-secondary"}`}>{r.status_label}</span>;
@@ -157,7 +173,7 @@ function RequirementDetails({ r, showContact = true }: { r: Requirement; showCon
               <li key={i}>
                 <dl className="ar-dl mb-0">
                   <div><dt>Art Forms</dt><dd>{s.art_forms.join(", ") || "—"}</dd></div>
-                  <div><dt>Sub Category</dt><dd>{(s.sub_art_forms ?? (s.sub_art_form ? [s.sub_art_form] : [])).join(", ") || "Any"}</dd></div>
+                  <div><dt>Sub Art Form</dt><dd>{(s.sub_art_forms ?? (s.sub_art_form ? [s.sub_art_form] : [])).join(", ") || "Any"}</dd></div>
                   <div><dt>Artist Type</dt><dd>{s.artist_type_label}</dd></div>
                   {s.language && <div><dt>Language</dt><dd>{s.language}</dd></div>}
                   {s.artist_type !== 5 && <div><dt>Number of Artists</dt><dd>{dash(s.performers_needed)}</dd></div>}
@@ -265,7 +281,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
         <p className="text-muted mb-0">No artists yet. {mode === "partner" && "Publish the opportunity to notify matching artists, or send engagement requests from Search Artists."}</p>
       ) : (
         <div className="table-responsive">
-          <table className="table table-bordered align-middle bk-match-table">
+          <table className="table table-bordered table-data align-middle bk-match-table">
             <thead>
               <tr>
                 <th>Artist</th>
@@ -309,7 +325,18 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                         {m.confirmed_via_label && <span className="d-block mt-1">via {m.confirmed_via_label} on {formatDate(m.confirmed_on)}</span>}
                         {m.agreed_fee && <span className="d-block">Agreed: {m.agreed_fee}</span>}
                         {m.booking_remarks && <span className="d-block text-muted">{m.booking_remarks}</span>}
-                        {m.rating && <span className="d-block mt-1"><Stars value={m.rating} /></span>}
+                        {m.completed_by === "auto" && <span className="d-block text-muted">Completed automatically (no feedback in 3 days)</span>}
+                        {m.rating && <span className="d-block mt-1" title="Your rating"><Stars value={m.rating} /></span>}
+                        {m.artist_feedback_at && (
+                          <span className="d-block mt-1 bk-artist-fb">
+                            <b>Artist:</b> {m.artist_performed ? "Performed" : "Did not perform"}
+                            {m.artist_rating ? <> · <Stars value={m.artist_rating} /></> : null}
+                            {m.artist_feedback && <span className="d-block text-muted">“{m.artist_feedback}”</span>}
+                          </span>
+                        )}
+                        {m.booking_status === "confirmed" && m.feedback_open && m.feedback_due && (
+                          <span className="d-block text-danger mt-1"><i className="bi bi-alarm me-1" aria-hidden="true" />Feedback due by {formatDate(m.feedback_due)}</span>
+                        )}
                       </>
                     ) : "—"}
                   </td>
@@ -321,19 +348,15 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                         </button>
                       )}
                       {live && m.interest !== "interested" && !m.booking_status && <small className="text-muted">Awaiting acceptance</small>}
-                      {m.booking_status === "confirmed" && (
-                        <div className="d-flex gap-1">
-                          <button type="button" className="btn btn-sm btn-outline-success" title="Mark as completed" aria-label="Mark as completed" onClick={() => onUpdate?.(m, "completed")}>
-                            <i className="bi bi-flag" />
-                          </button>
-                          <button type="button" className="btn btn-sm btn-outline-danger" title="Cancel booking" aria-label="Cancel booking" onClick={() => onUpdate?.(m, "cancelled")}>
-                            <i className="bi bi-x-circle" />
-                          </button>
-                        </div>
+                      {m.booking_status === "confirmed" && !m.feedback_open && (
+                        <button type="button" className="btn btn-sm btn-outline-danger" title="Cancel booking" aria-label="Cancel booking" onClick={() => onUpdate?.(m, "cancelled")}>
+                          <i className="bi bi-x-circle" />
+                        </button>
                       )}
-                      {m.booking_status === "completed" && (
-                        <button type="button" className="btn btn-sm btn-outline-warning" onClick={() => onFeedback?.(m)}>
-                          <i className="bi bi-star me-1" />{m.rating ? "Edit Feedback" : "Give Feedback"}
+                      {/* After the event: "Did the artist perform?" + rating. */}
+                      {m.feedback_open && (
+                        <button type="button" className={`btn btn-sm ${m.feedback_at ? "btn-outline-warning" : "btn-warning"}`} onClick={() => onFeedback?.(m)}>
+                          <i className="bi bi-star me-1" />{m.feedback_at ? "Edit Feedback" : "Give Feedback"}
                         </button>
                       )}
                     </td>
@@ -437,8 +460,57 @@ function BookingDialog({ match, requirementId, onClose, onSaved }: { match: Matc
   );
 }
 
-/** Partner feedback on a completed performance. */
-function FeedbackDialog({ match, requirementId, onClose, onSaved }: { match: MatchRow; requirementId: number; onClose: () => void; onSaved: () => void }) {
+/**
+ * Feedback after the event, used by both sides: "Did the performance take place on
+ * that date?" (Yes / No), a 1–5 rating when it did, and a note (required when it did not).
+ * `locked`: the answer is already final (decided by the partner or automatically).
+ */
+function FeedbackFields({ question, rateLabel, locked, performed, setPerformed, rating, setRating, text, setText, errors }: {
+  question: string; rateLabel: string; locked: boolean;
+  performed: boolean | null; setPerformed: (v: boolean) => void; rating: number; setRating: (n: number) => void;
+  text: string; setText: (v: string) => void; errors: Record<string, string[]>;
+}) {
+  return (
+    <>
+      <fieldset className="mb-3">
+        <legend className="form-label fw-bold mb-2">{question} <sup className="text-danger">*</sup></legend>
+        <div className="ap-radios" role="radiogroup">
+          {([[true, "Yes", "bi-check2-circle"], [false, "No", "bi-x-circle"]] as const).map(([v, l, icon]) => (
+            <label key={l} className={`ap-chip${performed === v ? " on" : ""}${locked ? " disabled" : ""}`}>
+              <input type="radio" name="performed" value={v ? "1" : "0"} checked={performed === v} disabled={locked} onChange={() => setPerformed(v)} required title="Please answer Yes or No." />
+              <i className={`bi ${icon}`} aria-hidden="true" /> {l}
+            </label>
+          ))}
+        </div>
+        {locked && <small className="text-muted d-block mt-1">This answer is final; you can still update the rating and remarks.</small>}
+        {errors.performed && <small className="text-danger d-block">{errors.performed[0]}</small>}
+      </fieldset>
+      {performed === true && (
+        <fieldset className="mb-3">
+          <legend className="form-label fw-bold mb-1">{rateLabel} <sup className="text-danger">*</sup></legend>
+          <div className="bk-rate" role="radiogroup" aria-label={rateLabel}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className={n <= rating ? "on" : ""}>
+                <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} required title="Please select a rating." />
+                <i className={`bi ${n <= rating ? "bi-star-fill" : "bi-star"}`} aria-hidden="true" />
+                <span className="visually-hidden">{n} star{n > 1 ? "s" : ""}</span>
+              </label>
+            ))}
+          </div>
+          {errors.rating && <small className="text-danger d-block">{errors.rating[0]}</small>}
+        </fieldset>
+      )}
+      <TextArea name="feedback" label={performed === false ? "What happened?" : "Remarks"} required={performed === false} rows={3} maxLength={2000}
+        value={text} onChange={setText} error={errors.feedback?.[0]} />
+    </>
+  );
+}
+
+/** Partner: "Did the artist perform on that date?" + rating of the artist (after the event). */
+function FeedbackDialog({ match, requirement, onClose, onSaved }: { match: MatchRow; requirement: Requirement; onClose: () => void; onSaved: () => void }) {
+  // The partner's answer is final once given (or once completed automatically); it may still correct the artist's answer.
+  const locked = match.booking_status !== "confirmed" && match.completed_by !== "artist";
+  const [performed, setPerformed] = useState<boolean | null>(match.partner_performed ?? (locked ? match.booking_status === "completed" : null));
   const [rating, setRating] = useState(match.rating ?? 0);
   const [text, setText] = useState(match.feedback ?? "");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -449,7 +521,7 @@ function FeedbackDialog({ match, requirementId, onClose, onSaved }: { match: Mat
     if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
     setBusy(true);
     try {
-      const res = await http.post(`/partner/requirements/${requirementId}/matches/${match.match_id}/feedback`, { rating, feedback: text || null });
+      const res = await http.post(`/partner/requirements/${requirement.id}/matches/${match.match_id}/feedback`, { performed, rating: performed ? rating : null, feedback: text || null });
       await success(res.message, "Feedback saved");
       onSaved();
     } catch (ex) {
@@ -462,22 +534,75 @@ function FeedbackDialog({ match, requirementId, onClose, onSaved }: { match: Mat
 
   return (
     <Dialog title="Performance Feedback" icon="bi-star" busy={busy} onClose={onClose} onSubmit={save} submitLabel="Save Feedback" errors={errors} setErrors={setErrors}>
-      <p className="mb-2">How was the performance of <b>{match.name}</b>? The artist sees your rating and feedback in their engagement history.</p>
-      <fieldset className="mb-3">
-        <legend className="form-label fw-bold mb-1">Rating <sup className="text-danger">*</sup></legend>
-        <div className="bk-rate" role="radiogroup" aria-label="Rating">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className={n <= rating ? "on" : ""}>
-              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} required title="Please select a rating." />
-              <i className={`bi ${n <= rating ? "bi-star-fill" : "bi-star"}`} aria-hidden="true" />
-              <span className="visually-hidden">{n} star{n > 1 ? "s" : ""}</span>
-            </label>
-          ))}
+      <p className="mb-3">
+        <b>{match.name}</b> was booked for <b>{dateRange(requirement)}</b>. The artist sees your answer and rating.
+        {match.booking_status === "confirmed" && match.feedback_due && <> If no feedback is given by <b>{formatDate(match.feedback_due)}</b>, the performance is marked completed automatically.</>}
+      </p>
+      {match.artist_feedback_at && (
+        <div className="alert alert-light border small">
+          <b>Artist&apos;s answer:</b> {match.artist_performed ? "Performed" : "Did not perform"}
+          {match.artist_rating ? <> · rated the event <Stars value={match.artist_rating} /></> : null}
+          {match.artist_feedback && <span className="d-block text-muted mt-1">“{match.artist_feedback}”</span>}
         </div>
-        {errors.rating && <small className="text-danger d-block">{errors.rating[0]}</small>}
-      </fieldset>
-      <TextArea name="feedback" label="Feedback" rows={3} maxLength={2000} value={text} onChange={setText} error={errors.feedback?.[0]} />
+      )}
+      <FeedbackFields question={`Did ${match.name} perform on ${dateRange(requirement)}?`} rateLabel="Rate the artist's performance" locked={locked}
+        performed={performed} setPerformed={setPerformed} rating={rating} setRating={setRating} text={text} setText={setText} errors={errors} />
     </Dialog>
+  );
+}
+
+/** Artist: "Did you perform on that date?" + rating of the organiser (after the event). */
+function ArtistFeedbackPanel({ requirement: r, mine: m, onSaved }: { requirement: Requirement; mine: MatchState; onSaved: (m: MatchState) => void }) {
+  const given = !!m.artist_feedback_at;
+  const [editing, setEditing] = useState(!given);
+  const [performed, setPerformed] = useState<boolean | null>(m.artist_performed ?? null);
+  const [rating, setRating] = useState(m.artist_rating ?? 0);
+  const [text, setText] = useState(m.artist_feedback ?? "");
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
+    setBusy(true);
+    try {
+      const res = await http.post<MatchState>(`/artist/opportunities/${r.id}/feedback`, { performed, rating: performed ? rating : null, feedback: text || null });
+      await success(res.message, "Feedback saved");
+      setEditing(false);
+      onSaved(res.data);
+    } catch (ex) {
+      if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
+      else await failure(ex);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel icon="bi-star" title="Your Feedback">
+      {!editing ? (
+        <>
+          <p className="mb-1">{m.artist_performed ? <><i className="bi bi-check2-circle text-success me-1" />You performed on this date.</> : <><i className="bi bi-x-circle text-danger me-1" />You reported that you did not perform.</>}</p>
+          {m.artist_rating ? <p className="mb-1">Your rating of the event: <Stars value={m.artist_rating} /></p> : null}
+          {m.artist_feedback && <p className="mb-2 bk-pre small">{m.artist_feedback}</p>}
+          <button type="button" className="border-btn rounded-2 py-1 px-3" onClick={() => setEditing(true)}><i className="bi bi-pencil me-1" />Edit Feedback</button>
+        </>
+      ) : (
+        <form noValidate onSubmit={save} {...liveCheck(setErrors)}>
+          {m.booking_status === "confirmed" && m.feedback_due && (
+            <p className="small text-muted">Please answer by <b>{formatDate(m.feedback_due)}</b>. Without feedback the performance is marked completed automatically.</p>
+          )}
+          <FeedbackFields question={`Did you perform on ${dateRange(r)}?`} rateLabel="Rate the organiser / event" locked={false}
+            performed={performed} setPerformed={setPerformed} rating={rating} setRating={setRating} text={text} setText={setText} errors={errors} />
+          <div className="d-flex gap-2 mt-3">
+            {given && <button type="button" className="border-btn rounded-2 py-2 px-3" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>}
+            <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy}>
+              {busy && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}Submit Feedback
+            </button>
+          </div>
+        </form>
+      )}
+    </Panel>
   );
 }
 
@@ -574,6 +699,8 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
   const qs = new URLSearchParams(Object.entries({ status, search: applied, page: String(page) }).filter(([, v]) => v));
   const { data, error, loading, reload } = useApiData<PartnerList>(`/partner/requirements?${qs}`);
   const counts = data ? { "": Object.values(data.counts).reduce((a, b) => a + b, 0), ...data.counts } : undefined;
+  const [viewId, setViewId] = useState<number | null>(null);
+  const closeView = useCallback(() => setViewId(null), []);
 
   async function remove(r: Requirement) {
     if (!(await confirmDelete(`draft "${r.title}"`))) return;
@@ -587,7 +714,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
   }
 
   return (
-    <div className="container-fluid ar-page">
+    <div className="container-fluid ar-page ar-page-full">
       {!embedded && <PageHeader title="My Opportunities" />}
       {data && !data.can_post && <ProfileNeeded />}
       <div className="bk-intro">
@@ -606,7 +733,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
         <StatusTabs tabs={PARTNER_TABS} active={status} counts={counts} onChange={(k) => { setStatus(k); setPage(1); }} />
         <form className="d-flex gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()); setPage(1); }}>
           <input type="search" className="form-control" placeholder="Title or reference" aria-label="Search opportunities" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button type="submit" className="theme-btn rounded-2 px-3">Search</button>
+          <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center px-3">Search</button>
         </form>
       </div>
 
@@ -614,7 +741,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th>Opportunity</th>
@@ -645,7 +772,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
                     <td>{r.status === "draft" ? <span className="text-muted small">Not published</span> : <span className="bk-stats">{r.stats?.matched ?? 0} / <b className="text-success">{r.stats?.interested ?? 0}</b> / <b>{r.stats?.booked ?? 0}</b></span>}</td>
                     <td><ReqBadge r={r} /></td>
                     <td className="text-nowrap">
-                      <Link href={`/partner/requirements/view?id=${r.id}`} className="btn btn-sm btn-outline-info me-1" title="View" aria-label="View opportunity"><i className="bi bi-eye" /></Link>
+                      <button type="button" className="btn btn-sm btn-outline-info me-1" title="View" aria-label="View opportunity" onClick={() => setViewId(r.id)}><i className="bi bi-eye" /></button>
                       {(r.status === "draft" || r.live) && (
                         <Link href={`/partner/requirements/edit?id=${r.id}`} className="btn btn-sm btn-outline-primary me-1" title="Edit" aria-label="Edit opportunity"><i className="bi bi-pencil-square" /></Link>
                       )}
@@ -666,6 +793,7 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
           )}
         </>
       )}
+      {viewId !== null && <RequirementViewDialog id={viewId} onClose={closeView} onChanged={reload} />}
     </div>
   );
 }
@@ -765,6 +893,9 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
     [existing, o.sub_art_forms],
   );
   const [slots, setSlots] = useState<SlotForm[]>(initialSlots);
+  const initialPicked = useMemo(() => existing?.selected_artists ?? [], [existing]);
+  const [picked, setPicked] = useState<PickedArtist[]>(initialPicked);
+  const [picking, setPicking] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -823,19 +954,20 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
     if (action === "publish") {
       if (otpOn.email && !emailToken) missing.contact_email_otp = ["Please verify the contact email with the OTP before publishing."];
       if (otpOn.mobile && !mobileToken) missing.contact_mobile_otp = ["Please verify the contact mobile number with the OTP before publishing."];
+      if (!isPublic && isDraft && !picked.length) missing.artist_ids = ["Select at least one artist to send this invite-only opportunity to."];
     }
     if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra: missing })) return;
     if (action === "publish" && isDraft) {
       const ok = await confirmAction("Publish this opportunity?", isPublic
         ? `${count ?? "Matching"} artist(s) will be emailed about it. You can still edit it afterwards; newly matching artists are emailed too.`
-        : "It will be visible only to the artists you send engagement requests to (from Search Artists or Shortlisted Artists).", "Yes, publish");
+        : `The engagement request will be sent by email and SMS to: ${picked.map((p) => p.name).join(", ")}. Only invited artists can see it.`, "Yes, publish");
       if (!ok) return;
     }
     setBusy(true);
     setErrors({});
     const realToken = (t: string) => (t && t !== VERIFIED_BEFORE ? t : undefined);
     const body = {
-      ...f, slots: slots.map(slotPayload), action,
+      ...f, slots: slots.map(slotPayload), action, artist_ids: isPublic ? [] : picked.map((p) => p.id),
       contact_email_otp_token: realToken(emailToken), contact_mobile_otp_token: realToken(mobileToken),
     };
     try {
@@ -925,14 +1057,14 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                 </div>
                 <div className="row g-3">
                   <div className="col-md-6">
-                    <SelectInput name={id("art_form_ids")} label="Art Form Required" icon="bi-grid" required value={artForm}
+                    <SelectInput searchable name={id("art_form_ids")} label="Art Form Required" icon="bi-grid" required value={artForm}
                       onChange={(v) => setSlot(s.key, v === artForm ? { art_form_ids: v ? [v] : [] } : { art_form_ids: v ? [v] : [], sub_art_form_ids: [], language_id: "" })}
                       options={toOptions(o.art_forms)} placeholder="Select art form" error={slotErr(i, "art_form_ids")} />
                   </div>
                   <div className="col-md-6">
-                    <MultiSelect name={id("sub_art_form_ids")} label="Sub Category" icon="bi-music-note-beamed" value={s.sub_art_form_ids}
+                    <MultiSelect searchable name={id("sub_art_form_ids")} label="Sub Art Form" icon="bi-music-note-beamed" value={s.sub_art_form_ids}
                       onChange={(v) => setSlot(s.key, vocalOf(v) ? { sub_art_form_ids: v } : { sub_art_form_ids: v, language_id: "" })} options={subOptions}
-                      placeholder={!s.art_form_ids.length ? "Select art form first" : subOptions.length ? "Any sub category" : "No sub categories"}
+                      placeholder={!s.art_form_ids.length ? "Select art form first" : subOptions.length ? "Any sub art form" : "No sub art forms"}
                       error={slotErr(i, "sub_art_form_ids")} />
                   </div>
                   <div className="col-md-6">
@@ -1003,10 +1135,24 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
               </>
             ) : (
               <div className="col-12">
-                <div className="bk-match-preview" aria-live="polite">
-                  <i className="bi bi-send-check" aria-hidden="true" />
-                  After publishing, open <b className="mx-1">Search Artists</b> or <b className="mx-1">Shortlisted Artists</b> and send engagement requests to the artists you choose.
+                <span className="form-label fw-bold mb-2 d-block">Send To (Preferred Artists){isDraft && <sup className="text-danger"> *</sup>}</span>
+                <div className={`pk-picked${err("artist_ids") ? " border-danger" : ""}`} aria-live="polite">
+                  {picked.length ? picked.map((p) => (
+                    <span key={p.id} className="pk-chip">
+                      {p.name}
+                      <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPicked((cur) => cur.filter((x) => x.id !== p.id))}><i className="bi bi-x" aria-hidden="true" /></button>
+                    </span>
+                  )) : <span className="text-muted small">No artist selected yet.</span>}
+                  <button type="button" className="border-btn rounded-2 py-1 px-3 ms-auto" onClick={() => setPicking(true)}>
+                    <i className="bi bi-person-plus me-1" aria-hidden="true" />{picked.length ? "Change Artists" : "Select Artists"}
+                  </button>
                 </div>
+                {err("artist_ids") && <small className="text-danger d-block">{err("artist_ids")}</small>}
+                <small className="text-muted d-block mt-1">
+                  <i className="bi bi-send-check me-1" aria-hidden="true" />
+                  Select your preferred artist or up to {MAX_PICKED} artists. On publishing, they are sent the engagement request by email and SMS.
+                  You can invite more later from <b>Search Artists</b> or <b>Shortlisted Artists</b>.
+                </small>
               </div>
             )}
           </div>
@@ -1052,7 +1198,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
         </section>
 
         <div className="ap-actions">
-          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSlots(initialSlots); resetOtp(); setErrors({}); }}>Reset</button>
+          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSlots(initialSlots); setPicked(initialPicked); resetOtp(); setErrors({}); }}>Reset</button>
           {isDraft && <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save as Draft</button>}
           <button type="submit" value="publish" className="cms-btn rounded-2" disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className={`bi ${isDraft ? "bi-send" : "bi-check2"} me-2`} />}
@@ -1061,6 +1207,10 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
         </div>
       </form>
       </FormCard>
+      {picking && (
+        <ArtistPickerDialog selected={picked} max={MAX_PICKED} artForm={slots[0]?.art_form_ids[0] ?? ""} onClose={() => setPicking(false)}
+          onDone={(list) => { setPicked(list); setPicking(false); setErrors((c) => { if (!c.artist_ids) return c; const n = { ...c }; delete n.artist_ids; return n; }); }} />
+      )}
     </div>
   );
 }
@@ -1068,7 +1218,33 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
 /** /partner/requirements/view?id= */
 export function RequirementView() {
   const id = useSearchParams().get("id");
-  const { data, error, loading, reload, setData } = useApiData<{ requirement: Requirement; matches: MatchRow[]; media: Media[]; editable: boolean }>(id ? `/partner/requirements/${encodeURIComponent(id)}` : null);
+  if (!id) return <div className="container-fluid"><PageHeader title="Opportunity" backHref="/partner/requirements" /><ErrorBox message="No opportunity selected." /></div>;
+  return (
+    <div className="container-fluid ar-page">
+      <PageHeader title="Opportunity" backHref="/partner/requirements" />
+      <RequirementViewBody id={id} />
+    </div>
+  );
+}
+
+/** View button of My Opportunities: the same details in a popup. */
+function RequirementViewDialog({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+  return (
+    <FormDialog title="Opportunity" icon="bi-megaphone" size="xl" onClose={onClose}>
+      {/* Links (Edit, Invite Artists, artist profile) open another page: close the popup with them. */}
+      <div className="ar-page bk-view-pop" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("a[href^='/']")) onClose(); }}>
+        <RequirementViewBody id={String(id)} onChanged={onChanged} />
+      </div>
+    </FormDialog>
+  );
+}
+
+/** Opportunity details, artists & responses, bookings, feedback and event media (partner). */
+function RequirementViewBody({ id, onChanged }: { id: string; onChanged?: () => void }) {
+  const api = useApiData<{ requirement: Requirement; matches: MatchRow[]; media: Media[]; editable: boolean }>(`/partner/requirements/${encodeURIComponent(id)}`);
+  const { data, error, loading, setData } = api;
+  /** After a change: refresh this view and the list behind the popup. */
+  const reload = () => { api.reload(); onChanged?.(); };
   const [booking, setBooking] = useState<MatchRow | null>(null);
   const [feedback, setFeedback] = useState<MatchRow | null>(null);
 
@@ -1107,11 +1283,9 @@ export function RequirementView() {
     }
   }
 
-  if (!id) return <div className="container-fluid"><PageHeader title="Opportunity" backHref="/partner/requirements" /><ErrorBox message="No opportunity selected." /></div>;
   const r = data?.requirement;
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Opportunity" backHref="/partner/requirements" />
+    <>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : r && data && (
         <>
@@ -1163,10 +1337,10 @@ export function RequirementView() {
             <div className="col-12"><RequirementDetails r={r} /></div>
           </div>
           {booking && <BookingDialog match={booking} requirementId={r.id} onClose={() => setBooking(null)} onSaved={() => { setBooking(null); reload(); }} />}
-          {feedback && <FeedbackDialog match={feedback} requirementId={r.id} onClose={() => setFeedback(null)} onSaved={() => { setFeedback(null); reload(); }} />}
+          {feedback && <FeedbackDialog match={feedback} requirement={r} onClose={() => setFeedback(null)} onSaved={() => { setFeedback(null); reload(); }} />}
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -1346,17 +1520,32 @@ export function OpportunityView() {
                   {m.confirmed_via_label && <p className="mb-1 small">Confirmed via {m.confirmed_via_label} on {formatDate(m.confirmed_on)}</p>}
                   {m.agreed_fee && <p className="mb-1 small">Agreed honorarium: <b>{m.agreed_fee}</b></p>}
                   {m.booking_remarks && <p className="mb-0 small text-muted">{m.booking_remarks}</p>}
+                  {m.completed_by === "auto" && <p className="mb-0 small text-muted">Marked completed automatically (no feedback within 3 days of the event).</p>}
                 </section>
               )}
-              {m.rating && (
+              {/* After the event: both sides answer "did the performance take place?" and rate each other. */}
+              {m.feedback_open && <ArtistFeedbackPanel key={m.artist_feedback_at ?? "new"} requirement={r} mine={m} onSaved={(mine) => setData({ ...data, mine })} />}
+              {(m.rating || m.feedback_at) && (
                 <Panel icon="bi-star" title="Partner Feedback">
-                  <Stars value={m.rating} />
+                  {m.partner_performed === false
+                    ? <p className="mb-1"><i className="bi bi-x-circle text-danger me-1" />The organiser reported that the performance did not take place.</p>
+                    : m.rating ? <Stars value={m.rating} /> : null}
                   {m.feedback && <p className="mb-0 mt-2 bk-pre">{m.feedback}</p>}
                 </Panel>
               )}
               <Panel icon="bi-chat-square-text" title="Your Response">
                 <p className="mb-2">Current: <span className={`badge ${INTEREST_BADGE[m.interest]}`}>{m.interest_label}</span></p>
-                {data.can_respond ? (
+                {data.can_respond && m.interest === "interested" ? (
+                  // Already accepted: no Accept button; the artist can still withdraw before the booking is confirmed.
+                  <>
+                    <p className="small mb-2"><i className="bi bi-check2-circle text-success me-1" aria-hidden="true" />
+                      {m.invited ? "You accepted this request." : "You told the partner you are interested."} The partner will confirm the booking with you by phone or email.</p>
+                    {m.interest_note && <p className="small bk-pre text-muted mb-3">“{m.interest_note}”</p>}
+                    <button type="button" className="border-btn rounded-2 py-2 px-3" disabled={busy} onClick={() => respond("not_available")}>
+                      {m.invited ? "Decline" : "Not Available"}
+                    </button>
+                  </>
+                ) : data.can_respond ? (
                   <>
                     <TextArea name="note" label="Message to the partner (optional)" rows={3} maxLength={1000}
                       placeholder="Your availability, team size, honorarium expectation…" value={note ?? m.interest_note ?? ""} onChange={setNote} />
@@ -1364,9 +1553,11 @@ export function OpportunityView() {
                       <button type="button" className="cms-btn rounded-2 py-2 px-3" disabled={busy} onClick={() => respond("interested")}>
                         <i className="bi bi-hand-thumbs-up me-1" />{m.invited ? "Accept Request" : "I'm Interested"}
                       </button>
-                      <button type="button" className="border-btn rounded-2 py-2 px-3" disabled={busy} onClick={() => respond("not_available")}>
-                        {m.invited ? "Decline" : "Not Available"}
-                      </button>
+                      {m.interest !== "not_available" && (
+                        <button type="button" className="border-btn rounded-2 py-2 px-3" disabled={busy} onClick={() => respond("not_available")}>
+                          {m.invited ? "Decline" : "Not Available"}
+                        </button>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -1423,10 +1614,8 @@ function AdminFilterBar({ options, onApply }: { options?: { states: IdName[]; ar
         </div>
         <div className="col-lg-2 col-md-6">
           <label className="form-label fw-bold" htmlFor="bk-art">Art Form</label>
-          <select id="bk-art" className="form-select" value={f.art_form_id} onChange={(e) => setF({ ...f, art_form_id: e.target.value })}>
-            <option value="">All</option>
-            {options?.art_forms.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <SearchSelect name="bk-art" className="form-select" ariaLabel="Art Form" placeholder="All" value={f.art_form_id}
+            onChange={(v) => setF({ ...f, art_form_id: v })} options={toOptions(options?.art_forms)} />
         </div>
         <div className="col-lg-2 col-md-6">
           <label className="form-label fw-bold" htmlFor="bk-from">Event From</label>
@@ -1437,7 +1626,7 @@ function AdminFilterBar({ options, onApply }: { options?: { states: IdName[]; ar
           <input id="bk-to" type="date" className="form-control" min={f.date_from || undefined} value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} />
         </div>
         <div className="col-lg-1 col-md-6 d-flex gap-2">
-          <button type="submit" className="theme-btn rounded-2 py-2 px-3">Go</button>
+          <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-3">Go</button>
           <button type="button" className="border-btn rounded-2 py-2 px-2" title="Reset" aria-label="Reset filters" onClick={() => { setF(NO_FILTERS); onApply(NO_FILTERS); }}><i className="bi bi-arrow-counterclockwise" /></button>
         </div>
       </form>
@@ -1475,7 +1664,7 @@ export function BookingRequirements() {
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th className="bk-col-sno">S.No.</th>
@@ -1520,7 +1709,7 @@ export function BookingRequirements() {
 
 type ConfirmedRow = {
   match_id: number; requirement_id: number; reference: string; title: string; event_date: string; organisation: string;
-  artist: ArtistInfo | null; booking_status: "confirmed" | "completed" | "cancelled"; confirmed_via: string | null; confirmed_on: string | null;
+  artist: ArtistInfo | null; booking_status: BookingStatus; confirmed_via: string | null; confirmed_on: string | null;
   agreed_fee: string | null; remarks: string | null; booked_at: string | null;
 };
 
@@ -1539,13 +1728,13 @@ export function BookingConfirmedList() {
       <AdminTabs active="bookings" />
       <AdminFilterBar options={data?.options} onApply={(f) => { setFilters(f); setPage(1); }} />
       <div className="mb-3">
-        <StatusTabs tabs={[["", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"]]} active={status} onChange={(k) => { setStatus(k); setPage(1); }} />
+        <StatusTabs tabs={[["", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["not_performed", "Not Performed"], ["cancelled", "Cancelled"]]} active={status} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th className="bk-col-sno">S.No.</th>
@@ -1569,7 +1758,7 @@ export function BookingConfirmedList() {
                     <td className="small">{formatDate(b.event_date)}</td>
                     <td className="small">{b.confirmed_via === "email" ? "Email" : b.confirmed_via === "call" ? "Phone call" : "—"}<br />{formatDate(b.confirmed_on)}</td>
                     <td className="small">{dash(b.agreed_fee)}</td>
-                    <td><span className={`badge ${BOOKING_BADGE[b.booking_status]}`}>{b.booking_status === "confirmed" ? "Confirmed" : b.booking_status === "completed" ? "Completed" : "Cancelled"}</span></td>
+                    <td><span className={`badge ${BOOKING_BADGE[b.booking_status]}`}>{b.booking_status === "confirmed" ? "Confirmed" : b.booking_status === "completed" ? "Completed" : b.booking_status === "not_performed" ? "Not Performed" : "Cancelled"}</span></td>
                     <td><Link href={`${href("/bookings/view")}?id=${b.requirement_id}`} className="btn btn-sm btn-outline-info" title="View" aria-label="View opportunity"><i className="bi bi-eye" /></Link></td>
                   </tr>
                 ))}

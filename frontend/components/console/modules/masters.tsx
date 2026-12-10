@@ -29,15 +29,16 @@ function master(slug: string, title: string, entity: string, columns: ListConfig
 
 const description = { key: "description", header: "Description", render: (r: MasterRow) => dash(r.description) };
 
-// ---- Art Forms (two levels: main category / subcategory) -----------------
+// ---- Art Forms (two levels: art form / sub art form) -----------------
+const artFormType = (r: MasterRow) => (Number(r.parent_id) === 0 ? "Art Form" : "Sub Art Form");
 export const { List: ArtFormsList, Create: ArtFormsCreate, Edit: ArtFormsEdit } = master(
   "art-forms",
   "Art Forms Management",
   "Art Form",
   [
     { key: "name", header: "Art Form Name" },
-    { key: "type", header: "Type", value: (r) => (Number(r.parent_id) === 0 ? "Main Category" : "Subcategory") , render: (r) => (Number(r.parent_id) === 0 ? "Main Category" : "Subcategory") },
-    { key: "parent_name", header: "Parent Category", render: (r) => (Number(r.parent_id) === 0 ? "—" : dash(r.parent_name)) },
+    { key: "type", header: "Type", value: artFormType, render: artFormType },
+    { key: "parent_name", header: "Parent Art Form", render: (r) => (Number(r.parent_id) === 0 ? "—" : dash(r.parent_name)) },
     description,
   ],
   {
@@ -47,17 +48,18 @@ export const { List: ArtFormsList, Create: ArtFormsCreate, Edit: ArtFormsEdit } 
       countryField(["parent_id"]),
       {
         name: "parent_id",
-        label: "Category Type / Parent Category",
+        label: "Type / Parent Art Form",
         type: "select",
         required: true,
-        emptyOption: "Main Art Form (No Parent)",
-        help: "Select Main Art Form to create a category, or select an existing main category to create a subcategory.",
+        searchable: true,
+        emptyOption: "Art Form (No Parent)",
+        help: "Select Art Form to create an art form, or select an existing art form to create a sub art form under it.",
         optionsFrom: {
           url: (v) => (v.country_id ? `/lookups/countries/${v.country_id}/art-form-parents` : null),
           pick: (d) => toOptions((d as { art_forms: unknown }).art_forms),
         },
       },
-      { name: "name", label: "Art Form Name", type: "text", icon: "bi-palette", required: true, maxLength: 150 },
+      { name: "name", label: "Art Form Name", labelFor: (v) => (v.parent_id ? "Sub Art Form Name" : "Art Form Name"), type: "text", icon: "bi-palette", required: true, maxLength: 150 },
       statusField(),
       { name: "description", label: "Description", type: "textarea", col: "col-lg-12" },
     ],

@@ -61,7 +61,7 @@ async function AnnouncementBody({ searchParams }: Props) {
             {(a.link_url || a.attachment) && (
               <div className="an-detail-actions">
                 {a.link_url && (
-                  <a href={a.link_url} target="_blank" rel="noopener noreferrer" className="theme-btn rounded-2">
+                  <a href={a.link_url} target="_blank" rel="noopener noreferrer" className="theme-btn rounded-2 d-inline-flex align-items-center">
                     <i className="bi bi-box-arrow-up-right me-1" aria-hidden="true" /> Open link
                   </a>
                 )}

@@ -124,7 +124,7 @@ export function NewsletterSubscribers() {
             </select>
           </div>
           <div className="col-lg-5 d-flex flex-wrap gap-2">
-            <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+            <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
             <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { const e = { search: "", state: "" }; setForm(e); setApplied(e); setPage(1); }}>Reset</button>
             <button type="button" className="cms-btn rounded-2 py-2 px-3 ms-lg-auto" disabled={busy === "export" || !data?.meta.total} onClick={exportCsv}>
               {busy === "export" ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bi bi-download me-1" />} Export CSV
@@ -139,7 +139,7 @@ export function NewsletterSubscribers() {
       ) : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th style={{ width: "6%" }}>S.No.</th>
@@ -249,7 +249,7 @@ export function NewsletterEvents() {
             <input id="ne-search" type="search" className="form-control" maxLength={191} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="col-lg-4 d-flex gap-2">
-            <button type="submit" className="theme-btn rounded-2 py-2 px-4">Search</button>
+            <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
             <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setSearch(""); setApplied(""); setPage(1); }}>Reset</button>
           </div>
         </form>
@@ -260,7 +260,7 @@ export function NewsletterEvents() {
       ) : (
         <>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr>
                   <th style={{ width: "5%" }}>S.No.</th>
@@ -361,7 +361,7 @@ export function NewsletterEventHistory() {
             </div>
           </div>
           <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+            <table className="table table-bordered table-data align-middle">
               <thead>
                 <tr><th>Email</th><th>Status</th><th>Sent At</th><th>Attempts</th><th>Trigger</th><th>Last Error</th></tr>
               </thead>

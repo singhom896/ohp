@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Jobs\SendBookingNotifications;
+use App\Jobs\SendInviteSms;
 use App\Mail\BookingInterestMail;
 use App\Mail\BookingMatchMail;
 use App\Mail\BookingStatusMail;
@@ -50,6 +51,7 @@ class BookingService
     public function __construct(
         private readonly EmailService $email,
         private readonly NotificationService $notifications,
+        private readonly SmsService $sms,
     ) {}
 
     // ------------------------------------------------------------- options
@@ -76,8 +78,16 @@ class BookingService
 
     // ---------------------------------------------------------- validation
 
-    public function validate(Request $request, bool $publishing): array
+    /** $firstPublish: a new / draft opportunity being published (invite only then needs 1–5 selected artists). */
+    public function validate(Request $request, bool $publishing, bool $firstPublish = false): array
     {
+        $inviteOnly = $request->input('visibility') === 'invite_only';
+        $maxPicked = Requirement::MAX_SELECTED_ARTISTS;
+        $eligibleArtist = function ($attr, $value, $fail) {
+            if (! $this->eligibleArtists()->where('u.id', (int) $value)->exists()) {
+                $fail('This artist account is not active or not approved.');
+            }
+        };
         $topArtForm = Rule::exists('art_forms', 'id')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->where('parent_id', 0);
         $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
         $today = now()->toDateString();
@@ -119,7 +129,7 @@ class BookingService
             $parents = array_map('intval', (array) ($slots[$i]['art_form_ids'] ?? []));
             $ok = $parents && DB::table('art_forms')->where('id', (int) $value)->where('status', 1)->whereIn('parent_id', $parents)->exists();
             if (! $ok) {
-                $fail('Choose sub categories of the selected art forms.');
+                $fail('Choose sub art forms of the selected art forms.');
             }
         };
 
@@ -157,7 +167,9 @@ class BookingService
             'district_id'             => ['nullable', 'required_if:match_scope,district', 'integer', Rule::exists('districts', 'id')->where('StateCode', $stateCode ?? -1)],
             'match_scope'             => ['required', Rule::in(array_keys(Requirement::SCOPES))],
             'visibility'              => ['required', Rule::in(array_keys(Requirement::VISIBILITY))],
-            'audience_size'           => ['nullable', Rule::in(ArtistProfileService::AUDIENCE_SIZES)],
+            'artist_ids'              => array_merge(['nullable', 'array', 'max:'.$maxPicked], $inviteOnly && $firstPublish ? ['required', 'min:1'] : []),
+            'artist_ids.*'            => ['integer', 'distinct', $eligibleArtist],
+            'audience_size'          => ['nullable', Rule::in(ArtistProfileService::AUDIENCE_SIZES)],
             'budget'                  => ['nullable', 'string', 'max:150'],
             'description'             => ['required', 'string', 'max:5000'],
             'technical_requirements'  => ['nullable', 'string', 'max:3000'],
@@ -176,13 +188,17 @@ class BookingService
             'slots.*.art_form_ids.max'   => 'Select one art form per artist / group; use "+ Add Artist / Group" for more.',
             'slots.*.art_form_ids.*.distinct' => 'Each art form can be selected once.',
             'slots.*.art_form_ids.*.exists' => 'Select a valid art form.',
-            'slots.*.sub_art_form_ids.*.distinct' => 'Each sub category can be selected once.',
+            'slots.*.sub_art_form_ids.*.distinct' => 'Each sub art form can be selected once.',
             'slots.*.performers_needed.min' => 'Enter at least 1.',
             'district_id.required_if'    => 'Select the district to match artists from the same district.',
             'district_id.exists'         => 'Select a district of the selected State / UT.',
             'contact_mobile.regex'       => 'Enter a valid 10-digit Indian mobile number.',
+            'artist_ids.required'        => 'Select at least one artist to send this invite-only opportunity to.',
+            'artist_ids.min'             => 'Select at least one artist to send this invite-only opportunity to.',
+            'artist_ids.max'             => "You can select up to {$maxPicked} artists.",
+            'artist_ids.*.distinct'      => 'Each artist can be selected once.',
         ], [
-            'slots.*.art_form_ids' => 'art forms', 'slots.*.sub_art_form_ids' => 'sub categories', 'slots.*.artist_type' => 'artist type',
+            'slots.*.art_form_ids' => 'art forms', 'slots.*.sub_art_form_ids' => 'sub art forms', 'slots.*.artist_type' => 'artist type',
             'slots.*.language_id' => 'language', 'slots.*.performers_needed' => 'number of artists', 'state_id' => 'State / UT',
             'district_id' => 'district', 'respond_by' => 'last date to respond', 'match_scope' => 'artist location',
             'programme_type' => 'event category', 'event_date' => 'event start date', 'event_time' => 'start time', 'end_time' => 'end time',
@@ -430,7 +446,10 @@ class BookingService
     {
         return DB::transaction(function () use ($partner, $r, $data, $publish) {
             $slots = $this->slotsOf($data);
-            unset($data['slots']);
+            $picked = ($data['visibility'] ?? 'public') === 'invite_only'
+                ? array_values(array_unique(array_map('intval', (array) ($data['artist_ids'] ?? [])))) : [];
+            unset($data['slots'], $data['artist_ids']);
+            $data['selected_artist_ids'] = $picked ? implode(',', $picked) : null;
             // The single-art-form columns mirror the first row (lists, reports, older screens);
             // the number of artists is the total over all rows.
             $first = $slots[0];
@@ -460,6 +479,16 @@ class BookingService
             }
             if (in_array($r->status, [Requirement::STATUS_OPEN, Requirement::STATUS_BOOKED], true)) {
                 $this->syncMatches($r);
+            }
+            // Invite only: the artists picked in the form get the engagement request (email + SMS)
+            // once it is live; artists already invited are not asked again.
+            if ($picked && $r->isLive()) {
+                $already = BookingMatch::query()->where('requirement_id', $r->id)->whereIn('artist_id', $picked)
+                    ->whereNotNull('invited_at')->pluck('artist_id')->all();
+                $new = array_values(array_diff($picked, array_map('intval', $already)));
+                if ($new) {
+                    $this->invite($r, $new, null);
+                }
             }
 
             return $r->fresh();
@@ -507,10 +536,32 @@ class BookingService
                     $this->organisationName($r->organisation_id).' has invited you to perform on '.$this->dateRange($r).'. Please accept or decline.',
                     '/opportunities/view?id='.$r->id);
                 DB::afterCommit(fn () => SendBookingNotifications::dispatch($r->id)->afterResponse());
+                DB::afterCommit(fn () => SendInviteSms::dispatch($r->id, $invited)->afterResponse());
             }
         });
 
         return ['invited' => count($invited), 'skipped' => $skipped];
+    }
+
+    /** SMS to artists sent an engagement request (MOBILE_SMS_ENABLED / SMS_DRIVER in .env). */
+    public function smsInvited(int $requirementId, array $artistIds): int
+    {
+        $r = Requirement::query()->find($requirementId);
+        if (! $r || ! $r->isLive() || ! $artistIds || ! SmsService::enabled()) {
+            return 0;
+        }
+        $text = sprintf('%s has sent you an engagement request for "%s" on %s. Please accept or decline: %s - Opportunity Hub, Ministry of Culture',
+            $this->organisationName($r->organisation_id), Str::limit($r->title, 60), $this->dateRange($r),
+            $this->frontendUrl('/artist/opportunities/view?id='.$r->id));
+        $sent = 0;
+        foreach (DB::table('users')->whereIn('id', $artistIds)->pluck('mobile') as $mobile) {
+            $mobile = preg_replace('/\D/', '', (string) $mobile);
+            if (strlen($mobile) >= 10 && $this->sms->send(substr($mobile, -10), $text)) {
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 
     /** close | cancel | reopen, by the partner or an Admin. */
@@ -622,16 +673,152 @@ class BookingService
         });
     }
 
-    /** Partner feedback on a completed performance (shown in the artist's history). */
-    public function feedback(BookingMatch $m, int $rating, ?string $feedback): BookingMatch
-    {
-        if ($m->booking_status !== 'completed') {
-            throw ValidationException::withMessages(['rating' => 'Feedback can be given only for a completed performance.']);
-        }
-        $m->update(['rating' => $rating, 'feedback' => $feedback, 'feedback_at' => now()]);
-        $this->notifications->notify($m->artist_id, 'New feedback on your performance', $m->requirement->title.' – rated '.$rating.'/5.', '/engagement-history');
+    // ------------------------------------------- feedback after the event
 
-        return $m;
+    /** Last day of the event (Y-m-d). */
+    public static function lastDay(Requirement $r): ?string
+    {
+        return optional($r->event_end_date ?? $r->event_date)->toDateString();
+    }
+
+    /** The event is over: its last day has passed, or it is today and the end time has passed. */
+    public static function eventOver(Requirement $r): bool
+    {
+        $last = self::lastDay($r);
+        $today = now()->toDateString();
+        if (! $last || $last > $today) {
+            return false;
+        }
+        if ($last < $today) {
+            return true;
+        }
+        $end = (string) $r->end_time;
+
+        return preg_match('/^\d{2}:\d{2}/', $end) === 1 && now()->format('H:i') >= substr($end, 0, 5);
+    }
+
+    /** Last day to answer; a booking still confirmed after it is completed automatically. */
+    public static function feedbackDue(Requirement $r): ?string
+    {
+        $last = self::lastDay($r);
+
+        return $last ? \Illuminate\Support\Carbon::parse($last)->addDays(BookingMatch::FEEDBACK_DAYS)->toDateString() : null;
+    }
+
+    /** Feedback can be given once the event is over, on a booking that was confirmed. */
+    public static function feedbackOpen(BookingMatch $m, Requirement $r): bool
+    {
+        return in_array($m->booking_status, ['confirmed', 'completed', 'not_performed'], true) && self::eventOver($r);
+    }
+
+    /**
+     * Who may still change "performed": while the booking is confirmed anyone; after the
+     * artist answered, the partner may correct it. A partner or automatic decision is final.
+     */
+    private function settle(BookingMatch $m, bool $performed, string $by): array
+    {
+        $open = $m->booking_status === 'confirmed' || ($by === 'partner' && $m->completed_by === 'artist');
+
+        return $open ? [
+            'booking_status' => $performed ? 'completed' : 'not_performed', 'completed_by' => $by, 'completed_at' => now(),
+        ] : [];
+    }
+
+    /** { performed: bool, rating: 1-5 (when performed), feedback (required when not performed) } */
+    public function validateFeedback(Request $request, string $whom): array
+    {
+        $d = $request->validate([
+            'performed' => ['required', 'boolean'],
+            'rating'    => ['nullable', 'integer', 'between:1,5', 'required_if_accepted:performed'],
+            'feedback'  => ['nullable', 'string', 'max:2000', 'required_if_declined:performed'],
+        ], [
+            'performed.required'            => 'Please answer whether the performance took place on the event date.',
+            'rating.required_if_accepted'   => "Please rate {$whom}.",
+            'feedback.required_if_declined' => 'Please tell us briefly what happened.',
+        ]);
+
+        return [
+            'performed' => (bool) $d['performed'],
+            'rating' => isset($d['rating']) ? (int) $d['rating'] : null,
+            'feedback' => trim((string) ($d['feedback'] ?? '')) ?: null,
+        ];
+    }
+
+    /** Partner: "Did the artist perform on that date?" + rating of the artist. */
+    public function feedback(BookingMatch $m, bool $performed, ?int $rating, ?string $feedback): BookingMatch
+    {
+        $r = $m->requirement;
+        if (! self::feedbackOpen($m, $r)) {
+            throw ValidationException::withMessages(['performed' => 'Feedback opens after the event, for a confirmed booking.']);
+        }
+
+        return DB::transaction(function () use ($m, $r, $performed, $rating, $feedback) {
+            // A final answer (partner / automatic) cannot be changed; only the rating and remarks.
+            $settle = $this->settle($m, $performed, 'partner');
+            if (! $settle) {
+                $performed = $m->booking_status === 'completed';
+            }
+            $m->update([
+                'partner_performed' => $performed, 'rating' => $performed ? $rating : null, 'feedback' => $feedback, 'feedback_at' => now(),
+            ] + $settle);
+            $this->notifications->notify($m->artist_id, 'Feedback on your performance: '.$r->title,
+                $m->booking_status === 'not_performed'
+                    ? 'The organiser reported that the performance did not take place.'
+                    : 'The organiser confirmed your performance'.($m->rating ? ' and rated it '.$m->rating.'/5' : '').'.',
+                '/engagement-history');
+
+            return $m;
+        });
+    }
+
+    /** Artist: "Did you perform on that date?" + rating of the organiser. */
+    public function artistFeedback(BookingMatch $m, bool $performed, ?int $rating, ?string $feedback): BookingMatch
+    {
+        $r = $m->requirement;
+        if (! self::feedbackOpen($m, $r)) {
+            throw ValidationException::withMessages(['performed' => 'Feedback opens after the event, for a confirmed booking.']);
+        }
+
+        return DB::transaction(function () use ($m, $r, $performed, $rating, $feedback) {
+            // A final answer (partner / automatic) cannot be changed; only the rating and remarks.
+            // Once final, the artist's answer is kept as their own statement only (it no longer changes the status).
+            $settle = $this->settle($m, $performed, 'artist');
+            $m->update([
+                'artist_performed' => $performed, 'artist_rating' => $performed ? $rating : null, 'artist_feedback' => $feedback, 'artist_feedback_at' => now(),
+            ] + $settle);
+            $name = $this->artistNames([$m->artist_id])[$m->artist_id] ?? 'The artist';
+            $this->notifications->notify($r->organisation_id, 'Artist feedback: '.$r->title,
+                $name.($performed ? ' confirmed the performance'.($m->artist_rating ? ' and rated the event '.$m->artist_rating.'/5' : '') : ' reported that the performance did not take place').'.',
+                '/partner/requirements/view?id='.$r->id);
+
+            return $m;
+        });
+    }
+
+    /**
+     * Bookings still "confirmed" more than FEEDBACK_DAYS after the event (neither side
+     * answered) become completed. Runs from the scheduler and, at most every 10 minutes,
+     * when booking pages load (the scheduler may not run on every server).
+     */
+    public function autoComplete(bool $force = false): int
+    {
+        if (! $force && ! \Illuminate\Support\Facades\Cache::add('bookings:auto-complete', 1, 600)) {
+            return 0;
+        }
+        $cutoff = now()->subDays(BookingMatch::FEEDBACK_DAYS)->toDateString();
+        $due = BookingMatch::query()->where('booking_status', 'confirmed')
+            ->whereIn('requirement_id', Requirement::query()->whereRaw('COALESCE(event_end_date, event_date) < ?', [$cutoff])->select('id'))
+            ->with('requirement:id,title,organisation_id')->limit(500)->get();
+        foreach ($due as $m) {
+            $ok = BookingMatch::query()->whereKey($m->id)->where('booking_status', 'confirmed')
+                ->update(['booking_status' => 'completed', 'completed_by' => 'auto', 'completed_at' => now(), 'updated_at' => now()]);
+            if ($ok && $m->requirement) {
+                $this->notifications->notify($m->artist_id, 'Performance completed: '.$m->requirement->title,
+                    'No feedback was given within '.BookingMatch::FEEDBACK_DAYS.' days of the event, so the performance was marked completed.', '/engagement-history');
+            }
+        }
+
+        return $due->count();
     }
 
     // ------------------------------------------------------- presentation
@@ -670,6 +857,7 @@ class BookingService
             'state' => $this->name('states', 'StateName', $r->state_id), 'district' => $this->name('districts', 'DistrictName', $r->district_id),
             'match_scope' => $r->match_scope, 'match_scope_label' => Requirement::SCOPES[$r->match_scope] ?? $r->match_scope,
             'visibility' => $r->visibility ?: 'public', 'visibility_label' => Requirement::VISIBILITY[$r->visibility ?: 'public'] ?? null,
+            'selected_artists' => collect($this->artistInfo($r->selectedArtistIds()))->map(fn ($a) => ['id' => $a['id'], 'name' => $a['name']])->values()->all(),
             'audience_size' => $r->audience_size, 'budget' => $r->budget, 'description' => $r->description,
             'technical_requirements' => $r->technical_requirements, 'artist_requirements' => $r->artist_requirements,
             'additional_instructions' => $r->additional_instructions, 'respond_by' => optional($r->respond_by)->toDateString(),
@@ -726,6 +914,7 @@ class BookingService
             ->orderByRaw("CASE WHEN booking_status = 'confirmed' THEN 0 WHEN booking_status = 'completed' THEN 1 WHEN interest = 'interested' THEN 2 WHEN invited_at IS NOT NULL AND interest = 'pending' THEN 3 WHEN interest = 'pending' THEN 4 ELSE 5 END")
             ->orderBy('id')->limit(1000)->get();
         $info = $this->artistInfo($q->pluck('artist_id')->all());
+        $q->each(fn (BookingMatch $m) => $m->setRelation('requirement', $r));
 
         return $q->map(fn (BookingMatch $m) => ($info[$m->artist_id] ?? ['id' => $m->artist_id, 'name' => '—']) + $this->matchState($m))->values();
     }
@@ -744,6 +933,13 @@ class BookingService
             'booking_remarks' => $m->booking_remarks, 'booked_at' => optional($m->booked_at)->toIso8601String(),
             'saved' => $m->saved_at !== null, 'rating' => $m->rating, 'feedback' => $m->feedback,
             'feedback_at' => optional($m->feedback_at)->toIso8601String(),
+            // Feedback after the event (both sides).
+            'partner_performed' => $m->partner_performed, 'artist_performed' => $m->artist_performed,
+            'artist_rating' => $m->artist_rating, 'artist_feedback' => $m->artist_feedback,
+            'artist_feedback_at' => optional($m->artist_feedback_at)->toIso8601String(),
+            'completed_by' => $m->completed_by,
+            'feedback_open' => $m->requirement ? self::feedbackOpen($m, $m->requirement) : false,
+            'feedback_due' => $m->requirement ? self::feedbackDue($m->requirement) : null,
         ];
     }
 

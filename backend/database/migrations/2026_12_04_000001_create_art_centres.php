@@ -50,10 +50,10 @@ return new class extends Migration
         }
 
         $full = [1, 1, 1, 1];
-        $this->module('/art-centres', 'Art / Performance Centres', 'bi bi-building', 10, null,
+        $this->module('/art-centres', 'Performance Centres', 'bi bi-building', 10, null,
             [1 => $full, 2 => $full, 3 => $full, 4 => $full, 8 => $full], $now);
         $view = [1, 0, 0, 0];
-        $this->module('/performance-centres', 'Art & Performance Centres', 'bi bi-building', 10, null,
+        $this->module('/performance-centres', 'Performance Centres', 'bi bi-building', 10, null,
             [5 => $view, 6 => $view, 7 => $view], $now);
     }
 

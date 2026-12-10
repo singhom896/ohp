@@ -552,6 +552,8 @@ a.oh-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 20
     --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #7c1d3e; --bs-btn-hover-border-color: #7c1d3e;
 }
 .table-data .btn-sm { width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border-radius: 8px; }
+/* Buttons with a label (icon + text, e.g. "Record Booking", "Give Feedback") keep their natural width. */
+.table-data .btn-sm:has(> .me-1, > .me-2) { width: auto; height: auto; min-height: 32px; display: inline-flex; align-items: center; padding: 4px 10px; white-space: nowrap; }
 
 /* Status switch */
 .form-switch .form-check-input:checked { background-color: var(--oh-wine) !important; border-color: var(--oh-wine) !important; }
@@ -804,7 +806,9 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 
 .bk-contact { display: flex; flex-direction: column; gap: 4px; }
 .bk-contact b { color: var(--oh-ink); }
-.bk-contact a { text-decoration: none; word-break: break-all; }
+.bk-contact a { color: #000; text-decoration: none; word-break: break-all; }
+.bk-contact a:hover { color: var(--oh-wine); text-decoration: underline; }
+.bk-contact a .bi { color: #000; }
 
 .bk-avatar { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center; background: #faefe0; color: var(--oh-wine); }
 .bk-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -821,6 +825,10 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 .ms-box { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; }
 .ms-toggle { flex: 1 1 40px; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--oh-ink); text-align: left; outline: 0; }
 .ms-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto; padding: 6px; background: #fff; border: 1px solid #e6dccb; border-radius: 8px; box-shadow: 0 10px 24px rgba(30, 20, 10, .16); }
+.ms-search { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -6px -6px 6px; padding: 8px 10px; background: #fff; border-bottom: 1px solid #f0e8da; color: #6c757d; }
+.ms-search input { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid #ddd2c2; border-radius: 6px; font-size: 14px; outline: 0; }
+.ms-search input:focus { border-color: var(--oh-gold); box-shadow: 0 0 0 2px rgba(207, 174, 99, .25); }
+.ms-none { padding: 10px; font-size: 14px; color: #6c757d; }
 .ms-option { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0; border-radius: 6px; cursor: pointer; }
 .ms-option:hover, .ms-option:focus-within { background: #fdf8f1; }
 .ms-option input { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; accent-color: var(--oh-wine); }
@@ -913,6 +921,20 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 .pt-artist h3 a:hover { color: var(--oh-wine); }
 .pt-artist ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--oh-muted); }
 .pt-artist ul .bi { color: var(--oh-wine); margin-right: 4px; }
+/* Post Opportunity (invite only): "Select Artists" popup and the chosen artists in the form. */
+.pk-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: #fdf6ec; border: 1px solid #eadfce; }
+.pk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--oh-wine); color: var(--oh-wine); font-size: 13px; font-weight: 600; }
+.pk-chip button { border: 0; background: transparent; color: inherit; padding: 0 4px; line-height: 1; }
+.pk-chip button:hover { color: #b02a37; }
+.pk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pk-row label { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #eee3d4; border-radius: 12px; background: #fff; cursor: pointer; margin: 0; }
+.pk-row.on label { border-color: var(--oh-wine); box-shadow: 0 0 0 2px rgba(124, 29, 62, .12); background: #fffaf4; }
+.pk-row.off label { opacity: .55; cursor: not-allowed; }
+.pk-row .form-check-input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--oh-wine); }
+.pk-info { display: flex; flex-direction: column; min-width: 0; }
+.pk-info b { font-size: 15px; color: var(--oh-ink); }
+.pk-info small { color: var(--oh-muted); font-size: 12.5px; }
+.pk-foot { position: sticky; bottom: -16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 16px -16px -16px; padding: 12px 16px; background: #fff; border-top: 1px solid #eee3d4; }
 .pt-pick { position: absolute; top: 12px; right: 12px; }
 .pt-pick input { width: 18px; height: 18px; accent-color: var(--oh-wine); cursor: pointer; }
 .pt-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1398,6 +1420,24 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 .pv-verify-row > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--oh-muted); }
 .pv-verify-link { font-weight: 700; word-break: break-all; }
 
+/* Artist preview: full-width profile band on top, panels + action bar at the end. */
+.pv-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-bottom: 20px; padding: 20px 24px; background: #fff; border: 1px solid #eee3d4; border-top: 4px solid var(--oh-wine); border-radius: 14px; box-shadow: 0 2px 10px rgba(80, 40, 20, .06); }
+.pv-hero .pv-avatar { flex: none; width: 96px; height: 96px; margin: 0; font-size: 48px; }
+.pv-hero-main { min-width: 180px; }
+.pv-hero-main .pv-type { margin-bottom: 6px; }
+.pv-hero-main .badge { padding: 6px 14px; border-radius: 99px; font-size: 12.5px; }
+.pv-hero-facts { flex: 1 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 0; padding-left: 24px; border-left: 1px dashed #e8dccb; }
+.pv-hero-facts dt { margin-bottom: 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--oh-muted); }
+.pv-hero-facts dd { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--oh-ink); overflow-wrap: anywhere; }
+.pv-hero-facts dd.text-wine { color: var(--oh-wine); }
+@media (max-width: 767px) { .pv-hero-facts { padding-left: 0; border-left: 0; } }
+.pv-bottom { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.pv-bottom:empty { display: none; }
+.pv-bottom > * { flex: 1 1 380px; margin-top: 0 !important; }
+.pv-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding: 14px 16px; background: var(--oh-sand-soft); border: 1px solid #eee3d4; border-radius: 14px; box-shadow: 0 -4px 12px rgba(80, 40, 20, .06); }
+.pv-actions-note { flex: 0 0 100%; padding-bottom: 8px; border-bottom: 1px dashed #e8dccb; font-size: 13.5px; font-weight: 600; color: #8a5a00; }
+.pv-actions .btn:disabled { cursor: not-allowed; pointer-events: auto; }
+
 /* Digital Registration Card by type: Individual green, Artist Group saffron (bhagwa), Organisation white. */
 .rc-card.rc-kind-individual { background: linear-gradient(135deg, #f4fbf6 0%, #dff3e6 70%, #c7ead3 100%); border-color: #3c9a5f; }
 .rc-card.rc-kind-individual .rc-type { background: #1f7a45; border-color: #1f7a45; color: #fff; }
@@ -1564,6 +1604,13 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 .form-box .input-group > .form-select:last-child { padding-right: 20px; }
 .form-box .input-group > .form-select:last-child { background-position: right 18px center; padding-right: 40px; }
 
+/* Searchable select (components/common/SearchSelect): the box sits in the input group like a select. */
+.input-group > .ss-root { display: flex; flex: 1 1 auto; width: 1%; min-width: 0; }
+.input-group > .ss-root > .form-select { flex: 1 1 auto; min-width: 0; }
+.input-group > .ss-root:not(:first-child) > .form-select { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.form-box .input-group > .ss-root > .form-select { border-top-right-radius: 999px !important; border-bottom-right-radius: 999px !important; background-position: right 18px center; padding-right: 40px; }
+.form-box .input-group > .ss-root:first-child > .form-select { border-top-left-radius: 999px !important; border-bottom-left-radius: 999px !important; }
+
 .form-box textarea,
 .form-box .input-group.ms-group,
 .form-box .input-group:has(> textarea) {
@@ -1655,3 +1702,18 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         width: 33.33333333%;
     }
 }
+
+/* Feedback after the event (both sides). */
+.bk-booking-card.not_performed { border-left-color: #e0a100; }
+.bk-artist-fb { padding-top: 4px; border-top: 1px dashed #eadfce; }
+.ap-chip.disabled { opacity: .65; cursor: not-allowed; }
+
+/* Full-width popup (FormDialog size="full"), e.g. the opportunity view of My Opportunities. */
+.modal-dialog.oh-dialog-full { max-width: none; width: auto; margin: .75rem; }
+@media (min-width: 576px) { .modal-dialog.oh-dialog-full { margin: 1rem; } }
+
+/* Full page width: My Opportunities, Search Artists, Shortlisted Artists, Engagement Requests, Bookings & History. */
+.ar-page.ar-page-full { max-width: none; }
+/* Engagement Requests: the two filters side by side on one line. */
+.pt-eng-filters .form-select { min-width: 200px; max-width: 340px; }
+@media (max-width: 575px) { .pt-eng-filters { flex-wrap: wrap !important; width: 100%; } .pt-eng-filters .form-select { flex: 1 1 100%; max-width: none; } }
