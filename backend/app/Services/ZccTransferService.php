@@ -23,6 +23,56 @@ class ZccTransferService
 
     public function __construct(private readonly NotificationService $notifications) {}
 
+    private const TYPE_LABELS = [5 => 'Individual Artist', 6 => 'Artist Group', 7 => 'Institute / Organization'];
+
+    /**
+     * ZCC Transfers list: ZCC officials see requests to (incoming) or from (outgoing)
+     * the own ZCC; Admin / Ministry see all. ?direction=&status=&search=&page=
+     */
+    public function listing(User $viewer, \Illuminate\Http\Request $request): array
+    {
+        $data = $request->validate([
+            'direction' => ['nullable', \Illuminate\Validation\Rule::in(['incoming', 'outgoing'])],
+            'status'    => ['nullable', \Illuminate\Validation\Rule::in(['pending', 'accepted', 'rejected', 'cancelled', 'all'])],
+            'search'    => ['nullable', 'string', 'max:100'],
+        ]);
+        $isZcc = ZccScope::isZcc($viewer);
+        $own = $isZcc ? (ZccScope::zccId($viewer) ?? -1) : null;
+        $direction = $data['direction'] ?? 'incoming';
+        $status = $data['status'] ?? 'pending';
+
+        $base = DB::table('zcc_transfers as t')->join('users as u', 'u.id', '=', 't.user_id')
+            ->when($isZcc, fn ($q) => $q->where($direction === 'incoming' ? 't.to_zcc_id' : 't.from_zcc_id', $own))
+            ->when(filled($data['search'] ?? null), function ($q) use ($data) {
+                $s = '%'.mb_strtolower(trim($data['search'])).'%';
+                $q->where(fn ($w) => $w->whereRaw('LOWER(u.full_name) LIKE ?', [$s])->orWhereRaw('LOWER(u.regno) LIKE ?', [$s])->orWhereRaw('LOWER(u.email) LIKE ?', [$s]));
+            });
+
+        $counts = (clone $base)->select('t.status', DB::raw('COUNT(*) as n'))->groupBy('t.status')->pluck('n', 't.status');
+        $page = (clone $base)->when($status !== 'all', fn ($q) => $q->where('t.status', $status))
+            ->orderByRaw("CASE WHEN t.status = 'pending' THEN 0 ELSE 1 END")->orderByDesc('t.id')
+            ->select('t.*', 'u.full_name as artist_name', 'u.regno', 'u.email', 'u.role_id', 'u.state as artist_state', 'u.verified_status')
+            ->paginate(15);
+
+        $states = DB::table('states')->whereIn('id', collect($page->items())->pluck('artist_state')->filter()->unique())->pluck('StateName', 'id');
+
+        return [
+            'items' => collect($page->items())->map(fn ($t) => $this->present($t, $viewer) + [
+                'artist_name'     => $t->artist_name,
+                'regno'           => $t->regno,
+                'email'           => $t->email,
+                'type_label'      => self::TYPE_LABELS[(int) $t->role_id] ?? '—',
+                'state_name'      => $states[$t->artist_state] ?? null,
+                'verified_status' => $t->verified_status === null ? null : (int) $t->verified_status,
+            ])->values(),
+            'counts' => ['pending' => (int) ($counts['pending'] ?? 0), 'accepted' => (int) ($counts['accepted'] ?? 0),
+                'rejected' => (int) ($counts['rejected'] ?? 0), 'cancelled' => (int) ($counts['cancelled'] ?? 0)],
+            'is_zcc' => $isZcc,
+            'meta'   => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(),
+                'from' => $page->firstItem(), 'to' => $page->lastItem()],
+        ];
+    }
+
     /** The ZCC official asks another ZCC to take the artist over. */
     public function request(User $viewer, int $artistId, int $toZccId, string $reason): object
     {
@@ -36,7 +86,7 @@ class ZccTransferService
         if ($toZccId === $fromZccId) {
             throw ValidationException::withMessages(['to_zcc_id' => 'Choose a Zonal Cultural Centre other than your own.']);
         }
-        if (! DB::table('zonal_cultural_centres')->where('id', $toZccId)->where('status', 1)->exists()) {
+        if (! DB::table('zonal_cultural_centres')->where('id', $toZccId)->where('kind', 'zcc')->where('status', 1)->exists()) {
             throw ValidationException::withMessages(['to_zcc_id' => 'Choose an active Zonal Cultural Centre.']);
         }
 
@@ -153,7 +203,8 @@ class ZccTransferService
             return [];
         }
 
-        return DB::table('zonal_cultural_centres')->where('status', 1)->where('id', '!=', $own)->orderBy('position')
+        // Zonal Cultural Centres only: reviewing institutions are chosen by the artist.
+        return DB::table('zonal_cultural_centres')->where('kind', 'zcc')->where('status', 1)->where('id', '!=', $own)->orderBy('position')
             ->get(['id', 'code', 'name'])->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name])->all();
     }
 

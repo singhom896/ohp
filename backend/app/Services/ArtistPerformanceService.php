@@ -116,6 +116,19 @@ class ArtistPerformanceService
         return DB::table(self::TABLE)->where('user_id', $userId)->where('status', 'completed')->exists();
     }
 
+    /**
+     * A ZCC must see the artist perform (online / offline) before approving (1) or
+     * rejecting (2) the registration. Shared by the web console and the mobile API.
+     */
+    public static function assertCanDecide(int $userId, int $newStatus): void
+    {
+        if (in_array($newStatus, [1, 2], true) && ZccScope::isZcc() && ! self::hasCompleted($userId)) {
+            throw ValidationException::withMessages([
+                'status' => 'Call the applicant for a performance (online or offline) and mark it completed before '.($newStatus === 1 ? 'approving' : 'rejecting').' the registration.',
+            ]);
+        }
+    }
+
     /** The registration was approved / rejected: no performance is needed any more. Called inside that transaction. */
     public static function closeOnDecision(int $userId): void
     {

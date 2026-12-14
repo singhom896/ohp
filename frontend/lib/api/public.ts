@@ -53,7 +53,9 @@ export async function getBanners(): Promise<HomeBanner[]> {
   return res.body.success ? res.body.data.items : [];
 }
 
-export type MenuEntry = FooterLink & { children: FooterLink[] };
+/** Header drop-down text and icon (Administration -> Menus): a child's line, or a parent's introduction. */
+type MenuText = { description?: string | null; icon?: string | null };
+export type MenuEntry = FooterLink & MenuText & { children: (FooterLink & MenuText)[] };
 
 /** Header menu from Administration -> Menus ("Main Menu"). Empty when Laravel is down. */
 export async function getMainMenu(): Promise<MenuEntry[]> {

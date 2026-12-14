@@ -101,6 +101,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('jwt')->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::post('logout', [AuthController::class, 'logout']);
+            Route::post('switch-account', [AuthController::class, 'switchAccount'])->middleware('throttle:20,1');
         });
     });
 
@@ -215,6 +216,10 @@ Route::prefix('v1')->group(function () {
             Route::get('lookup', 'lookup')->middleware(['api.permission:/group-members,create', 'throttle:30,1']);
             Route::post('/', 'store')->middleware(['api.permission:/group-members,create', 'throttle:30,1']);
             Route::delete('{artistId}', 'destroy')->whereNumber('artistId')->middleware('api.permission:/group-members,delete');
+        });
+        Route::prefix('artist/my-groups')->controller(\App\Http\Controllers\Api\V1\Artist\MyGroupsController::class)->group(function () {
+            Route::get('/', 'index')->middleware('api.permission:/my-groups,view');
+            Route::post('/', 'store')->middleware(['api.permission:/my-groups,create', 'throttle:10,1']);
         });
 
         // ---- Administration: Engagement Partners, Reports & MIS ----

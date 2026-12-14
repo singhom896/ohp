@@ -51,6 +51,8 @@ export type FieldDef = {
   preview?: boolean;
   /** Clear these fields when this one changes (e.g. region when country changes). */
   resets?: string[];
+  /** Select fields: adjust other values when an option is chosen (`prev` = values before the change). */
+  onSelect?: (option: Option | undefined, next: Values, prev: Values) => Values;
   /** Sent with the form but never shown (e.g. country_id, always India). */
   hidden?: boolean;
 };
@@ -76,6 +78,8 @@ export type FormConfig = {
   fromItem?: (item: Values) => Values;
   /** Adjust values right before submit. */
   toPayload?: (v: Values) => Values;
+  /** Recompute dependent values after every change (e.g. a URL built from the title). */
+  derive?: (v: Values, ctx: FormContext) => Values;
   /** Optional title override. */
   title?: (editing: boolean) => string;
 };

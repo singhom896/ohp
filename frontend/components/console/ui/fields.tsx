@@ -72,7 +72,8 @@ export function TextInput({ name, label, required, error, help, icon, value, onC
   );
 }
 
-export type Option = { value: string | number; label: string };
+/** icon: optional Bootstrap Icons class shown beside the label (searchable selects only). */
+export type Option = { value: string | number; label: string; icon?: string };
 
 /** Accepts [{value,label}], {value: label} maps (Laravel pluck()) or [{id,name}] rows. */
 export function toOptions(src: unknown, labelKey = "name", valueKey = "id"): Option[] {

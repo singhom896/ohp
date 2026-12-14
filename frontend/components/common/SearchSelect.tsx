@@ -6,7 +6,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import s from "./SearchSelect.module.css";
 
-export type SearchOption = { value: string | number; label: string };
+/** icon: optional Bootstrap Icons class (e.g. "bi-images") shown before the label; also searchable. */
+export type SearchOption = { value: string | number; label: string; icon?: string };
 
 type Props = {
   name: string;
@@ -44,7 +45,7 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
   const all = useMemo(() => [...[...options].sort(byLabel), ...trailing], [options, trailing]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const hits = q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
+    const hits = q ? all.filter((o) => o.label.toLowerCase().includes(q) || (o.icon ?? "").toLowerCase().includes(q)) : all;
     return placeholder !== undefined && !q ? [{ value: "", label: placeholder }, ...hits] : hits;
   }, [all, query, placeholder]);
   const selected = all.find((o) => String(o.value) === current);
@@ -114,6 +115,7 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
         aria-label={`${ariaLabel ?? name}: ${selected?.label ?? placeholder ?? "Select"}`}
         onClick={() => (open ? setOpen(false) : openList())}
       >
+        {selected?.icon && <i className={`bi ${selected.icon} ${s.icon}`} aria-hidden="true" />}
         <span className={selected ? s.value : s.placeholder}>{selected?.label ?? placeholder ?? "Select"}</span>
       </button>
       {open && (
@@ -143,6 +145,7 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
                 onPointerEnter={() => setActive(i)}
                 onClick={() => choose(String(o.value))}
               >
+                {o.icon && <i className={`bi ${o.icon} ${s.icon}`} aria-hidden="true" />}
                 {o.label}
               </li>
             )) : <li className={s.none}>No match found</li>}

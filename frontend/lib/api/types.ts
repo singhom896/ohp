@@ -28,7 +28,13 @@ export type AuthUser = {
   profile_completed?: boolean;
   /** Artist accounts: incomplete profile, but an update is waiting for review. */
   profile_pending?: boolean;
+  /** Accounts this login can switch between (Individual Artist + the groups it owns); empty if only one. */
+  accounts?: LinkedAccount[];
+  /** An Artist Group opened from its owner's login (no password of its own). */
+  linked_account?: boolean;
 };
+
+export type LinkedAccount = { id: number; regno: string | null; name: string; role: string; current: boolean };
 
 /** data of POST /auth/login and /auth/refresh on the Laravel side. */
 export type TokenData = {

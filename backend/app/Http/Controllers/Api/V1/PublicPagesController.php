@@ -523,7 +523,7 @@ class PublicPagesController extends Controller
      */
     public function home(): JsonResponse
     {
-        $data = Cache::remember('public:home:v2', now()->addMinutes(5), function () {
+        $data = Cache::remember('public:home:v3', now()->addMinutes(5), function () {
             // Approved, listed artists: art-form counts per main category.
             $listed = $this->artistQuery()->addSelect('ag.primary_art_form_id as ag_primary')->get();
             $parents = DB::table('art_forms')->where('country_id', self::INDIA)->pluck('parent_id', 'id');
@@ -539,9 +539,16 @@ class PublicPagesController extends Controller
                     $perForm[$id] = ($perForm[$id] ?? 0) + 1;
                 }
             }
+            // Active sub art forms per main category: a few names for the card + the total.
+            $subs = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', '>', 0)
+                ->orderBy('sort_order')->orderBy('name')->get(['parent_id', 'name'])->groupBy('parent_id');
             $categories = DB::table('art_forms')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0)
                 ->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'description'])
-                ->map(fn ($f) => ['id' => (int) $f->id, 'name' => $f->name, 'artists' => $perForm[$f->id] ?? 0]);
+                ->map(fn ($f) => [
+                    'id' => (int) $f->id, 'name' => $f->name, 'artists' => $perForm[$f->id] ?? 0,
+                    'forms' => ($subs[$f->id] ?? collect())->take(3)->pluck('name')->values(),
+                    'form_count' => ($subs[$f->id] ?? collect())->count(),
+                ]);
 
             // Every registered artist / group / organisation account (admin-created ones
             // stay inactive until the artist sets a password, but are registered).
@@ -549,7 +556,7 @@ class PublicPagesController extends Controller
             $reached = (clone $artists)->whereNotNull('state')->distinct()->count('state')
                 + (clone $artists)->whereNull('state')->whereNotNull('region_id')->distinct()->count('region_id');
 
-            $zccs = DB::table('zonal_cultural_centres')->where('status', 1)->orderBy('position')->get(['id', 'code', 'name', 'headquarters'])
+            $zccs = DB::table('zonal_cultural_centres')->where('kind', 'zcc')->where('status', 1)->orderBy('position')->get(['id', 'code', 'name', 'headquarters'])
                 ->map(fn ($z) => [
                     'code' => $z->code, 'name' => $z->name, 'headquarters' => $z->headquarters,
                     'states' => DB::table('zcc_states as zs')->join('states as s', 's.id', '=', 'zs.state_id')

@@ -590,11 +590,7 @@ protected function artistList(array $filters, int $perPage = 15)
             $remarks = trim($validated['remarks'] ?? '');
 
             // A ZCC must see the artist perform (online / offline) before approving or rejecting.
-            if (in_array($newStatus, [1, 2], true) && ZccScope::isZcc() && ! \App\Services\ArtistPerformanceService::hasCompleted((int) $user->id)) {
-                throw ValidationException::withMessages([
-                    'status' => 'Call the applicant for a performance (online or offline) and mark it completed before '.($newStatus === 1 ? 'approving' : 'rejecting').' the registration.',
-                ]);
-            }
+            \App\Services\ArtistPerformanceService::assertCanDecide((int) $user->id, $newStatus);
 
             if (in_array($newStatus, [1, 2], true)) {
                 \App\Services\ArtistPerformanceService::closeOnDecision((int) $user->id);

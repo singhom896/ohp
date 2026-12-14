@@ -122,6 +122,31 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->belongsTo(Role::class, 'role_id', 'role_id');
     }
+
+    /** Individual Artist who owns this (Artist Group) account; null for a normal login account. */
+    public function owner()
+    {
+        return $this->belongsTo(User::class, 'owner_user_id');
+    }
+
+    /** Artist Group accounts this Individual Artist created and manages from the same login. */
+    public function ownedAccounts()
+    {
+        return $this->hasMany(User::class, 'owner_user_id')->orderBy('id');
+    }
+
+    /**
+     * Accounts reachable from one login: the login account itself, then the
+     * groups it owns. Starts from the owner when called on an owned group.
+     *
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public function linkedAccounts(): \Illuminate\Support\Collection
+    {
+        $home = $this->owner_user_id ? ($this->owner ?? $this) : $this;
+
+        return collect([$home])->merge($home->ownedAccounts()->with('role')->get());
+    }
     public function getFullNameAttributeold()
     {
         /*  return trim(

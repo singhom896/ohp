@@ -91,16 +91,24 @@ class PublicContentController extends Controller
             // Footer Menu has its own order (footer_order); the Main Menu uses order_index.
             ->when($flag === 'is_footer', fn ($q) => $q->orderByRaw('COALESCE(footer_order, 100000 + order_index)'), fn ($q) => $q->orderBy('order_index'))
             ->orderBy('id')
-            ->get(['id', 'title', 'url', 'target', 'parent_id']);
+            ->get(['id', 'title', 'url', 'target', 'parent_id', 'description', 'icon']);
 
+        // Description / icon: header drop-down text (Administration -> Menus): the line under
+        // a child menu, or the introduction of a top-level menu with child menus.
         $item = fn (MenuItem $m) => [
-            'title'  => $m->title,
-            'url'    => (string) $m->url,
-            'target' => $m->target === '_blank' ? '_blank' : '_self',
+            'title'       => $m->title,
+            'url'         => (string) $m->url,
+            'target'      => $m->target === '_blank' ? '_blank' : '_self',
+            'description' => $m->description ?: null,
+            'icon'        => $m->icon ?: null,
         ];
-        $children = $rows->whereNotNull('parent_id')->groupBy('parent_id');
+        // Footer Menu: a child menu whose parent is not in the footer (e.g. About Us ->
+        // Sangeet Natak Akademi) is shown directly, as a link of its own.
+        $ids = $rows->pluck('id')->all();
+        $isRoot = fn (MenuItem $m) => $m->parent_id === null || ($flag === 'is_footer' && ! in_array($m->parent_id, $ids));
+        $children = $rows->reject($isRoot)->groupBy('parent_id');
 
-        return $rows->whereNull('parent_id')->values()->map(fn (MenuItem $m) => $item($m) + [
+        return $rows->filter($isRoot)->values()->map(fn (MenuItem $m) => $item($m) + [
             'children' => ($children->get($m->id) ?? collect())->values()->map($item)->all(),
         ]);
     }

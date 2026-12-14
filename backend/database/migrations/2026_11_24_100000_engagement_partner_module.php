@@ -147,7 +147,7 @@ return new class extends Migration
             ['/saved-opportunities',  'Saved Opportunities',       'bi bi-bookmark-heart',     6,  $artist],
             ['/engagement-history',   'Engagement History',        'bi bi-clock-history',      7,  $artist],
             ['/registration-card',    'Registration Card',         'bi bi-person-vcard',       8,  $artist],
-            ['/group-members',        'Artist Members',            'bi bi-people',             2,  [6 => [1, 1, 1, 1]]],
+            ['/group-members',        'Group Members',             'bi bi-people',             2,  [6 => [1, 1, 1, 1]]],
             ['/notifications',        'Notifications',             'bi bi-bell',               9,  $artist + [self::PARTNER => [1, 0, 1, 0]]],
             ['/partner-profile',      'Organisation Profile',      'bi bi-building-gear',      2,  [self::PARTNER => [1, 0, 1, 0]]],
             ['/find-artists',         'Search Artists',            'bi bi-search',             4,  [self::PARTNER => [1, 0, 1, 0]]],

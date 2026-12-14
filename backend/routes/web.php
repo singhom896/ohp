@@ -9,3 +9,5 @@ use Illuminate\Support\Facades\Route;
  * /frontend. The only web route left is the cache-clear helper.
  */
 Route::get('/clearit', [MaintenanceController::class, 'clearit'])->name('clearit');
+
+Route::get('/checkfun', [MaintenanceController::class, 'checkfun'])->name('checkfun');

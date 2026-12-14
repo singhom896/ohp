@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Country;
 use App\Models\Module;
 use App\Models\User;
+use App\Services\DashboardStatsService;
 use App\Support\ZccScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,11 +110,10 @@ class ConsoleController extends Controller
         $artists = User::query()
             ->whereIn('role_id', [5, 6, 7])
             ->when($isZcc, fn ($q) => ZccScope::apply($q, 'users', $user))
-            ->when($country && ! $isZcc, fn ($q) => $q->where('country_id', $country->id))
-            // Same rows as the Registered Artist list: accounts with registration details.
-            ->where(fn ($w) => $w->whereExists(fn ($q) => $q->from('artist_registrations')->whereColumn('user_id', 'users.id'))
-                ->orWhereExists(fn ($q) => $q->from('artist_group_details')->whereColumn('user_id', 'users.id'))
-                ->orWhereExists(fn ($q) => $q->from('artist_institution_details')->whereColumn('user_id', 'users.id')));
+            ->when($country && ! $isZcc, fn ($q) => $q->where('country_id', $country->id));
+        // Same rows as the Registered Artist list: accounts with registration details.
+        $stats = app(DashboardStatsService::class);
+        $artists = $stats->withRegistration($artists);
 
         // "Your modules": leaf modules of the sidebar, same as the Blade dashboard.
         $modules = collect($this->menuData($user)['menu'])
@@ -170,13 +170,13 @@ class ConsoleController extends Controller
                 'events_change'   => $change($events),
             ],
             // Profile update requests sent by artists and received for review (same scope as the artists).
-            'update_requests' => $this->updateRequestCounts($isZcc ? $user : null, $isZcc ? null : $country?->id),
+            'update_requests' => $stats->updateRequestCounts($isZcc ? $user : null, $isZcc ? null : $country?->id),
             'by_type' => [
                 'individual'  => (int) ($byType[5] ?? 0),
                 'group'       => (int) ($byType[6] ?? 0),
                 'institution' => (int) ($byType[7] ?? 0),
             ],
-            'by_art_form'     => $this->registrationsByArtForm($artists, $total),
+            'by_art_form'     => $stats->registrationsByArtForm($artists, $total),
             'trend'           => $this->registrationTrend($artists),
             'recent_activity' => $this->recentActivity($isZcc ? null : $country?->id, $isZcc ? $user : null),
             'upcoming_events' => $this->can('/event', 'view') ? $this->upcomingEvents($events) : null,
@@ -206,52 +206,6 @@ class ConsoleController extends Controller
         }
 
         return $out;
-    }
-
-    /** Profile update requests submitted by artists: received (all), pending, approved, rejected. */
-    private function updateRequestCounts(?User $zccViewer, ?int $countryId): array
-    {
-        $q = DB::table('artist_profile_revisions as r')->join('users as u', 'u.id', '=', 'r.user_id')
-            // Same rows as Update Requests (ProfileUpdateController::baseQuery).
-            ->whereIn('u.role_id', [5, 6, 7])->whereNotNull('r.submitted_at')
-            ->whereIn('r.status', ['submitted', 'approved', 'rejected'])
-            ->when($zccViewer, fn ($w) => ZccScope::apply($w, 'u', $zccViewer))
-            ->when($countryId, fn ($w) => $w->where('u.country_id', $countryId));
-        $by = (clone $q)->selectRaw('r.status, count(*) as c')->groupBy('r.status')->pluck('c', 'status');
-
-        return [
-            'received' => (int) $by->sum(),
-            'pending'  => (int) ($by['submitted'] ?? 0),
-            'approved' => (int) ($by['approved'] ?? 0),
-            'rejected' => (int) ($by['rejected'] ?? 0),
-        ];
-    }
-
-    /**
-     * Registrations by (primary) art form: individual = art category, group = primary
-     * art form, organisation = first preferred art form. Largest first.
-     */
-    private function registrationsByArtForm($artists, int $total): array
-    {
-        $ids = (clone $artists)->select('users.id')->toBase();
-        $first = fn ($csv) => (int) strtok((string) $csv, ',');
-
-        $forms = DB::table('artist_registrations')->whereIn('user_id', $ids)->pluck('art_form_id')
-            ->concat(DB::table('artist_group_details')->whereIn('user_id', $ids)->get(['primary_art_form_id', 'art_form_id'])
-                ->map(fn ($r) => $r->primary_art_form_id ?: $first($r->art_form_id)))
-            ->concat(DB::table('artist_institution_details')->whereIn('user_id', $ids)->pluck('art_form_id')->map($first))
-            ->map(fn ($v) => (int) $v)->filter()->countBy();
-
-        $names = DB::table('art_forms')->whereIn('id', $forms->keys())->pluck('name', 'id');
-        $rows = $forms->map(fn ($c, $id) => ['name' => $names[$id] ?? 'Other', 'count' => (int) $c])
-            ->groupBy('name')->map(fn ($g, $name) => ['name' => $name, 'count' => (int) $g->sum('count')])
-            ->sortByDesc('count')->values();
-        $unknown = $total - (int) $rows->sum('count');
-        if ($unknown > 0) {
-            $rows->push(['name' => 'Not specified', 'count' => $unknown]);
-        }
-
-        return $rows->all();
     }
 
     /** The signed-in official's ZCC, member States / UTs and review queue. */

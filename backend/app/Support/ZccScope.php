@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\DB;
  * An artist transferred to another ZCC (accepted ZCC transfer, users.assigned_zcc_id)
  * is managed only by that ZCC, whatever the State.
  *
+ * Reviewing institutions (CCRT, Kalakshetra, NSD, SNA: zonal_cultural_centres.kind
+ * = 'institution', no member States): an artist who chooses one in My Profile
+ * (users.preferred_zcc_id) is reviewed only by it, not by the State's ZCC.
+ * Their officials are role-8 users too (users.zcc_id = the institution).
+ *
  * A ZCC account that is not linked to a ZCC (users.zcc_id null) sees no artists.
  * Every other role is unaffected by this class.
  */
@@ -28,6 +33,25 @@ final class ZccScope
 
     /** @var array<int, array{states: int[], regions: int[]}> */
     private static array $coverage = [];
+
+    /** @var int[]|null active reviewing institutions (kind = 'institution') */
+    private static ?array $institutions = null;
+
+    /** Active reviewing institutions (CCRT, Kalakshetra, NSD, SNA), in order: [{id, code, name, headquarters}]. */
+    public static function institutions(): Collection
+    {
+        return DB::table('zonal_cultural_centres')->where('kind', 'institution')->where('status', 1)
+            ->orderBy('position')->get(['id', 'code', 'name', 'headquarters'])
+            ->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name, 'headquarters' => $z->headquarters]);
+    }
+
+    /** Is this centre an (active) reviewing institution rather than a Zonal Cultural Centre? */
+    public static function isInstitution(mixed $id): bool
+    {
+        self::$institutions ??= self::institutions()->pluck('id')->all();
+
+        return $id && in_array((int) $id, self::$institutions, true);
+    }
 
     public static function isZcc(?User $user = null): bool
     {
@@ -82,12 +106,17 @@ final class ZccScope
             return $query;
         }
 
-        $cov = self::coverage(self::zccId($viewer));
+        $zccId = self::zccId($viewer);
+        // Reviewing institution: only the artists who chose it (or were transferred to it).
+        if (self::isInstitution($zccId)) {
+            return $query->where(fn ($w) => $w->where("{$alias}.assigned_zcc_id", $zccId)
+                ->orWhere(fn ($p) => $p->whereNull("{$alias}.assigned_zcc_id")->where("{$alias}.preferred_zcc_id", $zccId)));
+        }
+
+        $cov = self::coverage($zccId);
         if (! $cov['states'] && ! $cov['regions']) {
             return $query->whereRaw('1 = 0');
         }
-
-        $zccId = self::zccId($viewer);
 
         return $query->where(function ($top) use ($alias, $cov, $zccId) {
             // Transferred to this ZCC (accepted ZCC transfer): managed here whatever the State.
@@ -117,10 +146,16 @@ final class ZccScope
             ->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name, 'headquarters' => $z->headquarters]);
     }
 
-    /** The artist's chosen ZCC, kept only while it still covers the artist's State. */
+    /**
+     * The artist's chosen reviewer: a reviewing institution (any State), or one of
+     * the ZCCs that share the State (kept only while it still covers the State).
+     */
     public static function preferredFor(?int $stateId, mixed $zccId): ?int
     {
         $zccId = (int) $zccId;
+        if ($zccId && self::isInstitution($zccId)) {
+            return $zccId;
+        }
         if (! $zccId || ! $stateId) {
             return null;
         }
@@ -142,7 +177,9 @@ final class ZccScope
 
     public static function authorize(object $artist, ?User $viewer = null): void
     {
-        abort_unless(self::canAccess($artist, $viewer), 403, 'This artist is not in a State / UT of your Zonal Cultural Centre.');
+        abort_unless(self::canAccess($artist, $viewer), 403, self::isInstitution(self::zccId($viewer))
+            ? 'This artist has not chosen your organisation for verification.'
+            : 'This artist is not in a State / UT of your Zonal Cultural Centre.');
     }
 
     /**
@@ -184,6 +221,10 @@ final class ZccScope
         // Transferred to another ZCC (accepted ZCC transfer).
         if ($assigned) {
             return [(int) $assigned];
+        }
+        // The artist chose a reviewing institution (CCRT, Kalakshetra, NSD, SNA).
+        if ($preferred && self::isInstitution($preferred)) {
+            return [(int) $preferred];
         }
         // The artist chose one of the ZCCs that share the State / UT.
         if ($preferred && $state && self::preferredFor((int) $state, $preferred)) {
@@ -239,5 +280,6 @@ final class ZccScope
     public static function flush(): void
     {
         self::$coverage = [];
+        self::$institutions = null;
     }
 }

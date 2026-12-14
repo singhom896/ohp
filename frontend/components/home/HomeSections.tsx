@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getAnnouncements, getGallery, getHomeData, type GalleryPhoto } from "@/lib/api/public";
 import { getOpportunities } from "@/lib/api/pages";
 import { opportunities, steps, galleryItems, artistTestimonials, organizerTestimonials } from "@/lib/data/home";
-import { CountUp, TestimonialTabs } from "./HomeClient";
+import { CategoryScroller, CountUp, TestimonialTabs, TickerPause } from "./HomeClient";
 
 // ---------------------------------------------------------------- categories
 
@@ -30,7 +30,7 @@ function artFormLook(name: string, i: number): { icon: string; tone: string } {
   return { icon, tone: tones[i % tones.length] };
 }
 
-function CategoryFrame({ children, scrolling = false, count = 0 }: { children: React.ReactNode; scrolling?: boolean; count?: number }) {
+function CategoryFrame({ children, scrolling = false }: { children: React.ReactNode; scrolling?: boolean }) {
   return (
     <section className="categories" id="categories" data-reveal>
       <div className="container">
@@ -39,11 +39,8 @@ function CategoryFrame({ children, scrolling = false, count = 0 }: { children: R
           <Link href="/artist-list" className="link-arrow">Browse all artists <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
         </div>
         {scrolling ? (
-          // Auto-scrolls right to left (CSS only); pauses on hover / keyboard focus; a plain
-          // swipeable row with reduced motion. The cards are listed twice for a seamless loop.
-          <div className="cat-marquee">
-            <div className="cat-track" style={{ "--cat-duration": `${Math.max(count, 4) * 4}s` } as React.CSSProperties}>{children}</div>
-          </div>
+          // One row moved with previous / next arrows (no auto-scroll); swipeable on touch.
+          <CategoryScroller>{children}</CategoryScroller>
         ) : (
           <div className="cat-grid">{children}</div>
         )}
@@ -64,25 +61,30 @@ export function CategoryGridPlaceholder() {
 export async function CategoryGrid() {
   const cats = (await getHomeData())?.categories ?? [];
   if (!cats.length) return null;
-  const card = (c: (typeof cats)[number], i: number, copy: boolean) => {
+  const card = (c: (typeof cats)[number], i: number) => {
     const look = artFormLook(c.name, i);
     return (
-      <Link key={`${copy ? "b" : "a"}${c.id}`} href={`/artist-list?art_form=${c.id}`} className="cat-card"
-        {...(copy ? { "aria-hidden": true, tabIndex: -1 } : {})}>
-        <div className="cat-count">
-          <b>{c.artists.toLocaleString("en-IN")}</b>
-          <span>Verified {c.artists === 1 ? "Artist" : "Artists"}</span>
+      <Link key={c.id} href={`/artist-list?art_form=${c.id}`} className={`cat-card ${look.tone}`}>
+        <div className="cat-top">
+          <div className={`cat-count${c.artists ? "" : " is-empty"}`}>
+            <b>{c.artists.toLocaleString("en-IN")}</b>
+            <span>Verified {c.artists === 1 ? "artist" : "artists"}</span>
+          </div>
+          <div className={`cat-icon ${look.tone}`}><i className={`bi ${look.icon}`} aria-hidden="true" /></div>
         </div>
-        <div className={`cat-icon ${look.tone}`}><i className={`bi ${look.icon}`} aria-hidden="true" /></div>
-        <h3>{c.name}</h3>
-        <i className="bi bi-arrow-right cat-go" aria-hidden="true" />
+        <div className="cat-body">
+          <h3>{c.name}</h3>
+        </div>
+        <div className="cat-foot">
+          <span className="cat-view">View artists</span>
+          <span className="cat-go" aria-hidden="true"><i className="bi bi-arrow-right" /></span>
+        </div>
       </Link>
     );
   };
   return (
-    <CategoryFrame scrolling count={cats.length}>
-      {cats.map((c, i) => card(c, i, false))}
-      {cats.map((c, i) => card(c, i, true))}
+    <CategoryFrame scrolling>
+      {cats.map((c, i) => card(c, i))}
     </CategoryFrame>
   );
 }
@@ -422,18 +424,31 @@ export function CtaBand() {
  * Full-width, single-line ticker of the announcements posted by the Ministry /
  * Admin and by each Zonal Cultural Centre (console: Announcements). Each title
  * opens its detail page; "View All" opens /announcements. Pauses on hover /
- * focus; no movement for visitors who prefer reduced motion.
+ * focus and with the pause button; no movement for visitors who prefer reduced motion.
+ * Each item shows New (recent), the date, the title and who posted it (Ministry or ZCC).
  */
+/** "2026-12-03" -> "3 Dec" (read from the string itself, so no time-zone shift). */
+function shortDate(ymd: string): string {
+  const [, m, d] = ymd.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return m && d ? `${d} ${months[m - 1]}` : "";
+}
+
 export async function WhatsNewSection() {
   const items = await getAnnouncements();
   const list = (hidden: boolean) => (
     <ul className="an-track-list" aria-hidden={hidden || undefined}>
       {items.map((a) => {
+        const zcc = !!a.posted_code;
         const body = (
           <>
             {a.is_new && <span className="an-new">New</span>}
+            {a.date && <time className="an-date" dateTime={a.date}>{shortDate(a.date)}</time>}
             <span className="an-title">{a.title}</span>
-            <span className="an-by">({a.posted_code ?? "Ministry of Culture"})</span>
+            <span className={`an-by${zcc ? " is-zcc" : ""}`}>
+              <i className={`bi ${zcc ? "bi-geo-alt-fill" : "bi-bank2"}`} aria-hidden="true" />
+              {a.posted_code ?? "Ministry of Culture"}
+            </span>
             {a.link_url && <i className="bi bi-box-arrow-up-right an-ext" aria-label="(opens in a new tab)" />}
           </>
         );
@@ -454,7 +469,9 @@ export async function WhatsNewSection() {
     <section className="an-strip" id="announcements" aria-labelledby="announcements-title">
       <h2 className="an-label" id="announcements-title">
         <i className="bi bi-megaphone-fill" aria-hidden="true" /> Announcements
+        {items.length > 0 && <span className="an-count" aria-label={`${items.length} announcements`}>{items.length}</span>}
       </h2>
+      {items.length > 0 && <TickerPause />}
       <div className="an-viewport">
         {items.length ? (
           // Two copies so the line scrolls without a gap; the copy is hidden from screen readers.

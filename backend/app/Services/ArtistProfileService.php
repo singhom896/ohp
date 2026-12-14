@@ -531,11 +531,13 @@ class ArtistProfileService
             'district_id' => ['required', 'integer', Rule::exists('districts', 'id')->where('StateCode', $stateCode ?? -1)],
             'city'        => [$optionalPlace, 'string', 'max:100', 'regex:'.self::PLACE_REGEX],
             'pincode'     => [$optionalPlace, 'regex:/^[1-9][0-9]{5}$/'],
-            // A State / UT shared by several ZCCs: the artist chooses one of them.
+            // Verifying organisation: a reviewing institution (CCRT, Kalakshetra, NSD, SNA),
+            // or the ZCC of the State / UT (chosen when the State is shared by several ZCCs).
             'zcc_id'      => (function () use ($request) {
                 $ids = \App\Support\ZccScope::centresForState($request->integer('state_id') ?: null)->pluck('id')->all();
+                $allowed = array_merge($ids, \App\Support\ZccScope::institutions()->pluck('id')->all());
 
-                return count($ids) > 1 ? ['required', 'integer', Rule::in($ids)] : ['nullable'];
+                return [count($ids) > 1 ? 'required' : 'nullable', 'integer', Rule::in($allowed)];
             })(),
 
             'language_ids'   => ['nullable', 'array', 'max:20'],
@@ -1040,10 +1042,12 @@ class ArtistProfileService
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
             'limits'    => ['links' => self::MAX_LINKS, 'awards' => self::MAX_AWARDS, 'documents' => self::MAX_DOCUMENTS],
             'id_proof_types' => self::ID_PROOF_TYPES,
-            // States / UTs shared by several ZCCs => the ZCCs the artist can choose from.
+            // Verifying organisations other than the ZCC (artist's choice, sent as zcc_id).
+            'institutions' => \App\Support\ZccScope::institutions()->map(fn ($z) => ['id' => $z['id'], 'name' => "{$z['name']} ({$z['code']})"])->values(),
+            // State / UT => its ZCC(s): one is shown selected; several, the artist chooses (zcc_id).
             'state_zccs' => DB::table('zcc_states as zs')->join('zonal_cultural_centres as z', 'z.id', '=', 'zs.zcc_id')
                 ->where('z.status', 1)->orderBy('z.position')->get(['zs.state_id', 'z.id', 'z.code', 'z.name', 'z.headquarters'])
-                ->groupBy('state_id')->filter(fn ($rows) => $rows->unique('id')->count() > 1)
+                ->groupBy('state_id')
                 ->map(fn ($rows) => $rows->unique('id')->map(fn ($z) => ['id' => (int) $z->id, 'name' => "{$z->name} ({$z->code}), {$z->headquarters}"])->values()),
         ];
 

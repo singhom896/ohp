@@ -19,7 +19,7 @@ import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions, 
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { socialErrors, socialPayload, toSocialLinks, type SocialLink } from "@/lib/social";
 import SocialLinksEditor from "@/components/common/SocialLinksEditor";
-import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, type Attempts } from "../ui/ArtistStatus";
+import { ArtistStatusBadge, AttemptsNotice, type Attempts } from "../ui/ArtistStatus";
 
 // ------------------------------------------------------------------ types
 
@@ -57,6 +57,8 @@ type Payload = {
     districts: (IdName & { state_id: number })[];
     /** States / UTs shared by several ZCCs (state id => ZCCs the artist chooses from). */
     state_zccs?: Record<string, IdName[]>;
+    /** Reviewing institutions the artist may choose instead of the ZCC (CCRT, Kalakshetra, NSD, SNA). */
+    institutions?: IdName[];
     languages: IdName[];
     art_forms: IdName[];
     sub_art_forms?: (IdName & { parent_id: number })[];
@@ -228,7 +230,21 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const [busy, setBusy] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const set = (k: string) => (val: string | boolean | string[]) => setV((cur) => ({ ...cur, [k]: val }));
+  // Changing a field clears its own error from the last save attempt.
+  const clearErr = (k: string) => setErrors((cur) => {
+    if (!cur[k]) return cur;
+    const next = { ...cur };
+    delete next[k];
+    return next;
+  });
+  const set = (k: string) => (val: string | boolean | string[]) => {
+    setV((cur) => ({ ...cur, [k]: val }));
+    clearErr(k);
+  };
+  const setFile = (k: string, f: File | null) => {
+    setFiles((cur) => ({ ...cur, [k]: f }));
+    clearErr(k);
+  };
   const text = (k: string) => asText(v[k]);
   const list = (k: string) => asList(v[k]);
   const err = (k: string) => errors[k]?.[0];
@@ -236,6 +252,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   // ---- dependent options
   const districts = o.districts.filter((d) => String(d.state_id) === text("state_id"));
   const zccChoices = o.state_zccs?.[text("state_id")] ?? [];
+  // Verifying organisation: a reviewing institution (its id is sent as zcc_id) or "zcc" (the State's ZCC).
+  const institutions = o.institutions ?? [];
+  const isInstitution = (id: string) => institutions.some((i) => String(i.id) === id);
+  const verifier = isInstitution(text("zcc_id")) ? text("zcc_id") : "zcc";
+  const byZcc = verifier === "zcc";
   const subArtForms = (o.sub_art_forms ?? []).filter((s) => String(s.parent_id) === text("art_form_id"));
   // Performance languages are asked only for a vocal art form (same list as BookingService::VOCAL_SUB_ART_FORMS).
   const isVocal = (id: string) => (o.sub_art_forms ?? []).some((x) => String(x.id) === id && ["hindustani vocal", "carnatic vocal"].includes(x.name.trim().toLowerCase()));
@@ -261,7 +282,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     if (!/^[6-9]\d{9}$/.test(text("mobile"))) e.mobile = ["Enter a valid 10-digit Indian mobile number."];
     need("state_id", "State / Union Territory");
     need("district_id", "District");
-    if (zccChoices.length > 1) need("zcc_id", "Zonal Cultural Centre");
+    if (byZcc && zccChoices.length > 1) need("zcc_id", "Zonal Cultural Centre");
     need("city", type === "individual" ? "City / Town / Village" : "City / Town"); need("pincode", "PIN code");
     if (type !== "individual") { need("address", "Address"); need("designation", "Designation"); }
     if (text("pincode") && !/^[1-9]\d{5}$/.test(text("pincode"))) e.pincode = ["Enter a valid 6-digit PIN code."];
@@ -379,17 +400,30 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     <>
       <Col>
         <SelectInput name="state_id" label="State / Union Territory" icon="bi-map" required value={text("state_id")}
-          onChange={(val) => setV((cur) => ({ ...cur, state_id: val, district_id: "", zcc_id: "" }))} options={toOptions(o.states)} placeholder="Select State / UT" error={err("state_id")} />
+          onChange={(val) => setV((cur) => ({ ...cur, state_id: val, district_id: "", zcc_id: byZcc ? "" : cur.zcc_id }))} options={toOptions(o.states)} placeholder="Select State / UT" error={err("state_id")} />
       </Col>
       <Col>
         <SelectInput name="district_id" label="District" icon="bi-geo" required value={text("district_id")} onChange={set("district_id")}
           options={toOptions(districts)} placeholder={text("state_id") ? "Select District" : "Select State / UT first"} disabled={!text("state_id")} error={err("district_id")} />
       </Col>
-      {zccChoices.length > 1 && (
+      {/* Who verifies the profile: CCRT, Kalakshetra, NSD, SNA, or the Zonal Cultural Centre. */}
+      {institutions.length > 0 && (
         <Col>
-          <SelectInput name="zcc_id" label="Zonal Cultural Centre" icon="bi-bank" required value={text("zcc_id")} onChange={set("zcc_id")}
-            options={toOptions(zccChoices)} placeholder="Select ZCC" error={err("zcc_id")}
-            help="Your State / UT is covered by more than one ZCC. The ZCC you choose reviews your registration and profile updates." />
+          <SelectInput name="verifier" label="Verifying Organisation" icon="bi-patch-check" required value={verifier}
+            onChange={(val) => setV((cur) => ({ ...cur, zcc_id: val === "zcc" ? "" : val }))}
+            options={[...toOptions(institutions), { value: "zcc", label: "Zonal Cultural Centre (ZCC)" }]} error={byZcc ? undefined : err("zcc_id")}
+            help="This organisation reviews and approves your profile." />
+        </Col>
+      )}
+      {/* One ZCC for the State / UT: shown and selected (read-only). Several: the artist chooses. */}
+      {byZcc && zccChoices.length > 0 && (
+        <Col>
+          <SelectInput name="zcc_id" label="Zonal Cultural Centre" icon="bi-bank" required
+            value={zccChoices.length === 1 ? String(zccChoices[0].id) : text("zcc_id")} onChange={set("zcc_id")}
+            options={toOptions(zccChoices)} placeholder="Select ZCC" error={err("zcc_id")} disabled={zccChoices.length === 1}
+            help={zccChoices.length === 1
+              ? "The ZCC for your State / UT. It reviews your registration and profile updates."
+              : "Your State / UT is covered by more than one ZCC. The ZCC you choose reviews your registration and profile updates."} />
         </Col>
       )}
       <Col>
@@ -512,7 +546,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       <Col size="col-lg-6">
         <FileInput name="identity_document" label="Copy of the Identity Proof" required={!fileUrl("identity_document")} maxSizeMb={2} accept=".pdf,.jpg,.jpeg,.png"
           help="PDF/JPG/PNG, max 2 MB. Voter ID, Driving Licence, Passport or PAN Card." currentUrl={fileUrl("identity_document")} currentLabel="View current document"
-          error={err("identity_document")} onChange={(f) => setFiles((c) => ({ ...c, identity_document: f[0] ?? null }))} />
+          error={err("identity_document")} onChange={(f) => setFile("identity_document", f[0] ?? null)} />
       </Col>
     </>
   );
@@ -568,7 +602,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
         </div>
       ) : !data.profile_completed ? (
         <>
-          {data.verified_status !== 1 && <CompleteProfileNotice zccName={data.zcc_name} />}
           <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />Complete your profile so organisers can discover you. Fields marked <span className="text-danger">*</span> are required.</div>
         </>
       ) : null}
@@ -711,7 +744,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               <Col size="col-lg-6">
                 <PhotoField name="profile_photo" label="Profile Photograph" required round current={fileUrl("profile_photo")}
                   help="Mandatory: a clear, recent photograph of yourself (not a logo, poster or scenery). JPG/JPEG/PNG, max 2 MB."
-                  file={files.profile_photo ?? null} onChange={(f) => setFiles((c) => ({ ...c, profile_photo: f }))} error={err("profile_photo")} />
+                  file={files.profile_photo ?? null} onChange={(f) => setFile("profile_photo", f)} error={err("profile_photo")} />
               </Col>
               <Col size="col-lg-6">
                 <TextInput name="institutional_affiliation" label="Institution / Cultural Group Affiliation" icon="bi-bank" value={text("institutional_affiliation")}
@@ -793,7 +826,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               <Col size="col-lg-6">
                 <PhotoField name="profile_photo" label="Group Photograph" required current={fileUrl("profile_photo")}
                   help="Mandatory: a clear photograph of the group members (not a logo or poster). JPG/JPEG/PNG, max 2 MB."
-                  file={files.profile_photo ?? null} onChange={(f) => setFiles((c) => ({ ...c, profile_photo: f }))} error={err("profile_photo")} />
+                  file={files.profile_photo ?? null} onChange={(f) => setFile("profile_photo", f)} error={err("profile_photo")} />
               </Col>
               {documentsField}
             </Section>
@@ -911,11 +944,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
             <Section icon="bi-folder2-open" title="Institutional Portfolio">
               <Col size="col-lg-6">
                 <PhotoField name="institution_logo" label="Organisation Logo" maxSizeMb={5} help="JPG/JPEG/PNG, max 5 MB." current={fileUrl("institution_logo")}
-                  file={files.institution_logo ?? null} onChange={(f) => setFiles((c) => ({ ...c, institution_logo: f }))} error={err("institution_logo")} />
+                  file={files.institution_logo ?? null} onChange={(f) => setFile("institution_logo", f)} error={err("institution_logo")} />
               </Col>
               <Col size="col-lg-6">
                 <FileInput name="brochure" label="Brochure / Organisation Profile" maxSizeMb={5} accept=".pdf" help="PDF, max 5 MB." currentUrl={fileUrl("brochure")}
-                  currentLabel="View current brochure" error={err("brochure")} onChange={(f) => setFiles((c) => ({ ...c, brochure: f[0] ?? null }))} />
+                  currentLabel="View current brochure" error={err("brochure")} onChange={(f) => setFile("brochure", f[0] ?? null)} />
               </Col>
               <div className="col-12">
                 <TextArea name="major_events" label="Major Events / Programmes Organised" rows={4} value={text("major_events")} onChange={set("major_events")} error={err("major_events")} />

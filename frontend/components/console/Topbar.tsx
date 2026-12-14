@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useConsole } from "@/context/ConsoleContext";
 import { http } from "@/lib/api/http";
+import { switchAccount } from "@/lib/auth/switch-account";
+import { failure } from "./ui/alerts";
 
 /** Unread in-app notifications; refreshed on navigation and every 2 minutes. */
 function useUnreadCount(enabled: boolean): number {
@@ -30,6 +32,7 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
   const { user, logout } = useAuth();
   const { base, can, status } = useConsole();
   const [signingOut, setSigningOut] = useState(false);
+  const [switching, setSwitching] = useState<number | null>(null);
   const unread = useUnreadCount(status === "ready" && can("/notifications"));
 
   return (
@@ -119,6 +122,45 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
                   </span>
                 </li>
               )}
+              {/* Individual Artist + the Artist Groups it owns: one login, switch between them. */}
+              {(user?.accounts?.length ?? 0) > 1 && (
+                <>
+                  <li>
+                    <hr className="dropdown-divider" />
+                  </li>
+                  <li>
+                    <h6 className="dropdown-header fs-7">Switch account</h6>
+                  </li>
+                  {user!.accounts!.map((a) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        className={`dropdown-item d-flex align-items-center fs-7 ${a.current ? "active" : "text-black"}`}
+                        disabled={a.current || switching !== null}
+                        aria-current={a.current ? "true" : undefined}
+                        onClick={async () => {
+                          setSwitching(a.id);
+                          try {
+                            await switchAccount(a.id);
+                          } catch (e) {
+                            setSwitching(null);
+                            await failure(e);
+                          }
+                        }}
+                      >
+                        <i className={`bi ${a.role === "Artist Group" ? "bi-people" : "bi-person"} fs-5 me-2`} />
+                        <span className="d-flex flex-column lh-sm">
+                          <span>{a.name}</span>
+                          <small className={a.current ? "" : "text-muted"}>
+                            {switching === a.id ? "Switching…" : `${a.role}${a.regno ? ` · ${a.regno}` : ""}`}
+                          </small>
+                        </span>
+                        {a.current && <i className="bi bi-check2 ms-auto" aria-hidden="true" />}
+                      </button>
+                    </li>
+                  ))}
+                </>
+              )}
               <li>
                 <hr className="dropdown-divider" />
               </li>
@@ -128,12 +170,15 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
                   <span>Update Profile</span>
                 </Link>
               </li>
-              <li>
-                <Link className="dropdown-item d-flex align-items-center fs-7 text-black" href={`${base}/change-password`}>
-                  <i className="bi bi-pencil-square fs-5 me-2" />
-                  <span>Change Password</span>
-                </Link>
-              </li>
+              {/* A group opened from its owner's login has no password of its own. */}
+              {!user?.linked_account && (
+                <li>
+                  <Link className="dropdown-item d-flex align-items-center fs-7 text-black" href={`${base}/change-password`}>
+                    <i className="bi bi-pencil-square fs-5 me-2" />
+                    <span>Change Password</span>
+                  </Link>
+                </li>
+              )}
               <li>
                 <button
                   type="button"

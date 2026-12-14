@@ -10,6 +10,8 @@ class MenuItem extends Model
         'title',
         'target',
         'url',
+        'description', // one line under a child menu in the header drop-down
+        'icon',        // Bootstrap Icons class for it, e.g. bi-images
         'parent_id',
         'order_index',
         'footer_order', // Footer Menu has its own order (order_index = Main Menu)

@@ -60,9 +60,13 @@ export default function ResourceForm({ config, id }: Props) {
 
   const set = (field: FieldDef, value: unknown) => {
     setValues((v) => {
-      const next = { ...v, [field.name]: value };
+      let next: Values = { ...v, [field.name]: value };
       for (const r of field.resets ?? []) next[r] = "";
-      return next;
+      if (field.onSelect) {
+        const opts: Option[] = field.optionsFrom ? options[field.name] ?? [] : field.options ?? [];
+        next = field.onSelect(opts.find((o) => String(o.value) === String(value)), next, v);
+      }
+      return config.derive ? config.derive(next, ctx) : next;
     });
   };
 

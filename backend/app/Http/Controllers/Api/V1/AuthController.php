@@ -34,6 +34,8 @@ use Tymon\JWTAuth\Exceptions\TokenExpiredException;
  *   POST /api/v1/auth/refresh   (Bearer, may be expired)    -> new token + user
  *   GET  /api/v1/auth/me        (Bearer)                    -> user
  *   POST /api/v1/auth/logout    (Bearer)                    -> revokes token
+ *   POST /api/v1/auth/switch-account { account_id } (Bearer) -> token + user of a
+ *                               linked account (Individual Artist <-> the groups it owns)
  */
 class AuthController extends Controller
 {
@@ -65,7 +67,9 @@ class AuthController extends Controller
         $login = trim($data['login']);
         $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
 
-        $query = User::with('role');
+        // Groups owned by an Individual Artist share the owner's mobile and are
+        // reached only through the owner's login (POST auth/switch-account).
+        $query = User::with('role')->whereNull('owner_user_id');
         $isEmail
             ? $query->whereRaw('LOWER(email) = ?', [mb_strtolower($login)])
             : $query->where('mobile', $login);
@@ -420,6 +424,47 @@ class AuthController extends Controller
         return $this->tokenResponse($token, $user, 'Token refreshed.');
     }
 
+    /**
+     * Switch the session to a linked account: an Individual Artist and the
+     * Artist Groups it owns share one login. The current token is revoked and
+     * a token for the chosen account is returned.
+     */
+    public function switchAccount(Request $request): JsonResponse
+    {
+        $data = $request->validate(['account_id' => ['required', 'integer']]);
+        $current = $request->user();
+
+        $target = $current->linkedAccounts()->firstWhere('id', (int) $data['account_id']);
+        if (! $target) {
+            return $this->error('You cannot switch to this account.', 403, 'forbidden');
+        }
+        if ((int) $target->id === (int) $current->id) {
+            return $this->error('You are already using this account.', 422, 'validation_error');
+        }
+        $target->loadMissing('role');
+        if ($reason = $target->accountBlockReason()) {
+            return $this->error($reason, 403, 'account_blocked');
+        }
+
+        $guard = auth('api');
+        $old = $guard->getToken();
+        $token = $guard->login($target);
+        if ($old) {
+            try {
+                $guard->setToken($old)->invalidate(true);
+            } catch (JWTException) {
+                // Already invalid - nothing to revoke.
+            }
+        }
+
+        LoginHistory::where('user_id', $current->id)->whereNull('logged_out_at')->latest('id')->limit(1)
+            ->update(['logged_out_at' => now()]);
+        $target->forceFill(['last_login_at' => now()])->save();
+        $this->recordLogin($request, $target);
+
+        return $this->tokenResponse((string) $token, $target, 'Switched to '.($target->account_name ?: $target->full_name).'.');
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $userId = $request->user()?->id;
@@ -467,7 +512,8 @@ class AuthController extends Controller
             'id'        => $user->id,
             'regno'     => $user->regno,
             'name'      => $name,
-            'email'     => $user->email,
+            // An owned group has no login email of its own: show the owner's.
+            'email'     => $user->email ?: $user->owner?->email,
             'mobile'    => $user->mobile,
             'role'      => [
                 'id'   => (int) $user->role_id,
@@ -478,7 +524,31 @@ class AuthController extends Controller
             // waiting for review) the Next.js artist console only opens My Profile.
             'profile_completed' => (bool) $user->profile_completed,
             'profile_pending'   => $this->profilePending($user),
+            // Accounts this login can switch between (Individual Artist + its groups).
+            'accounts'          => $this->accountsPayload($user),
+            // Group opened from its owner's login: no password / login of its own.
+            'linked_account'    => (bool) $user->owner_user_id,
         ];
+    }
+
+    /** @return list<array<string, mixed>> empty unless the login has more than one account */
+    private function accountsPayload(User $user): array
+    {
+        if (! in_array((int) $user->role_id, [5, 6], true)) {
+            return [];
+        }
+        $accounts = $user->linkedAccounts();
+        if ($accounts->count() < 2) {
+            return [];
+        }
+
+        return $accounts->map(fn (User $a) => [
+            'id'      => $a->id,
+            'regno'   => $a->regno,
+            'name'    => $a->account_name ?: ($a->full_name ?: trim(($a->firstname ?? '').' '.($a->lastname ?? ''))),
+            'role'    => $a->role?->name ?? ((int) $a->role_id === 6 ? 'Artist Group' : 'Artist'),
+            'current' => (int) $a->id === (int) $user->id,
+        ])->values()->all();
     }
 
     /** Artist with an incomplete profile whose update request is waiting for review. */

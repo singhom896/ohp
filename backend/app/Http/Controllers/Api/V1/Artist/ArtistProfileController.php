@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1\Artist;
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
-use App\Models\ArtistProfileRevisionEvent as RevisionEvent;
 use App\Models\User;
 use App\Services\ArtistProfileService;
 use App\Services\ArtistRevisionService;
@@ -73,16 +72,7 @@ class ArtistProfileController extends Controller
                     $this->resubmitAfterChanges($user);
                 }
                 // My Application > History: every save before the first approval is recorded too.
-                RevisionEvent::query()->create([
-                    'revision_id' => null, 'user_id' => $user->id, 'actor_id' => $user->id,
-                    'action' => match (true) {
-                        $wasChangesRequested => 'profile_resubmitted',
-                        ! $wasCompleted      => 'profile_submitted',
-                        default              => 'profile_updated',
-                    },
-                    'changes' => $this->profiles->changesBetween($base, $snapshot),
-                    'ip_address' => $request->ip(),
-                ]);
+                $this->revisions->recordDirectSave($user, $this->profiles->changesBetween($base, $snapshot), $wasCompleted, $wasChangesRequested, $request->ip());
             }
         } catch (Throwable $e) {
             foreach ($stored as $path) {
@@ -145,9 +135,9 @@ class ArtistProfileController extends Controller
             'type'            => $type,
             'type_label'      => ArtistProfileService::TYPE_LABELS[$type],
             'regno'           => $user->regno,
-            'email'           => $user->email,
+            'email'           => $user->email ?: $user->owner?->email, // owned group: its owner's login email
             // Verified email / mobile are read-only on the form (and enforced on save).
-            'email_verified'  => (bool) $user->email_verified_at,
+            'email_verified'  => (bool) ($user->email ? $user->email_verified_at : $user->owner?->email_verified_at),
             'mobile_verified' => (bool) ($user->mobile_verified_at && $user->mobile),
             'verified_status' => $user->verified_status === null ? null : (int) $user->verified_status,
             'changes_requested' => (int) $user->verified_status === 3

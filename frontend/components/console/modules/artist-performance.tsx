@@ -125,7 +125,7 @@ function ScheduleForm({ artistId, open, centres, onClose, onSaved }: SchedulePro
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const extra: Record<string, string[]> = {};
-    if (form.date && form.time && new Date(`${form.date}T${form.time}`) <= new Date()) extra.time = ["Choose a date and time in the future."];
+    if (form.date && form.time && new Date(`${form.date}T${form.time}`) <= new Date()) extra.scheduled_at = ["Choose a date and time in the future."];
     if (!validateBeforeSubmit(e.currentTarget, setErrors, { extra })) return;
     setBusy(true);
     setErrors({});
@@ -145,10 +145,13 @@ function ScheduleForm({ artistId, open, centres, onClose, onSaved }: SchedulePro
     <form onSubmit={save} noValidate {...liveCheck(setErrors)}>
       <FormErrorNote errors={errors} className="mb-2" />
       <div className="row g-2">
-        <div className="col-md-4"><SelectInput name="mode" label="Mode" required value={form.mode} onChange={set("mode")} error={err("mode")}
+        <div className="col-md-6"><SelectInput name="mode" label="Mode" required value={form.mode} onChange={set("mode")} error={err("mode")}
           options={[{ value: "physical", label: "Physical" }, { value: "online", label: "Online" }]} /></div>
-        <div className="col-md-4"><TextInput name="date" label="Date" type="date" required min={todayIso()} value={form.date} onChange={set("date")} error={err("date")} /></div>
-        <div className="col-md-4"><TextInput name="time" label="Time" type="time" required value={form.time} onChange={set("time")} error={err("time")} /></div>
+        {/* One date-and-time box; the API still receives date and time separately. */}
+        <div className="col-md-6"><TextInput name="scheduled_at" label="Date & Time" type="datetime-local" required min={`${todayIso()}T00:00`} max="9999-12-31T23:59"
+          value={form.date && form.time ? `${form.date}T${form.time}` : ""}
+          onChange={(val) => { const [date = "", time = ""] = val.split("T"); setForm((f) => ({ ...f, date, time: time.slice(0, 5) })); }}
+          error={err("scheduled_at") ?? err("date") ?? err("time")} /></div>
         <div className="col-md-6">
           {form.mode === "online" ? (
             <TextInput name="meeting_link" label="Meeting Link" type="url" placeholder="https://" required pattern="https://.+" title="Enter a meeting link starting with https://." maxLength={2048} value={form.meeting_link} onChange={set("meeting_link")} error={err("meeting_link")} />

@@ -66,6 +66,24 @@ class ArtistRevisionService
     }
 
     /** Latest remarks of a rejected first registration (users.verified_status = 2). */
+    /**
+     * My Application > History: a save before the first approval (written directly,
+     * no update request) is recorded too. Shared by the web and the mobile API.
+     */
+    public function recordDirectSave(User $user, array $changes, bool $wasCompleted, bool $wasChangesRequested, ?string $ip): void
+    {
+        RevisionEvent::query()->create([
+            'revision_id' => null, 'user_id' => $user->id, 'actor_id' => $user->id,
+            'action' => match (true) {
+                $wasChangesRequested => 'profile_resubmitted',
+                ! $wasCompleted      => 'profile_submitted',
+                default              => 'profile_updated',
+            },
+            'changes' => $changes,
+            'ip_address' => $ip,
+        ]);
+    }
+
     public function initialRejection(User $user): ?string
     {
         return (int) $user->verified_status === 2

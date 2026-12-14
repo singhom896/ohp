@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Artist Group (role 6) "Artist Members" (module /group-members). Only
+ * Artist Group (role 6) "Group Members" (module /group-members). Only
  * registered Individual Artists can be added, found by their Registration ID.
  *
  *   GET    /artist/group-members                  members + roles
@@ -81,7 +81,7 @@ class GroupMemberController extends Controller
     private function group(Request $request): User
     {
         $user = $request->user();
-        abort_unless($user && (int) $user->role_id === 6, 403, 'Artist Members are available to Artist Group accounts only.');
+        abort_unless($user && (int) $user->role_id === 6, 403, 'Group Members are available to Artist Group accounts only.');
 
         return $user;
     }

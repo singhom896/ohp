@@ -141,22 +141,36 @@ export const { List: ContentList, Create: ContentCreate, Edit: ContentEdit } = m
     entity: "Content",
     defaults: { title: "", menu: "", cktext: "", status: "1" },
     fromItem: (i) => ({ ...i, menu: String(i.menu ?? ""), status: String(i.status) }),
+    // Menu first: choosing it fills the Title with the menu's name, as long as the
+    // Title is empty or still the name filled from the previous menu (not typed over).
+    toPayload: (v) => {
+      const payload = { ...v };
+      delete payload._auto_title;
+      return payload;
+    },
     fields: [
-      { name: "title", label: "Title", type: "text", icon: "bi-type", required: true, maxLength: 255, col: "col-lg-5" },
       {
         name: "menu",
         label: "Menu",
         type: "select",
         icon: "bi-list",
         required: true,
-        col: "col-lg-4",
+        col: "col-lg-5",
         emptyOption: "Select Menu",
         optionsFrom: {
           // Menus without content, plus this item's own menu when editing.
           url: (v) => `/content/menus${v.id ? `?content_id=${v.id}` : ""}`,
           pick: (d) => toOptions((d as { menus: unknown }).menus, "title"),
         },
+        onSelect: (opt, next, prev) => {
+          const prevTitle = String(prev.title ?? "").trim();
+          if (prevTitle && prevTitle !== prev._auto_title) return next;
+          // "About Us → Centre for Cultural Resources and Training" -> the menu's own name.
+          const name = opt ? opt.label.split("→").pop()!.trim() : "";
+          return { ...next, title: name, _auto_title: name };
+        },
       },
+      { name: "title", label: "Title", type: "text", icon: "bi-type", required: true, maxLength: 255, col: "col-lg-4" },
       { ...statusField(), col: "col-lg-3" },
       {
         name: "cktext",

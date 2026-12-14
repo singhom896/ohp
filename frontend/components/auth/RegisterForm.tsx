@@ -281,6 +281,21 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
     setFieldErrors(submitted ? validate(t, values, otp, files) : {});
   };
 
+  // Choosing "Artist Group" first asks "Are you an Artist?": an artist registers
+  // (or logs in) as an Individual Artist and creates the group from the
+  // dashboard (My Artist Groups), so the group shares their login.
+  const [artistAsk, setArtistAsk] = useState<null | "ask" | "artist">(null);
+  const chooseType = (t: AccountType) => {
+    if (t === "group" && accountType !== "group") setArtistAsk("ask");
+    else switchType(t);
+  };
+  useEffect(() => {
+    if (!artistAsk) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setArtistAsk(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [artistAsk]);
+
   const setToken = (channel: "email" | "mobile", token: string) => {
     if (channel === "email") setEmailToken(token);
     else setMobileToken(token);
@@ -626,11 +641,11 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
               tabIndex={0}
               aria-checked={accountType === t.id}
               className={`type-card${accountType === t.id ? " selected" : ""}`}
-              onClick={() => switchType(t.id)}
+              onClick={() => chooseType(t.id)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  switchType(t.id);
+                  chooseType(t.id);
                 }
               }}
             >
@@ -838,6 +853,69 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
           </div>
         </div>
       </div>
+
+      {artistAsk && (
+        <div
+          className="overlay show artist-ask"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setArtistAsk(null);
+          }}
+        >
+          <div className="success-modal" role="dialog" aria-modal="true" aria-labelledby="artist-ask-title">
+            <button type="button" className="ask-close" aria-label="Close" onClick={() => setArtistAsk(null)}>×</button>
+            <div className="modal-top">
+              <div className="check-icon" aria-hidden="true">?</div>
+              <h2 id="artist-ask-title">Are you an Artist?</h2>
+              <p>
+                {artistAsk === "ask"
+                  ? "Do you perform as an artist yourself?"
+                  : "Register or log in as an Individual Artist. You can then create and manage your Artist Group from your dashboard with the same login."}
+              </p>
+            </div>
+            <div className="modal-body">
+              {artistAsk === "ask" ? (
+                <>
+                  <div className="modal-note">
+                    Artists first register as an <b>Individual Artist</b> and then create their group from <b>My Artist Groups</b> in the dashboard. Choose <b>No</b> to register a group account without an individual artist profile.
+                  </div>
+                  <div className="modal-actions">
+                    <button
+                      className="ok-outline"
+                      type="button"
+                      onClick={() => {
+                        setArtistAsk(null);
+                        switchType("group");
+                      }}
+                    >
+                      No, register as Artist Group
+                    </button>
+                    <button className="ok" type="button" autoFocus onClick={() => setArtistAsk("artist")}>
+                      Yes, I am an Artist
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="modal-actions">
+                  <button className="ok-outline" type="button" onClick={() => router.push("/login")}>
+                    Login
+                  </button>
+                  <button
+                    className="ok"
+                    type="button"
+                    autoFocus
+                    onClick={() => {
+                      setArtistAsk(null);
+                      switchType("artist");
+                    }}
+                  >
+                    Register as Individual Artist
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <PolicyModal slug={policy} onChange={setPolicy} onClose={closePolicy} />
     </>

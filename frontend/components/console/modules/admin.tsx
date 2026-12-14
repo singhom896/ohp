@@ -10,7 +10,7 @@ import ResourceList from "../crud/ResourceList";
 import { countryField, dash, formatDate, GENDER_OPTIONS, regionField, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
 import StatusSwitch from "../ui/StatusSwitch";
-import type { ListConfig } from "../crud/types";
+import type { ListConfig, Values } from "../crud/types";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -256,14 +256,85 @@ const menusList = (parentId: string | null): ListConfig<Row> => ({
   ],
 });
 
+/**
+ * Icons a child menu can show in the website's header drop-down (Bootstrap Icons).
+ * Shown with the icon itself in a searchable list (search by name or icon class).
+ */
+const MENU_ICONS = ([
+  ["bi-stars", "Stars (about / highlights)"],
+  ["bi-info-circle", "Information"],
+  ["bi-bank2", "Ministry / government"],
+  ["bi-building", "Building / office"],
+  ["bi-geo-alt", "Location / centres"],
+  ["bi-map", "Map / States"],
+  ["bi-people", "People / artists"],
+  ["bi-person-badge", "Artist profile"],
+  ["bi-person-plus", "Register / join"],
+  ["bi-palette", "Palette / art forms"],
+  ["bi-music-note-beamed", "Music"],
+  ["bi-person-arms-up", "Dance"],
+  ["bi-mask", "Theatre / drama"],
+  ["bi-flower1", "Folk / tradition"],
+  ["bi-brush", "Painting / craft"],
+  ["bi-easel", "Easel / workshop"],
+  ["bi-mortarboard", "Training / learning"],
+  ["bi-briefcase", "Briefcase / opportunities"],
+  ["bi-people-fill", "Partners / organisers"],
+  ["bi-award", "Awards / recognition"],
+  ["bi-calendar-event", "Calendar / events"],
+  ["bi-megaphone", "Megaphone / announcements"],
+  ["bi-bell", "Notifications"],
+  ["bi-newspaper", "Newspaper / bulletin"],
+  ["bi-images", "Photos / gallery"],
+  ["bi-camera", "Camera"],
+  ["bi-camera-video", "Video"],
+  ["bi-play-circle", "Play / watch"],
+  ["bi-file-earmark-text", "Document / publication"],
+  ["bi-file-earmark-pdf", "PDF"],
+  ["bi-download", "Downloads"],
+  ["bi-journal-text", "Guidelines / notes"],
+  ["bi-question-circle", "Question / FAQ"],
+  ["bi-life-preserver", "Help"],
+  ["bi-headset", "Support / helpdesk"],
+  ["bi-envelope", "Email / contact"],
+  ["bi-telephone", "Phone"],
+  ["bi-chat-dots", "Feedback / chat"],
+  ["bi-shield-check", "Policy / security"],
+  ["bi-universal-access", "Accessibility"],
+  ["bi-diagram-3", "Sitemap"],
+  ["bi-link-45deg", "Link"],
+  ["bi-box-arrow-up-right", "External link"],
+] as const).map(([value, label]) => ({ value, label, icon: value }));
+
+/** Same as Laravel's Str::slug for Latin text: "Sangeet Natak Akademi (SNA)" -> "sangeet-natak-akademi-sna". */
+const slugify = (s: string) =>
+  s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/@/g, "-at-").replace(/_/g, "-").replace(/[^a-z0-9\s-]/g, "").replace(/[\s-]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Page Type Content with a /content/... URL (or none yet): the URL follows the title. */
+const isContentPageUrl = (v: Values) => String(v.page_type) === "2" && (!v.url || /^\/?content\//i.test(String(v.url)));
+
 const menusCrud = makeCrud<Row>(menusList(null), {
   endpoint: "/menus",
   listHref: "/admin/menus",
   entity: "Menu Item",
-  defaults: { title: "", url: "", parent: "", target: "_self", page_type: "", menu_type: "", ordering: "", status: "1" },
+  // Content page: URL = /content/{title-slug}; the server makes it unique if needed.
+  // A content menu on a page of its own (e.g. /about-us) keeps its URL when edited.
+  derive: (v, ctx) => {
+    if (String(v.page_type) !== "2" || (ctx.editing && !isContentPageUrl(v))) return v;
+    return { ...v, url: `/content/${slugify(String(v.title ?? "")) || "page"}` };
+  },
+  defaults: { title: "", url: "", parent: "", description: "", icon: "", target: "_self", page_type: "", menu_type: "", ordering: "", status: "1" },
   fields: [
-    { name: "title", label: "Title", type: "text", pattern: "[A-Za-z ]+", patternMessage: "Use letters and spaces only.", icon: "bi-type", required: true },
-    { name: "url", label: "URL", type: "text", icon: "bi-link-45deg", required: true },
+    // Letters (any script), digits, spaces and common punctuation (same rule as MenuController); no < > { } ; \ =.
+    { name: "title", label: "Title", type: "text", pattern: "[\\p{L}\\p{M}\\p{N}\\s\\(\\)\\.,&'\\/:\\+!\\?#@%\"\\-]+", patternMessage: "Use letters, numbers, spaces and ( ) . , & ' - / : + ! ? # @ % \" only.", icon: "bi-type", required: true, maxLength: 100 },
+    { name: "page_type", label: "Page Type", type: "select", icon: "bi-file-earmark", required: true, options: PAGE_TYPES, emptyOption: "Select Page Type" },
+    {
+      name: "url", label: "URL", type: "text", icon: "bi-link-45deg", required: true,
+      // Content pages: built from the title (derive below), not typed.
+      disabledIf: (v) => isContentPageUrl(v),
+      help: "Page Type Content: /content/{title} is filled in from the title.",
+    },
     {
       name: "parent",
       label: "Parent Menu",
@@ -274,6 +345,27 @@ const menusCrud = makeCrud<Row>(menusList(null), {
         url: (v) => `/menus/options${v.id ? `?exclude_id=${v.id}` : ""}`,
         pick: (d) => toOptions((d as { parents: unknown }).parents, "title"),
       },
+    },
+    // Header mega menu text: for a child menu, the line under its title; for a main menu with
+    // child menus, the introduction shown beside its links.
+    {
+      name: "description",
+      label: "Description",
+      type: "text",
+      icon: "bi-card-text",
+      maxLength: 120,
+      placeholder: "e.g. Upcoming workshops by the ZCCs",
+      help: "Header drop-down: shown under a child menu, or as the introduction of a main menu that has child menus.",
+    },
+    {
+      name: "icon",
+      label: "Icon",
+      type: "select",
+      icon: "bi-emoji-smile",
+      options: MENU_ICONS,
+      searchable: true,
+      emptyOption: "Default icon",
+      help: "Shown beside this menu in the header drop-down.",
     },
     {
       name: "target",
@@ -286,7 +378,6 @@ const menusCrud = makeCrud<Row>(menusList(null), {
         { value: "_blank", label: "_blank" },
       ],
     },
-    { name: "page_type", label: "Page Type", type: "select", icon: "bi-file-earmark", required: true, options: PAGE_TYPES, emptyOption: "Select Page Type" },
     { name: "menu_type", label: "Menu Type", type: "select", icon: "bi-menu-button-wide", required: true, options: MENU_TYPES, emptyOption: "Select Menu Type" },
     { name: "ordering", label: "Order (Main Menu)", type: "number", icon: "bi-sort-numeric-down", required: true, help: "Footer Menu order: use Manage Menu Ordering." },
     statusField(),

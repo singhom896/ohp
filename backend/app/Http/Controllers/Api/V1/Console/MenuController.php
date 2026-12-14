@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1\Console;
 
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Models\Content;
 use App\Models\MenuItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** Public website menus (menu_items). Mirrors Backend\MenuController. */
@@ -46,6 +48,7 @@ class MenuController extends Controller
 
         return $this->success(['item' => [
             'id' => $m->id, 'title' => $m->title, 'url' => $m->url, 'parent' => $m->parent_id ? (string) $m->parent_id : '',
+            'description' => (string) ($m->description ?? ''), 'icon' => (string) ($m->icon ?? ''),
             'target' => $m->target, 'page_type' => (string) $m->type, 'menu_type' => (string) ($m->menu_type ?? ''),
             'ordering' => $m->order_index, 'status' => (string) (int) $m->active,
         ]]);
@@ -198,39 +201,67 @@ class MenuController extends Controller
         $q = MenuItem::query()->where($flag, 1)
             ->orderByRaw("COALESCE({$orderCol}, 100000 + order_index)")->orderBy('id');
         $rows = ($lock ? $q->lockForUpdate() : $q)->get();
+        // Footer Menu: a child whose parent is not in the footer is a link of its own
+        // there (as on the website, PublicContentController::menuTree).
+        $this->orphansAreTop = $menu === 'footer';
+        $this->menuIds = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();
         $tops = $rows->filter(fn ($m) => $this->isTop($m))->pluck('id')->all();
         $kept = $rows->filter(fn ($m) => $this->isTop($m) || in_array((int) $m->parent_id, $tops, true))->values();
 
         return [$kept, $rows->count() - $kept->count()];
     }
 
+    /** Set by menuItems(): ids in the menu being ordered, and whether its orphaned children are top level. */
+    private array $menuIds = [];
+
+    private bool $orphansAreTop = false;
+
     private function isTop(MenuItem $m): bool
     {
-        return ! $m->parent_id; // null or 0
+        return ! $m->parent_id // null or 0
+            || ($this->orphansAreTop && ! in_array((int) $m->parent_id, $this->menuIds, true));
     }
 
     private function save(Request $request, ?MenuItem $menu): JsonResponse
     {
         $data = $request->validate([
-            'title'     => ['required', 'regex:/^[A-Za-z\s]+$/'],
-            'url'       => ['required', 'string', 'max:255'],
+            // Letters (any script), digits, spaces and common punctuation; no markup characters (< > { } ; \ =).
+            'title'     => ['required', 'string', 'max:100', 'regex:/^[\pL\pM\pN\s().,&\'\/:+!?#@%"-]+$/u'],
+            // Content pages get /content/{title-slug} (contentUrl), so the URL may be left empty.
+            'url'       => ['required_unless:page_type,2', 'nullable', 'string', 'max:255'],
             'parent'    => ['nullable', 'integer', 'exists:menu_items,id'],
+            // Header drop-down text for a child menu (Main Menu); both optional.
+            'description' => ['nullable', 'string', 'max:120'],
+            'icon'        => ['nullable', 'string', 'max:40', 'regex:/^bi-[a-z0-9-]+$/'],
             'target'    => ['required', Rule::in(array_keys(targettype()))],
             'page_type' => ['required', Rule::in(array_keys(pagetype()))],
             'menu_type' => ['required', Rule::in(array_keys(MenuItem::menuTypeOptions()))],
             'ordering'  => ['required', 'integer', Rule::unique('menu_items', 'order_index')->ignore($menu?->id)],
             'status'    => ['required', Rule::in(array_keys(statusoptions()))],
         ], [
-            'title.regex'     => 'Title can contain letters and spaces only.',
+            'title.regex'     => 'Title can contain letters, numbers, spaces and ( ) . , & \' - / : + ! ? # @ % " only.',
+            'title.max'       => 'Title can be at most 100 characters.',
+            'description.max' => 'Description can be at most 120 characters.',
+            'icon.regex'      => 'Choose an icon from the list.',
             'ordering.unique' => 'This order position is already used by another menu.',
         ]);
 
         abort_if($menu && (int) ($data['parent'] ?? 0) === $menu->id, 422, 'A menu cannot be its own parent.');
 
         $type = (int) $data['menu_type'];
+        $url = trim((string) ($data['url'] ?? ''));
+        // Page Type "Content": URL is /content/{title-slug}. A content menu kept on a
+        // page of its own (e.g. /about-us, /faq) keeps its URL when edited.
+        if ((int) $data['page_type'] === 2 && (! $menu || $url === '' || preg_match('#^/?content/#i', $url))) {
+            $url = $this->contentUrl($data['title'], $menu?->id);
+        }
         $values = [
             'title'       => $data['title'],
-            'url'         => $data['url'],
+            'url'         => $url,
+            // Header drop-down: a child menu's line under its title, or the introduction
+            // of a top-level menu that has child menus.
+            'description' => trim((string) ($data['description'] ?? '')) ?: null,
+            'icon'        => ($data['icon'] ?? '') ?: null,
             'target'      => $data['target'],
             'parent_id'   => $data['parent'] ?: null,
             'type'        => $data['page_type'],
@@ -246,13 +277,31 @@ class MenuController extends Controller
         }
 
         if ($menu) {
+            $urlChanged = $menu->url !== $values['url'];
             $menu->update($values);
-            return $this->success(['id' => $menu->id], 'Menu Item updated successfully!');
+            // The content page of this menu is served at its URL's last part (ContentController).
+            if ($urlChanged) {
+                Content::where('menu_id', $menu->id)->update(['slug' => basename(trim($values['url'], '/')) ?: null]);
+            }
+            return $this->success(['id' => $menu->id, 'url' => $menu->url], 'Menu Item updated successfully!');
         }
 
         $menu = MenuItem::create($values + ['created_by' => Auth::id()]);
 
-        return $this->success(['id' => $menu->id], 'Menu Item created successfully!', 201);
+        return $this->success(['id' => $menu->id, 'url' => $menu->url], 'Menu Item created successfully!', 201);
+    }
+
+    /** /content/{title-slug}, made unique among menu URLs (-2, -3, ...). */
+    private function contentUrl(string $title, ?int $exceptId): string
+    {
+        $base = Str::slug($title) ?: 'page';
+        $slug = $base;
+        for ($n = 2; MenuItem::where('url', "/content/{$slug}")->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))->exists()
+            || Content::where('slug', $slug)->when($exceptId, fn ($q) => $q->where('menu_id', '!=', $exceptId))->exists(); $n++) {
+            $slug = "{$base}-{$n}";
+        }
+
+        return "/content/{$slug}";
     }
 
     private function present(MenuItem $m): array

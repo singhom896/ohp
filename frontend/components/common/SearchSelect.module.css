@@ -23,7 +23,10 @@
 .search input { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid #ddd2c2; border-radius: 6px; font-size: 14px; outline: 0; }
 .search input:focus { border-color: #cfae63; box-shadow: 0 0 0 2px rgba(207, 174, 99, .25); }
 .list { max-height: 260px; margin: 0; padding: 6px; overflow-y: auto; list-style: none; }
-.option { padding: 8px 10px; border-radius: 6px; font-size: 14.5px; color: #1d2433; cursor: pointer; }
+.option { display: flex; align-items: center; padding: 8px 10px; border-radius: 6px; font-size: 14.5px; color: #1d2433; cursor: pointer; }
+/* Option icon (SearchOption.icon), in the list and in the closed box. */
+.icon { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 8px; background: #f6e6ea; color: #7a1b3c; font-size: 15px; line-height: 1; }
+.selected .icon { background: #7a1b3c; color: #fff; }
 .active { background: #fdf3e3; }
 .selected { font-weight: 700; color: #7a1b3c; }
 .empty { color: #6c757d; }

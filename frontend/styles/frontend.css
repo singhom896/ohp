@@ -1134,6 +1134,52 @@ footer.site-footer .footer-bottom-links a + a::before{content:"✦";display:inli
   .nav-submenu{position:static;box-shadow:none;border:0;padding:0 0 6px 14px;min-width:0;width:auto;max-width:none}
   .nav-submenu a{white-space:normal}
 }
+/* Header mega menu (components/site/Navbar.tsx), in the site theme: white rounded panel under
+   the header. Left: the main menu's details (kicker with its icon, serif name, description from
+   Admin -> Menus, "Register as an artist" action). Right: its links in columns of 2 rows, each a
+   small gold icon, bold title and grey description, with a thin rule between the two rows.
+   Hover opens it; a click on the label keeps it open. Below 1200px: a plain list in the mobile menu. */
+.mega-panel{display:none}
+.mega-kicker{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--wine)}
+.mega-kicker .bi{font-size:13px;letter-spacing:0}
+.mega-link{display:flex;align-items:flex-start;gap:12px;padding:12px 10px;border-radius:10px;color:var(--ink);text-decoration:none;transition:background .2s}
+.mega-link:hover,.mega-link:focus-visible,.mega-link.is-current{background:#FAF3E8}
+.mega-link:focus-visible{outline:2px solid var(--wine);outline-offset:1px}
+.mega-ico{flex:none;width:18px;margin-top:2px;font-size:16px;line-height:1;color:#b08a3e;transition:color .2s}
+.mega-link:hover .mega-ico,.mega-link.is-current .mega-ico{color:var(--wine)}
+.mega-txt{display:grid;gap:3px;min-width:0}
+.mega-txt b{font-size:15px;font-weight:700;line-height:1.3;color:var(--ink)}
+.mega-link:hover .mega-txt b,.mega-link.is-current .mega-txt b{color:var(--wine)}
+.mega-txt small{font-size:13px;color:var(--ink-soft);line-height:1.45}
+.mega-ext{margin-left:6px;font-size:11px;color:var(--wine)}
+.mega-action{display:inline-flex;align-items:center;gap:8px;margin-top:auto;font-size:16px;font-weight:800;color:var(--wine);text-decoration:none}
+.mega-action .bi{transition:transform .2s}
+.mega-action:hover .bi,.mega-action:focus-visible .bi{transform:translateX(4px)}
+.nav-dropdown.has-current > .trigger{color:var(--wine)}
+@media (min-width:1200px){
+  .nav-row{position:relative}
+  .nav-dropdown{position:static}
+  .mega-panel{position:absolute;left:50%;top:calc(100% - 8px);z-index:60;width:max-content;max-width:100%;padding:28px 30px;transform:translateX(-50%);background:#fff;border:1px solid #EAE3D9;border-radius:18px;box-shadow:0 24px 48px rgba(40,20,25,.13);gap:34px}
+  /* Invisible bridge so the pointer can move from the label down into the panel. */
+  .mega-panel::before{content:"";position:absolute;left:0;right:0;top:-20px;height:20px}
+  .nav-dropdown.open .mega-panel{display:flex;animation:mega-in .16s ease-out}
+  .mega-intro{display:flex;flex-direction:column;gap:12px;width:250px;padding-right:30px;border-right:1px solid #F0EAE1}
+  .mega-intro h2{margin:2px 0 0;font-family:Georgia,serif;font-size:27px;font-weight:400;line-height:1.2;color:var(--ink)}
+  .mega-intro p{margin:0 0 8px;font-size:14.5px;line-height:1.6;color:var(--ink-soft)}
+  .mega-cols{display:grid;grid-template-columns:repeat(var(--mega-cols,2),230px);grid-template-rows:auto auto auto;grid-auto-flow:column;grid-auto-columns:230px;column-gap:28px;align-content:start}
+  .mega-cols-head{grid-column:1 / -1;grid-row:1;margin:0 0 8px 10px}
+  /* A thin rule above each second-row link (columns of 2: first and second row). */
+  .mega-cols > .mega-link:nth-of-type(even){position:relative}
+  .mega-cols > .mega-link:nth-of-type(even)::before{content:"";position:absolute;left:10px;right:10px;top:0;border-top:1px solid #EFE8DE}
+}
+@keyframes mega-in{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translateX(-50%)}}
+@media (max-width:1199.98px){
+  .nav-dropdown.open .mega-panel{display:block;padding:0 0 6px 6px}
+  .mega-intro,.mega-cols-head{display:none}
+  .mega-cols{display:grid;gap:2px}
+  .mega-link{padding:9px 10px}
+}
+@media (prefers-reduced-motion:reduce){.nav-dropdown.open .mega-panel{animation:none}}
 /* Footer link columns (one per admin footer menu with children + "Company") */
 .footer-cols{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:clamp(16px,2vw,32px)}
 @media(max-width:480px){footer.site-footer .footer-cols{grid-template-columns:1fr}}
@@ -1481,7 +1527,7 @@ a.opp-card:hover h3{color:#8d1d45}
 .cat-card p{font-size:13.5px}
 .cat-go{position:absolute;top:12px;right:12px;font-size:14px;color:var(--wine);opacity:0;transform:translateX(-4px);transition:.25s}
 .cat-card:hover .cat-go{opacity:1;transform:none}
-.cat-card.is-loading{height:150px;background:linear-gradient(90deg,#f7f1e8 25%,#fbf7f1 50%,#f7f1e8 75%);background-size:200% 100%;animation:home-shimmer 1.4s infinite}
+.cat-card.is-loading{height:230px;background:linear-gradient(90deg,#f7f1e8 25%,#fbf7f1 50%,#f7f1e8 75%);background-size:200% 100%;animation:home-shimmer 1.4s infinite}
 @keyframes home-shimmer{to{background-position:-200% 0}}
 
 /* ---- Stats */
@@ -1788,21 +1834,30 @@ a.opp-card:hover h3{color:#8d1d45}
 .social-none{padding:8px 12px;font-size:14px;color:#6b7280}
 
 /* ---- Announcements: full-width single-line ticker (home), list and detail pages */
-.an-strip{display:flex;align-items:stretch;width:100%;min-height:48px;background:#fff8ef;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;overflow:hidden}
+.an-strip{display:flex;align-items:stretch;width:100%;min-height:52px;background:#fff8ef;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;overflow:hidden}
 .an-label{flex:0 0 auto;display:flex;align-items:center;gap:8px;margin:0;padding:0 22px 0 18px;font-size:16px;font-weight:800;color:#fff;white-space:nowrap;
   background:linear-gradient(120deg,#7c1d3e 0%,#a8452a 70%,#c96f27 100%);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
 .an-viewport{flex:1 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%)}
 /* Right to left: the line moves left by one copy, then repeats. */
 .an-track{display:flex;width:max-content;animation:an-scroll var(--an-duration,30s) linear infinite}
-.an-strip:hover .an-track,.an-strip:focus-within .an-track{animation-play-state:paused}
+.an-strip:hover .an-track,.an-strip:focus-within .an-track,.an-strip[data-paused] .an-track{animation-play-state:paused}
+/* Count of announcements on the label, and the pause / play button beside it. */
+.an-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#fff;color:#7c1d3e;font-size:12.5px;font-weight:900;line-height:1}
+.an-pause{flex:0 0 auto;align-self:center;width:34px;height:34px;margin:0 2px 0 10px;border-radius:50%;border:1px solid #eadfce;background:#fff;color:#7c1d3e;display:grid;place-items:center;font-size:16px;cursor:pointer;transition:background .2s,color .2s}
+.an-pause:hover,.an-pause:focus-visible{background:#7c1d3e;color:#fff;outline:none}
+.an-pause[aria-pressed="true"]{background:#7c1d3e;color:#fff}
 @keyframes an-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .an-track-list{display:flex;list-style:none;margin:0;padding:0}
 .an-track-list li{display:flex;align-items:center;white-space:nowrap}
 .an-track-list li::after{content:"";width:6px;height:6px;margin:0 22px;border-radius:50%;background:#c96f27}
 .an-track-list a{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
 .an-track-list a:hover .an-title,.an-track-list a:focus-visible .an-title{color:#7c1d3e;text-decoration:underline}
-.an-by{font-weight:600;color:var(--ink-soft);font-size:13.5px}
+.an-date{flex:0 0 auto;font-size:12.5px;font-weight:800;color:#a8452a;background:#fbeadb;border-radius:6px;padding:2px 7px}
+/* Who posted it: Ministry (wine) or a ZCC (green), as a small pill. */
+.an-by{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12.5px;color:#7c1d3e;background:#f6e6ea;border-radius:99px;padding:2px 9px}
+.an-by.is-zcc{color:#2f6b45;background:#e3f1e7}
+.an-by .bi{font-size:11px}
 .an-new{flex:0 0 auto;background:#d6262f;color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 6px;animation:an-pulse 1.6s ease-in-out infinite}
 @keyframes an-pulse{50%{opacity:.55}}
 .an-empty{padding:0 18px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
@@ -1811,10 +1866,13 @@ a.opp-card:hover h3{color:#8d1d45}
 @media (max-width:760px){
   .an-label{padding:0 16px 0 12px;font-size:0}
   .an-label .bi{font-size:18px}
+  .an-count{font-size:12px}
+  .an-pause{margin-left:6px}
   .an-all{padding:0 12px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){
   .an-track{animation:none}
+  .an-pause{display:none}
   .an-viewport{overflow-x:auto}
   .an-new{animation:none}
 }
@@ -1838,21 +1896,43 @@ a.opp-card:hover h3{color:#8d1d45}
 }
 .an-ext{font-size:12px;color:#7c1d3e}
 
-/* Explore by art form: auto-scrolling row (right to left), verified-artist count on top. */
-.cat-marquee{overflow:hidden;padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.cat-track{display:flex;gap:14px;width:max-content;animation:cat-scroll var(--cat-duration,40s) linear infinite}
-.cat-marquee:hover .cat-track,.cat-marquee:focus-within .cat-track{animation-play-state:paused}
-.cat-track .cat-card{flex:0 0 190px}
-@keyframes cat-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 7px))}}
+/* Explore by art form: one row moved with previous / next arrows (no auto-scroll), verified-artist count on top. */
+.cat-scroller{position:relative}
+.cat-nav{display:flex;justify-content:center;gap:12px;margin-top:14px}
+.cat-row{flex:1;min-width:0;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:6px 2px 10px;scrollbar-width:none}
+.cat-row::-webkit-scrollbar{display:none}
+.cat-row:focus-visible{outline:2px solid var(--wine);outline-offset:4px;border-radius:12px}
+.cat-row .cat-card{flex:0 0 220px;scroll-snap-align:start}
+/* Art-form card: tinted top with the verified-artist count and icon, name, "View artists" footer. */
+.cat-card.tone-music{--tone:#6f3d8c;--tone-bg:#efe3f5}
+.cat-card.tone-dance{--tone:#b3263f;--tone-bg:#fbe3e7}
+.cat-card.tone-theatre{--tone:#b8651b;--tone-bg:#fcebd8}
+.cat-card.tone-folk{--tone:#2f7a45;--tone-bg:#e1f0e4}
+.cat-card.tone-magic{--tone:#5b45a8;--tone-bg:#ede7fb}
+.cat-card.tone-other{--tone:#c0562b;--tone-bg:#fce6d6}
+.cat-row .cat-card,.cat-grid .cat-card:not(.is-loading){display:flex;flex-direction:column;padding:0;text-align:left;background:#fff;border-color:#ece3d6}
+.cat-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 16px;background:linear-gradient(135deg,var(--tone-bg,#fce6d6),#fff 92%)}
+.cat-top .cat-icon{flex:none;margin:0;background:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--tone,#7c1d3e) 18%,transparent)}
+.cat-body{padding:14px 18px 4px;flex:1}
+.cat-card .cat-body h3{display:block;min-height:0;margin:0 0 6px;font-size:16.5px;line-height:1.25;text-align:left}
+.cat-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 18px 0;padding:12px 0 16px;border-top:1px dashed #eadcc6}
+.cat-card .cat-count{margin:0;padding:0;border:0;line-height:1.1}
+.cat-card .cat-count b{display:block;font-size:32px;font-weight:900;color:var(--wine);letter-spacing:-.5px}
+.cat-card .cat-count span{display:block;margin-top:4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#8a6d4f}
+.cat-card .cat-count.is-empty b{color:#c9b9a6}
+.cat-view{font-size:13.5px;font-weight:700;color:var(--tone,#7c1d3e)}
+.cat-card .cat-go{position:static;opacity:1;transform:none;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--tone-bg,#fce6d6);color:var(--tone,#7c1d3e);font-size:14px;transition:background .25s,color .25s,transform .25s}
+.cat-card:hover .cat-go{background:var(--wine);color:#fff;transform:translateX(3px)}
+.cat-card:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+.cat-arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #eadcc6;background:#fff;color:var(--wine);display:grid;place-items:center;font-size:18px;cursor:pointer;box-shadow:0 4px 12px rgba(124,29,62,.12);transition:background .2s,color .2s,opacity .2s}
+.cat-arrow:hover:not(:disabled),.cat-arrow:focus-visible{background:var(--wine);color:#fff;outline:none}
+.cat-arrow:disabled{opacity:.35;cursor:default;box-shadow:none}
+.cat-nav[hidden]{display:none}
 .cat-count{margin:-4px 0 12px;padding-bottom:10px;border-bottom:1px dashed #eadcc6;line-height:1.1}
 .cat-count b{display:block;font-size:30px;font-weight:900;color:var(--wine);letter-spacing:-.5px}
 .cat-count span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8a6d4f;margin-top:3px}
-@media (max-width:575px){.cat-track .cat-card{flex-basis:160px}.cat-count b{font-size:26px}}
-@media (prefers-reduced-motion:reduce){
-  .cat-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
-  .cat-track{animation:none}
-  .cat-track .cat-card[aria-hidden="true"]{display:none}
-}
+@media (max-width:575px){.cat-row .cat-card{flex-basis:200px}.cat-top{padding:14px 14px 12px}.cat-card .cat-count b{font-size:28px}.cat-body{padding:10px 14px 4px}.cat-foot{margin-inline:14px}.cat-arrow{width:40px;height:40px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){.cat-row{scroll-behavior:auto}}
 
 /* Art Forms page: sub art forms clipped to 3 lines, "View More" opens the full list. */
 .op-chips li{line-height:20px}
@@ -1863,3 +1943,16 @@ a.opp-card:hover h3{color:#8d1d45}
 .op-af-modal .modal-title{font-family:Georgia,"Times New Roman",serif;font-size:22px;color:#102b55}
 .op-af-modal .modal-title small{display:block;font-family:inherit;font-size:13px;color:#7b8190;font-family:system-ui,sans-serif;margin-top:2px}
 .op-af-modal .modal-content{border-radius:18px;border:1px solid #eadfce}
+
+/* Registration: "Are you an Artist?" popup before registering an Artist Group */
+.artist-ask .modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.artist-ask .ok-outline{
+  border:1px solid #8d1d45;background:#fff;color:#8d1d45;border-radius:8px;
+  padding:10px 21px;font-weight:800;cursor:pointer;
+}
+.artist-ask .ok-outline:hover{background:#fbf1f4}
+.artist-ask .ask-close{
+  position:absolute;top:10px;right:12px;border:0;background:transparent;
+  font-size:22px;line-height:1;color:#6b5f6b;cursor:pointer;
+}
+.artist-ask .success-modal{position:relative}

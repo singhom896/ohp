@@ -8,10 +8,10 @@ import VisitorCounter from "./VisitorCounter";
 type FooterColumn = { heading: string; links: { label: string; href: string; external: boolean }[] };
 
 /**
- * Footer menus WITHOUT child menus are split like the Laravel website footer:
- * the first QUICK_LINKS_COUNT (by "Order") under "Quick Links", the rest under "Policies".
+ * Footer menus WITHOUT child menus: policy pages (terms, privacy, disclaimer,
+ * copyright, hyperlinking ...) under "Policies", every other link under "Quick Links".
  */
-const QUICK_LINKS_COUNT = 4;
+const POLICY = /polic|terms|disclaimer|copyright|hyperlink|accessibility/i;
 
 /**
  * Footer columns from Administration -> Menus ("Footer Menu", by "Order"):
@@ -27,9 +27,11 @@ function toColumns(menu: MenuEntry[]): FooterColumn[] {
   const columns: FooterColumn[] = menu
     .filter((m) => m.children.length)
     .map((m) => ({ heading: m.title, links: m.children.map(link).filter((l) => l !== null) }));
-  const single = menu.filter((m) => !m.children.length).map(link).filter((l) => l !== null);
-  columns.push({ heading: "Quick Links", links: single.slice(0, QUICK_LINKS_COUNT) });
-  columns.push({ heading: "Policies", links: single.slice(QUICK_LINKS_COUNT) });
+  const single = menu.filter((m) => !m.children.length);
+  const isPolicy = (m: MenuEntry) => POLICY.test(`${m.title} ${m.url}`);
+  const links = (ms: MenuEntry[]) => ms.map(link).filter((l) => l !== null);
+  columns.push({ heading: "Quick Links", links: links(single.filter((m) => !isPolicy(m))) });
+  columns.push({ heading: "Policies", links: links(single.filter(isPolicy)) });
   return columns.filter((c) => c.links.length);
 }
 

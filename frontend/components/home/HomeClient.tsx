@@ -7,6 +7,79 @@ import type { Testimonial } from "@/lib/data/home";
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/**
+ * Pause / play button for the announcements ticker (GIGW / WCAG 2.2.2: moving text needs a
+ * way to stop it). Sets data-paused on the surrounding .an-strip; the CSS stops the animation.
+ */
+export function TickerPause() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const strip = ref.current?.closest(".an-strip");
+    if (strip) strip.toggleAttribute("data-paused", paused);
+  }, [paused]);
+  return (
+    <button ref={ref} type="button" className="an-pause" onClick={() => setPaused((p) => !p)}
+      aria-pressed={paused} aria-label={paused ? "Play announcements" : "Pause announcements"}
+      title={paused ? "Play" : "Pause"}>
+      <i className={`bi ${paused ? "bi-play-fill" : "bi-pause-fill"}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * Horizontal row of art-form cards moved with previous / next arrows (no auto-scroll).
+ * Also swipeable on touch and scrollable with the keyboard; an arrow is disabled at its end,
+ * and both are hidden when every card already fits.
+ */
+export function CategoryScroller({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Start with the arrows shown (there are usually more cards than fit) so the row does not jump on load.
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setEdge({
+      start: el.scrollLeft <= 2,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2,
+    });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => { el.removeEventListener("scroll", update); ro.disconnect(); };
+  }, []);
+
+  const move = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const step = card ? card.offsetWidth + 14 : 200; // 14 = gap between cards
+    // Move by the cards that fit in view, at least one.
+    const by = Math.max(1, Math.floor(el.clientWidth / step)) * step;
+    el.scrollBy({ left: dir * by, behavior: reducedMotion() ? "auto" : "smooth" });
+  };
+
+  const fits = edge.start && edge.end;
+  return (
+    <div className={`cat-scroller${fits ? " fits" : ""}`}>
+      <div className="cat-row" ref={ref} tabIndex={0} aria-label="Art forms">{children}</div>
+      {/* Previous / next buttons centred below the row. */}
+      <div className="cat-nav" hidden={fits}>
+        <button type="button" className="cat-arrow prev" onClick={() => move(-1)} disabled={edge.start}
+          aria-label="Previous art forms">
+          <i className="bi bi-chevron-left" aria-hidden="true" />
+        </button>
+        <button type="button" className="cat-arrow next" onClick={() => move(1)} disabled={edge.end}
+          aria-label="Next art forms">
+          <i className="bi bi-chevron-right" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Number that counts up from 0 the first time it scrolls into view. The server renders the final value. */
 export function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);

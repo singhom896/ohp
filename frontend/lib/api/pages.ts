@@ -22,14 +22,6 @@ async function get<T>(path: string, query: Record<string, string | undefined> = 
 export type ArtFormGroup = { id: number; name: string; description: string | null; forms: string[] };
 export const getArtForms = async () => (await get<{ items: ArtFormGroup[] }>("/public/art-forms"))?.items ?? [];
 
-// ---- Bulletin (/bulletin)
-export type DocumentItem = {
-  id: number; title: string; description: string | null; kind: "file" | "link";
-  url: string | null; extension: string | null; size: string | null; date: string;
-};
-export const getDocuments = (q: { search?: string; sort?: string; per_page?: string; page?: string }) =>
-  get<{ items: DocumentItem[]; meta: PageMeta }>("/public/documents", q);
-
 // ---- Gallery (/gallery)
 export type Photo = { id: number; title: string | null; subtitle: string | null; date: string | null; image: string; event_id?: number };
 export type Video = { id: number; title: string | null; subtitle: string | null; date: string | null; youtube_id: string | null; file: string | null; thumbnail: string | null };

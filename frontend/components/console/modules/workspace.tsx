@@ -2,7 +2,8 @@
 
 // Account workspace screens:
 //   Notifications        /artist/notifications, /partner/notifications (own in-app notifications)
-//   Artist Members       /artist/group-members        (Artist Group accounts)
+//   Group Members        /artist/group-members        (Artist Group accounts)
+//   My Artist Groups     /artist/my-groups            (Individual Artists: create groups, switch to them)
 //   Registration Card    /artist/registration-card    (Artist / Group / Organisation)
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
@@ -14,7 +15,8 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
-import { confirmDelete, failure, deleted, success } from "../ui/alerts";
+import { confirmAction, confirmDelete, failure, deleted, success } from "../ui/alerts";
+import { switchAccount } from "@/lib/auth/switch-account";
 import { SelectInput, TextInput } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import type { Meta } from "./bookings";
@@ -154,7 +156,7 @@ export function GroupMembers() {
 
   return (
     <div className="container-fluid ar-page">
-      <PageHeader title="Artist Members" />
+      <PageHeader title="Group Members" />
       {data && <p className="text-muted">Registered artists who are members of <b>{data.group}</b>.</p>}
       {canAdd && (
         <section className="oh-card oh-panel ar-panel">
@@ -182,7 +184,7 @@ export function GroupMembers() {
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
         <section className="oh-card oh-panel ar-panel">
-          <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Current Artist Members</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} members</span></div>
+          <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Current Group Members</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} members</span></div>
           <div className="table-responsive">
             <table className="table table-bordered align-middle mb-0">
               <thead><tr><th>Artist</th><th>Artist ID</th><th>Art Form</th><th>Role</th><th>Registration</th>{can("/group-members", "delete") && <th className="bk-col-view">Action</th>}</tr></thead>
@@ -197,6 +199,111 @@ export function GroupMembers() {
                     {can("/group-members", "delete") && <td><button type="button" className="btn btn-sm btn-outline-danger" onClick={() => remove(m)}>Remove</button></td>}
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// ================================================================ my artist groups
+
+type OwnedGroup = { id: number; regno: string | null; name: string; verified_status: number; profile_completed: boolean; created_at: string | null };
+
+const GROUP_STATUS: Record<number, [string, string]> = {
+  0: ["Pending", "bg-warning text-dark"],
+  1: ["Approved", "bg-success"],
+  2: ["Rejected", "bg-danger"],
+  3: ["Changes Requested", "bg-info text-dark"],
+};
+
+/** /artist/my-groups (Individual Artists): create Artist Groups and open them from the same login. */
+export function MyGroups() {
+  const { can } = useConsole();
+  const { data, error, loading, reload } = useApiData<{ items: OwnedGroup[]; max: number }>("/artist/my-groups");
+  const [name, setName] = useState("");
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState<number | null>(null);
+  const canCreate = can("/my-groups", "create") && (data ? data.items.length < data.max : true);
+
+  async function open(id: number, landing = "/artist/dashboard") {
+    setOpening(id);
+    try {
+      await switchAccount(id, landing);
+    } catch (e) {
+      setOpening(null);
+      await failure(e);
+    }
+  }
+
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
+    setBusy(true);
+    setErrors({});
+    try {
+      const res = await http.post<{ group: { id: number; name: string } }>("/artist/my-groups", { group_name: name.trim() });
+      setName("");
+      reload();
+      const go = await confirmAction("Group created!", `${res.message} Open "${res.data.group.name}" now?`, "Yes, open group", "success");
+      if (go) await open(res.data.group.id, "/artist/profile");
+    } catch (ex) {
+      if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
+      else await failure(ex);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="container-fluid ar-page">
+      <PageHeader title="My Artist Groups" />
+      <p className="text-muted">Create an Artist Group and manage it from this same login. Use <b>Switch account</b> in the menu at the top right to move between your artist account and your groups.</p>
+      {canCreate && (
+        <section className="oh-card oh-panel ar-panel">
+          <div className="alert alert-warning py-2">
+            <i className="bi bi-info-circle me-2" />You will be the group&apos;s leader and its Lead Artist. Your name, mobile number and location are used for the group; complete the group profile after creating it.
+          </div>
+          <form className="row g-3 align-items-end" onSubmit={create} noValidate {...liveCheck(setErrors)}>
+            <div className="col-lg-8 col-md-8">
+              <TextInput name="group_name" label="Group Name" icon="bi-people" required maxLength={150} placeholder="Name by which the group is known" value={name} onChange={setName} error={errors.group_name?.[0]} />
+            </div>
+            <div className="col-lg-4 col-md-4">
+              <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy}>
+                <i className="bi bi-plus-lg me-1" />{busy ? "Creating…" : "Create Artist Group"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+      <ErrorBox message={error} />
+      {loading && !data ? <Loader /> : (
+        <section className="oh-card oh-panel ar-panel">
+          <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Your Artist Groups</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} of {data?.max ?? 0}</span></div>
+          <div className="table-responsive">
+            <table className="table table-bordered align-middle mb-0">
+              <thead><tr><th>Group</th><th>Group ID</th><th>Profile</th><th>Registration</th><th>Created</th><th className="bk-col-view">Action</th></tr></thead>
+              <tbody>
+                {!data?.items.length ? <tr><td colSpan={6} className="text-center py-3 text-muted">You have not created any artist group yet.</td></tr> : data.items.map((g) => {
+                  const [label, cls] = GROUP_STATUS[g.verified_status] ?? ["—", "bg-secondary"];
+                  return (
+                    <tr key={g.id}>
+                      <td><b>{g.name}</b></td>
+                      <td className="small">{dash(g.regno)}</td>
+                      <td>{g.profile_completed ? <span className="badge bg-success">Completed</span> : <span className="badge bg-warning text-dark">To be completed</span>}</td>
+                      <td><span className={`badge ${cls}`}>{label}</span></td>
+                      <td className="small">{g.created_at ? formatDate(g.created_at) : "—"}</td>
+                      <td>
+                        <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" disabled={opening !== null} onClick={() => open(g.id, g.profile_completed ? "/artist/dashboard" : "/artist/profile")}>
+                          <i className="bi bi-box-arrow-in-right me-1" />{opening === g.id ? "Opening…" : "Open Group"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
