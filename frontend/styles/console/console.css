@@ -124,50 +124,6 @@ body {
     font-size: 1.15rem;
     font-weight: 700;
 }
-.dashboard-module-count { color: var(--dashboard-muted); font-size: 0.8rem; }
-.dashboard-module-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-    gap: 0.75rem;
-}
-.dashboard-module-link {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    min-width: 0;
-    min-height: 76px;
-    padding: 0.9rem 1rem;
-    color: var(--dashboard-ink) !important;
-    text-decoration: none;
-    background: #fff;
-    border: 1px solid var(--dashboard-line);
-    border-radius: 6px;
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-.dashboard-module-link:hover,
-.dashboard-module-link:focus-visible {
-    color: var(--color-primary) !important;
-    border-color: #9aacc8;
-    box-shadow: 0 4px 14px rgb(20 35 63 / 8%);
-    transform: translateY(-2px);
-}
-.dashboard-module-link:focus-visible { outline: 2px solid #3474b9; outline-offset: 2px; }
-.dashboard-module-icon {
-    flex-basis: 38px;
-    width: 38px;
-    height: 38px;
-    color: var(--color-primary);
-    background: #eef3fa;
-    font-size: 1rem;
-}
-.dashboard-module-name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-.dashboard-module-arrow { color: #8491a5; font-size: 0.85rem; }
 .dashboard-empty {
     padding: 1rem;
     color: var(--dashboard-muted);
@@ -187,7 +143,6 @@ body {
     .dashboard-stat-icon { flex-basis: 38px; width: 38px; height: 38px; font-size: 1rem; }
     .dashboard-stat-label { font-size: 0.72rem; }
     .dashboard-stat-value { font-size: 1.45rem; }
-    .dashboard-module-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- 2. DataTable (DataTables 2 bootstrap5 look) ----------------------- */
@@ -250,6 +205,8 @@ body {
     border: 1px solid var(--color-bluish-grey);
 }
 .user-dropdown .dropdown-item { white-space: normal; }
+/* The item turns dark on hover: the second line (role, ID) and icons turn white with it. */
+.user-dropdown .dropdown-item:is(:hover, :active, .active) :is(span, small, b, .bi) { color: var(--color-white) !important; }
 
 /* Opportunity Hub brand (same as the public site header, styles/frontend.css) */
 .header-admin .brand {

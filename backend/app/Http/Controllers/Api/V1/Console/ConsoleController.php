@@ -258,7 +258,7 @@ class ConsoleController extends Controller
             ->get(['h.new_status', 'h.created_at', 'u.full_name', 'u.regno', 'by.full_name as by_name'])
             ->map(fn ($r) => [
                 'kind'  => (int) $r->new_status === 1 ? 'approved' : 'rejected',
-                'title' => (int) $r->new_status === 1 ? 'Artist profile approved' : 'Artist registration rejected',
+                'title' => (int) $r->new_status === 1 ? 'Artist profile verified' : 'Artist registration rejected',
                 'name'  => trim($r->full_name . ($r->regno ? " ({$r->regno})" : '')),
                 'meta'  => $r->by_name ? "By {$r->by_name}" : null,
                 'at'    => $r->created_at,

@@ -559,7 +559,7 @@ protected function artistList(array $filters, int $perPage = 15)
 
             if ((int) $user->verified_status !== 0) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only pending registrations can be approved, rejected or returned for changes.',
+                    'status' => 'Only pending registrations can be verified, rejected or returned for changes.',
                 ]);
             }
 

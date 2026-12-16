@@ -14,7 +14,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
+import Chips from "../ui/Chips";
 import FormCard from "../ui/FormCard";
 import { failure, deleted, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
@@ -24,10 +26,16 @@ import SearchSelect from "@/components/common/SearchSelect";
 import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import {
-  BOOKING_BADGE, INTEREST_BADGE, Kpi, Panel, Stars, StatusTabs, dateRange,
+  BOOKING_BADGE, INTEREST_BADGE, Kpi, Panel, ReqBadge, Stars, StatusTabs, dateRange,
   type MatchState, type Meta, type Requirement,
 } from "./bookings";
 import { AvailabilityCalendar } from "./calendar";
+import { ART_FORM_COLORS, CategoryDonut, Kpi as DashKpi, fmt, monthLabel, niceMax, when, type DonutPart } from "./dashboard";
+
+/** `value` when it is one of `allowed`, otherwise the first of them. */
+function pick<T extends string>(value: string | null, allowed: readonly [T, ...T[]]): T {
+  return allowed.find((a) => a === value) ?? allowed[0];
+}
 
 type IdName = { id: number; name: string };
 type Artist = {
@@ -45,85 +53,333 @@ const TYPE_ICON: Record<Artist["type_key"], string> = { individual: "bi-person",
 // ================================================================ dashboard
 
 type DashboardData = {
-  organisation: string; partner_type: string;
+  organisation: string; partner_type: string; logo: string | null;
   profile: { completion: number; complete: boolean; verified: boolean };
-  stats: Record<"opportunities" | "live" | "drafts" | "requests_sent" | "awaiting" | "interested" | "confirmed" | "completed" | "shortlisted", number>;
+  stats: Record<"opportunities" | "live" | "drafts" | "requests_sent" | "awaiting" | "interested" | "to_book" | "artists_reached" | "confirmed" | "completed" | "shortlisted", number> & { average_rating: number | null };
   upcoming: (MatchState & { requirement_id: number; title: string; event_date: string; venue: string | null; artist: string })[];
   responses: (MatchState & { requirement_id: number; title: string; event_date: string; artist: string })[];
   unread_notifications: number;
 };
 
-/** /partner/dashboard */
+type ActivityRow = { month: string; requests: number; accepted: number; bookings: number };
+type ReportData = {
+  by_status: Record<string, number>;
+  by_art_form: { name: string | null; c: number }[];
+  by_category: { name: string | null; c: number }[];
+  activity: ActivityRow[];
+  opportunities: Requirement[];
+};
+
+/** /partner/dashboard: same design as the staff and artist dashboards (dashboard.tsx). */
 export function PartnerDashboard() {
   const { data, error, loading } = useApiData<DashboardData>("/partner/dashboard");
+  const report = useApiData<ReportData>("/partner/reports");
   if (loading && !data) return <Loader />;
   if (!data) return <ErrorBox message={error ?? "Unable to load the dashboard."} />;
+  return <PartnerDashboardView data={data} report={report.data} reportError={report.error} />;
+}
+
+/** Shortcut tile on the dashboard. The unread count is also in the hint, so the badge is hidden from screen readers. */
+function QuickAction({ href, icon, label, hint, tone = "", primary, count = 0 }: { href: string; icon: string; label: string; hint: string; tone?: string; primary?: boolean; count?: number }) {
+  return (
+    <Link href={href} className={`pt-quick-item ${primary ? "is-primary" : tone}`}>
+      <span className="pt-quick-icon" aria-hidden="true">
+        <i className={`bi ${icon}`} />
+        {count > 0 && <b className="pt-quick-count">{count > 99 ? "99+" : count}</b>}
+      </span>
+      <span className="pt-quick-text">
+        <span className="pt-quick-label">{label}</span>
+        <small>{hint}</small>
+      </span>
+    </Link>
+  );
+}
+
+export function PartnerDashboardView({ data, report, reportError }: { data: DashboardData; report: ReportData | null; reportError?: string | null }) {
   const s = data.stats;
+  const awaitingShare = s.requests_sent ? Math.round((s.awaiting / s.requests_sent) * 100) : 0;
 
   return (
     <div className="oh-dash">
-      <section className="oh-card oh-welcome" aria-label="Welcome">
-        <div className="oh-welcome-text">
-          <h1>Welcome, {data.organisation}</h1>
-          <p>{data.partner_type} · Engagement Partner{data.profile.verified ? " · Verified" : ""}. Discover artists, post opportunities and manage bookings.</p>
-        </div>
-      </section>
+      <PartnerWelcome data={data} />
 
       {!data.profile.complete && (
-        <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+        <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0">
           <i className="bi bi-building-gear" aria-hidden="true" />
           <span className="flex-grow-1">Your organisation profile is {data.profile.completion}% complete. Complete it to post opportunities and send engagement requests.</span>
           <Link href="/partner/profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
         </div>
       )}
 
-      <div className="ar-kpis">
-        <Kpi icon="bi-megaphone" label="Live Opportunities" value={s.live} />
-        <Kpi icon="bi-send-check" label="Requests Awaiting Reply" value={s.awaiting} tone="warn" />
-        <Kpi icon="bi-hand-thumbs-up" label="Accepted / Interested" value={s.interested} tone="ok" />
-        <Kpi icon="bi-calendar2-check" label="Confirmed Bookings" value={s.confirmed} />
-        <Kpi icon="bi-flag" label="Completed" value={s.completed} tone="ok" />
-        <Kpi icon="bi-star" label="Shortlisted Artists" value={s.shortlisted} />
-      </div>
+      <section className="oh-kpis oh-kpis-8" aria-label="Key figures">
+        <DashKpi tone="kpi-peach" icon="bi-megaphone" label="Opportunities Posted" value={s.opportunities} href="/partner/requirements">
+          <div className="oh-kpi-foot">{fmt(s.live)} live · {fmt(s.drafts)} {s.drafts === 1 ? "draft" : "drafts"}</div>
+        </DashKpi>
+        <DashKpi tone="kpi-sky" icon="bi-send-check" label="Requests Sent" value={s.requests_sent} href="/partner/engagements" />
+        <DashKpi tone="kpi-amber" icon="bi-hourglass-split" label="Awaiting Reply" value={s.awaiting} href="/partner/engagements?status=awaiting">
+          <div className="oh-kpi-progress" role="progressbar" aria-label="Requests awaiting reply" aria-valuenow={awaitingShare} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${Math.max(awaitingShare, s.awaiting ? 6 : 0)}%` }} />
+          </div>
+          <div className="oh-kpi-foot">{awaitingShare}% of requests sent</div>
+        </DashKpi>
+        <DashKpi tone="kpi-green" icon="bi-hand-thumbs-up" label="Accepted / Interested" value={s.interested} href="/partner/engagements?status=accepted&source=all">
+          <div className="oh-kpi-foot">{fmt(s.to_book)} to be booked</div>
+        </DashKpi>
+        <DashKpi tone="kpi-mint" icon="bi-calendar2-check" label="Confirmed Bookings" value={s.confirmed} href="/partner/partner-bookings?status=confirmed" />
+        <DashKpi tone="kpi-lilac" icon="bi-flag" label="Completed" value={s.completed} href="/partner/partner-bookings?status=completed">
+          {s.average_rating !== null && <div className="oh-kpi-foot">Average rating {s.average_rating} / 5</div>}
+        </DashKpi>
+        <DashKpi tone="kpi-rose" icon="bi-star" label="Shortlisted Artists" value={s.shortlisted} href="/partner/shortlist" />
+        <DashKpi tone="kpi-teal" icon="bi-people" label="Artists Reached" value={s.artists_reached} href="/partner/engagements?source=all">
+          <div className="oh-kpi-foot">matched or invited</div>
+        </DashKpi>
+      </section>
 
-      <div className="pt-quick">
-        <Link href="/partner/requirements/create" className="pt-quick-item"><i className="bi bi-plus-circle" aria-hidden="true" /><span>Post Opportunity</span></Link>
-        <Link href="/partner/requirements?tab=artists" className="pt-quick-item"><i className="bi bi-search" aria-hidden="true" /><span>Search Artists</span></Link>
-        <Link href="/partner/engagements" className="pt-quick-item"><i className="bi bi-send-check" aria-hidden="true" /><span>Engagement Requests</span></Link>
-        <Link href="/partner/partner-bookings" className="pt-quick-item"><i className="bi bi-calendar2-check" aria-hidden="true" /><span>Bookings &amp; History</span></Link>
-        <Link href="/partner/notifications" className="pt-quick-item"><i className="bi bi-bell" aria-hidden="true" /><span>Notifications{data.unread_notifications ? ` (${data.unread_notifications})` : ""}</span></Link>
-        <a href="#reports" className="pt-quick-item"><i className="bi bi-bar-chart-line" aria-hidden="true" /><span>Reports</span></a>
-      </div>
+      <nav className="pt-quick" aria-label="Quick actions">
+        <QuickAction primary href="/partner/requirements/create" icon="bi-plus-lg" label="Post Opportunity" hint="Invite artists to apply" />
+        <QuickAction tone="kpi-peach" href="/partner/find-artists" icon="bi-search" label="Search Artists" hint="Find by art form or place" />
+        <QuickAction tone="kpi-sky" href="/partner/engagements" icon="bi-send-check" label="Engagement Requests" hint="Track artists' replies" />
+        <QuickAction tone="kpi-mint" href="/partner/partner-bookings" icon="bi-calendar2-check" label="Bookings & History" hint="Upcoming and past events" />
+        <QuickAction tone="kpi-amber" href="/partner/notifications" icon="bi-bell" label="Notifications" hint={data.unread_notifications ? `${fmt(data.unread_notifications)} unread` : "You're all caught up"} count={data.unread_notifications} />
+        <QuickAction tone="kpi-lilac" href="#reports" icon="bi-bar-chart-line" label="Reports" hint="Charts and totals" />
+      </nav>
 
-      <div className="oh-row-2">
-        <Panel icon="bi-calendar3" title="Upcoming Bookings">
-          {!data.upcoming.length ? <p className="oh-empty">No upcoming bookings.</p> : (
-            <ul className="pt-list">
-              {data.upcoming.map((b) => (
-                <li key={b.match_id}>
-                  <Link href={`/partner/requirements/view?id=${b.requirement_id}`}><b>{b.title}</b></Link>
-                  <span>{b.artist} · {formatDate(b.event_date)}{b.venue ? ` · ${b.venue}` : ""}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel icon="bi-chat-square-text" title="Latest Responses">
+      {report ? (
+        <div className="oh-row-2">
+          <section className="oh-card oh-panel" aria-labelledby="pt-activity-title">
+            <div className="oh-panel-head">
+              <h2 id="pt-activity-title"><i className="bi bi-bar-chart-fill" aria-hidden="true" /> Engagement Trend</h2>
+              <span className="oh-act-meta">Last 6 months</span>
+            </div>
+            <ActivityChart rows={report.activity} />
+          </section>
+          <OpportunityBreakdown report={report} />
+        </div>
+      ) : reportError ? <ErrorBox message={reportError} /> : <Loader />}
+
+      <div className="oh-row-2 oh-wide-left">
+        <section className="oh-card oh-panel" aria-labelledby="pt-responses-title">
+          <div className="oh-panel-head">
+            <h2 id="pt-responses-title"><i className="bi bi-clock-history" aria-hidden="true" /> Latest Responses</h2>
+            <Link href="/partner/engagements?source=all" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+          </div>
           {!data.responses.length ? <p className="oh-empty">No responses yet.</p> : (
-            <ul className="pt-list">
+            <ul className="oh-activity">
               {data.responses.map((r) => (
                 <li key={r.match_id}>
-                  <Link href={`/partner/requirements/view?id=${r.requirement_id}`}><b>{r.artist}</b></Link>
-                  <span><span className={`badge ${INTEREST_BADGE[r.interest]}`}>{r.interest_label}</span> · {r.title} · {formatDate(r.responded_at, true)}</span>
+                  <span className={`oh-act-icon ${r.interest === "not_available" ? "act-rejected" : "act-approved"}`} aria-hidden="true"><i className={`bi ${r.interest === "not_available" ? "bi-x-lg" : "bi-check-lg"}`} /></span>
+                  <div>
+                    <div className="oh-act-title"><b>{r.interest_label}</b> – {r.artist}</div>
+                    <div className="oh-act-meta"><Link href={`/partner/requirements/view?id=${r.requirement_id}`}>{r.title}</Link></div>
+                  </div>
+                  {r.responded_at && <time className="oh-act-time" dateTime={r.responded_at}>{when(r.responded_at)}</time>}
                 </li>
               ))}
             </ul>
           )}
-        </Panel>
+        </section>
+
+        <section className="oh-card oh-panel" aria-labelledby="pt-upcoming-title">
+          <div className="oh-panel-head">
+            <h2 id="pt-upcoming-title"><i className="bi bi-calendar3" aria-hidden="true" /> Upcoming Bookings</h2>
+            <Link href="/partner/partner-bookings?status=confirmed" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+          </div>
+          {!data.upcoming.length ? <p className="oh-empty">No upcoming bookings.</p> : (
+            <div className="table-responsive">
+              <table className="oh-table">
+                <thead><tr><th>Opportunity</th><th>Artist</th><th>Venue</th><th>Event Date</th><th>Status</th></tr></thead>
+                <tbody>
+                  {data.upcoming.map((b) => (
+                    <tr key={b.match_id}>
+                      <td className="oh-wrap"><Link href={`/partner/requirements/view?id=${b.requirement_id}`}>{b.title}</Link></td>
+                      <td className="oh-wrap">{b.artist}</td>
+                      <td className="oh-wrap">{b.venue || "—"}</td>
+                      <td>{formatDate(b.event_date)}</td>
+                      <td><span className="oh-status">{b.booking_label}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
 
-      <PartnerReports embedded />
+      {report && <OpportunityReport rows={report.opportunities} />}
     </div>
+  );
+}
+
+/** Welcome band with the organisation's logo (or a prompt to add one) and its verification state. */
+function PartnerWelcome({ data }: { data: DashboardData }) {
+  const p = data.profile;
+  const [tone, icon, label] = p.verified ? ["", "bi-check-lg", "Verified organisation"]
+    : !p.complete ? [" is-incomplete", "bi-exclamation-lg", "Profile incomplete"]
+      : [" is-review", "bi-stopwatch", "Not verified yet"];
+  return (
+    <section className="oh-card oh-welcome" aria-label="Welcome">
+      <div className="oh-welcome-text">
+        <h1>Welcome, {data.organisation}</h1>
+        <p>{data.partner_type} · Engagement Partner. Discover artists, post opportunities and manage bookings.</p>
+      </div>
+      <span className="oh-welcome-avatar">
+        {data.logo ? <img className="oh-welcome-photo oh-welcome-logo" src={data.logo} alt={`Logo of ${data.organisation}`} /> : (
+          <Link href="/partner/profile" className="oh-welcome-photo oh-welcome-photo--empty" title="Add your organisation's logo">
+            <i className="bi bi-building" aria-hidden="true" />
+            <span>Add logo</span>
+          </Link>
+        )}
+        <span className={`oh-welcome-verified${tone}`} title={label}>
+          <i className={`bi ${icon}`} aria-hidden="true" />
+          <span className="visually-hidden">{label}</span>
+        </span>
+      </span>
+    </section>
+  );
+}
+
+const ACTIVITY_SERIES = [
+  { key: "requests", label: "Requests Sent", color: "#1f6fc0" },
+  { key: "accepted", label: "Accepted / Interested", color: "#02a8b0" },
+  { key: "bookings", label: "Bookings", color: "#fe8902" },
+] as const;
+
+/** Per month: requests sent, accepted and booked side by side. */
+function ActivityChart({ rows }: { rows: ActivityRow[] }) {
+  if (!rows.some((r) => r.requests || r.accepted || r.bookings)) return <p className="oh-empty">No engagement activity in the last 6 months.</p>;
+  const W = 640, H = 220, L = 40, R = 10, T = 18, B = 24, GAP = 2;
+  const max = niceMax(Math.max(...rows.flatMap((r) => ACTIVITY_SERIES.map((x) => r[x.key]))));
+  const plotH = H - T - B;
+  const band = (W - L - R) / rows.length;
+  const bw = Math.min(22, band * 0.22);
+  const y = (v: number) => T + plotH - (v / max) * plotH;
+  const group = bw * ACTIVITY_SERIES.length + GAP * (ACTIVITY_SERIES.length - 1);
+  return (
+    <>
+      <div className="oh-chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Engagement per month. ${rows.map((r) => `${monthLabel(r.month)}: ${r.requests} sent, ${r.accepted} accepted, ${r.bookings} booked`).join("; ")}`}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (max / 5) * i).map((t) => (
+            <g key={t}>
+              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#ebe6df" />
+              <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#14213d">{fmt(t)}</text>
+            </g>
+          ))}
+          {rows.map((r, i) => {
+            const cx = L + band * i + band / 2;
+            return (
+              <g key={r.month}>
+                {ACTIVITY_SERIES.map((x, j) => {
+                  const v = r[x.key];
+                  const x0 = cx - group / 2 + j * (bw + GAP);
+                  return v > 0 && (
+                    <g key={x.key}>
+                      <title>{`${monthLabel(r.month)} · ${x.label}: ${fmt(v)}`}</title>
+                      {/* Rounded at the top, square on the baseline. */}
+                      <path d={`M${x0},${y(0)} V${y(v) + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${y(0)} Z`} fill={x.color} />
+                      <text x={x0 + bw / 2} y={y(v) - 5} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#14213d">{fmt(v)}</text>
+                    </g>
+                  );
+                })}
+                <text x={cx} y={H - 7} textAnchor="middle" fontSize="11.5" fontWeight="500" fill="#14213d">{monthLabel(r.month)}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <div className="oh-legend">
+        {ACTIVITY_SERIES.map((x) => <span key={x.key}><i className="oh-swatch" style={{ background: x.color }} /> {x.label}</span>)}
+      </div>
+    </>
+  );
+}
+
+const STATUS_PARTS = [
+  { key: "open", label: "Open", color: "#198754" },
+  { key: "booked", label: "Booked", color: "#1f6fc0" },
+  { key: "closed", label: "Closed", color: "#6b7a8f" },
+  { key: "cancelled", label: "Cancelled", color: "#c0392b" },
+];
+const BREAKDOWNS = {
+  status: { label: "Status", icon: "bi-list-check" },
+  category: { label: "Category", icon: "bi-tags" },
+  art_form: { label: "Art Form", icon: "bi-palette" },
+} as const;
+
+/** "Opportunities by Status" with a dropdown for Category / Art Form. */
+function OpportunityBreakdown({ report }: { report: ReportData }) {
+  const [view, setView] = useState<keyof typeof BREAKDOWNS>("status");
+  const { label, icon } = BREAKDOWNS[view];
+  let parts: DonutPart[];
+  if (view === "status") {
+    parts = STATUS_PARTS.map((p) => ({ ...p, value: Number(report.by_status[p.key] ?? 0) })).filter((p) => p.value > 0);
+  } else {
+    // The 7 largest categories, the rest together as "Others".
+    const rows = report.by_category.map((r) => ({ name: r.name ?? "Not given", value: Number(r.c) }));
+    const rest = rows.slice(7).reduce((n, r) => n + r.value, 0);
+    parts = [...rows.slice(0, 7), ...(rest ? [{ name: "Others", value: rest }] : [])]
+      .map((r, i) => ({ key: `${r.name}-${i}`, label: r.name, value: r.value, color: ART_FORM_COLORS[i] }));
+  }
+  return (
+    <section className="oh-card oh-panel" aria-labelledby="pt-breakdown-title">
+      <div className="oh-panel-head">
+        <h2 id="pt-breakdown-title"><i className="bi bi-pie-chart-fill" aria-hidden="true" /> Opportunities by {label}</h2>
+        <label className="oh-view-select">
+          <i className={`bi ${icon} oh-view-icon`} aria-hidden="true" />
+          <select aria-label="Show opportunities by" value={view} onChange={(e) => setView(e.target.value as typeof view)}>
+            {Object.entries(BREAKDOWNS).map(([k, b]) => <option key={k} value={k}>By {b.label}</option>)}
+          </select>
+          <i className="bi bi-chevron-down oh-view-caret" aria-hidden="true" />
+        </label>
+      </div>
+      {/* One opportunity can ask for several art forms, so those are bars, not shares of a whole. */}
+      {view === "art_form" ? <BarList rows={report.by_art_form.slice(0, 8).map((r) => ({ name: r.name, value: Number(r.c) }))} />
+        : parts.length ? <CategoryDonut parts={parts} label={`Opportunities by ${label.toLowerCase()}`} />
+          : <p className="oh-empty">No opportunities yet.</p>}
+    </section>
+  );
+}
+
+const REPORT_ROWS = 10;
+
+/** Engagement report: the latest opportunities with their figures; the CSV has all of them. */
+function OpportunityReport({ rows }: { rows: Requirement[] }) {
+  function exportCsv() {
+    downloadCsv("engagement-report.csv",
+      ["Reference", "Title", "Category", "Art Form", "Event Date", "Status", "Artists Reached", "Requests Sent", "Accepted", "Declined", "Booked"],
+      rows.map((r) => [r.reference, r.title, r.programme_type ?? "", r.art_form ?? "", r.event_date, r.status_label,
+        r.stats?.matched ?? 0, r.stats?.invited ?? 0, r.stats?.interested ?? 0, r.stats?.declined ?? 0, r.stats?.booked ?? 0]));
+  }
+  return (
+    <section className="oh-card oh-panel" id="reports" aria-labelledby="pt-report-title">
+      <div className="oh-panel-head flex-wrap">
+        <h2 id="pt-report-title"><i className="bi bi-table" aria-hidden="true" /> Engagement Report</h2>
+        <div className="d-flex align-items-center gap-3">
+          <Link href="/partner/requirements" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+          {rows.length > 0 && <button type="button" className="border-btn rounded-2 py-1 px-3" onClick={exportCsv}><i className="bi bi-download me-1" aria-hidden="true" />Export CSV</button>}
+        </div>
+      </div>
+      {!rows.length ? <p className="oh-empty">No opportunities yet.</p> : (
+        <>
+          <div className="table-responsive">
+            <table className="oh-table">
+              <thead><tr><th>Reference</th><th>Opportunity</th><th>Event Date</th><th>Reached</th><th>Requests</th><th>Accepted</th><th>Declined</th><th>Booked</th><th>Status</th></tr></thead>
+              <tbody>
+                {rows.slice(0, REPORT_ROWS).map((r) => (
+                  <tr key={r.id}>
+                    <td><Link href={`/partner/requirements/view?id=${r.id}`}>{r.reference}</Link></td>
+                    <td className="oh-wrap">{r.title}</td>
+                    <td>{dateRange(r)}</td>
+                    <td>{r.stats?.matched ?? 0}</td><td>{r.stats?.invited ?? 0}</td><td>{r.stats?.interested ?? 0}</td><td>{r.stats?.declined ?? 0}</td><td>{r.stats?.booked ?? 0}</td>
+                    <td><ReqBadge r={r} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > REPORT_ROWS && <p className="oh-act-meta mt-2 mb-0">Showing the latest {REPORT_ROWS} of {fmt(rows.length)}. Export CSV includes all of them.</p>}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -135,6 +391,8 @@ type ProfileData = {
   completion: number; complete: boolean; verified: boolean; missing: string[];
   options: { partner_types: string[]; genders: { value: string; label: string }[]; states: IdName[]; districts: (IdName & { state_id: number })[] };
   account: { regno: string | null; role: string | null; email_verified: boolean; mobile_verified: boolean };
+  /** "state_id" / "district_id" when given at registration: read-only. */
+  location_locked?: string[];
 };
 const PROFILE_FIELDS = ["first_name", "last_name", "gender", "email", "mobile",
   "organisation_name", "partner_type", "designation", "description", "address", "state_id", "district_id",
@@ -170,6 +428,9 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
   const err = (k: string) => errors[k]?.[0];
   const districts = data.options.districts.filter((d) => String(d.state_id) === f.state_id);
   const { verify } = useAuth();
+  // State / UT and District given at registration are read-only (the API keeps them unchanged too).
+  const locked = (k: string) => data.location_locked?.includes(k) ?? false;
+  const locationHelp = (k: string) => (locked(k) ? "Given at registration; cannot be changed." : "Cannot be changed once saved.");
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -199,7 +460,7 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
   }
 
   return (
-    <div className="container-fluid ap-page">
+    <div className="container-fluid ap-page pt-form">
       <section className="oh-card ar-hero compact">
         <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
           <span className="pt-logo">{data.profile.logo ? <img src={data.profile.logo} alt="Organisation logo" /> : <i className="bi bi-building" aria-hidden="true" />}</span>
@@ -270,15 +531,15 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           <header className="ap-section-head"><i className="bi bi-geo-alt" aria-hidden="true" /><div><h2>Registered Address</h2></div></header>
           <div className="row g-3">
             <div className="col-12"><TextArea name="address" label="Address" required rows={2} maxLength={500} value={f.address} onChange={set("address")} error={err("address")} /></div>
-            <div className="col-md-6"><SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(data.options.states)} placeholder="Select State / UT" error={err("state_id")} /></div>
-            <div className="col-md-6"><SelectInput name="district_id" label="District" icon="bi-geo" required value={f.district_id} onChange={set("district_id")} options={toOptions(districts)} placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={!f.state_id} error={err("district_id")} /></div>
+            <div className="col-md-6"><SelectInput name="state_id" label="State / UT" icon="bi-map" required value={f.state_id} onChange={(v) => setF((c) => ({ ...c, state_id: v, district_id: "" }))} options={toOptions(data.options.states)} placeholder="Select State / UT" disabled={locked("state_id")} help={locationHelp("state_id")} error={err("state_id")} /></div>
+            <div className="col-md-6"><SelectInput name="district_id" label="District" icon="bi-geo" required value={f.district_id} onChange={set("district_id")} options={toOptions(districts)} placeholder={f.state_id ? "Select district" : "Select State / UT first"} disabled={locked("district_id") || !f.state_id} help={locationHelp("district_id")} error={err("district_id")} /></div>
             <div className="col-md-6"><TextInput name="city" label="City" icon="bi-buildings" required maxLength={100} value={f.city} onChange={set("city")} error={err("city")} /></div>
             <div className="col-md-6"><TextInput name="pincode" label="PIN Code" icon="bi-mailbox" required inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit PIN code." value={f.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} error={err("pincode")} /></div>
           </div>
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-share" aria-hidden="true" /><div><h2>Social Media</h2><p>Optional: click &ldquo;Add Social Media&rdquo;, select the platform, then enter your handle (e.g. @name) or the full link to your page.</p></div></header>
+          <header className="ap-section-head"><i className="bi bi-share" aria-hidden="true" /><div><h2>Social Media</h2><p>Optional: choose a platform, then enter your handle (e.g. @name) or the full link to your page.</p></div></header>
           <SocialLinksEditor rows={social} onChange={setSocial} errors={Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v[0]]))} />
         </section>
 
@@ -398,8 +659,8 @@ type SearchOptions = {
 type SearchFilters = { search: string; type: string; art_form: string; sub_art_form: string; state_id: string; district_id: string; location: string; accreditation: string };
 const NO_SEARCH: SearchFilters = { search: "", type: "", art_form: "", sub_art_form: "", state_id: "", district_id: "", location: "", accreditation: "accredited" };
 
-/** Search Artists tab of My Opportunities: /partner/requirements?tab=artists (&requirement= preselects the opportunity for requests) */
-export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) {
+/** /partner/find-artists (?requirement= preselects the opportunity for requests) */
+export function ArtistSearch() {
   const requirement = useSearchParams().get("requirement");
   const [draft, setDraft] = useState<SearchFilters>(NO_SEARCH);
   const [filters, setFilters] = useState<SearchFilters>(NO_SEARCH);
@@ -420,10 +681,10 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
   }
 
   return (
-    <div className={`container-fluid ar-page${embedded ? " ar-page-full" : ""}`}>
-      {!embedded && <PageHeader title="Search Artists" />}
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Search Artists" icon="bi-search" subtitle="Find accredited artists, groups and institutes, shortlist them or send an engagement request." />
       {requirement && <div className="alert alert-info"><i className="bi bi-send-plus me-2" />Select artists and use <b>Send Request</b> to invite them to your opportunity.</div>}
-      <div className="bg-light border rounded-3 shadow-sm p-3 mb-3">
+      <div className="pt-filter">
         <form className="row align-items-end g-3" onSubmit={(e) => { e.preventDefault(); setFilters(draft); setPage(1); }}>
           <div className="col-lg-4 col-md-6">
             <label className="form-label fw-bold" htmlFor="pt-q">Name / Registration ID</label>
@@ -491,7 +752,7 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
         <div className="ar-empty"><i className="bi bi-search" aria-hidden="true" /><p>No artists match these filters.</p></div>
       ) : (
         <>
-          <p className="small text-muted mb-2">{data.meta.total} found</p>
+          <p className="pt-found"><b>{data.meta.total.toLocaleString("en-IN")}</b> {data.meta.total === 1 ? "artist" : "artists"} found</p>
           <div className="pt-artist-grid">
             {data.items.map((a) => (
               <article key={a.id} className={`pt-artist${picked[a.id] ? " picked" : ""}`}>
@@ -499,20 +760,20 @@ export function ArtistSearch({ embedded = false }: { embedded?: boolean } = {}) 
                   <input type="checkbox" checked={!!picked[a.id]} onChange={(e) => setPicked((p) => { const n = { ...p }; if (e.target.checked) n[a.id] = a.name; else delete n[a.id]; return n; })} />
                   <span className="visually-hidden">Select {a.name}</span>
                 </label>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="pt-artist-head">
                   <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
                   <div className="min-w-0">
-                    <h3><Link href={`/partner/requirements/artist?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
+                    <h3><Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
                     <small className="text-muted">{a.type}</small>
                   </div>
                 </div>
                 <ul>
-                  <li><i className="bi bi-palette" aria-hidden="true" /> {a.art_forms.join(", ") || "—"}</li>
                   <li><i className="bi bi-geo-alt" aria-hidden="true" /> {a.location || "—"}</li>
-                  <li>{a.accredited ? <span className="text-success"><i className="bi bi-patch-check-fill" aria-hidden="true" /> Accredited</span> : <span className="text-muted"><i className="bi bi-hourglass-split" aria-hidden="true" /> Under review</span>}</li>
+                  <li>{a.accredited ? <span className="badge bg-success"><i className="bi bi-patch-check-fill" aria-hidden="true" /> Accredited</span> : <span className="badge bg-secondary"><i className="bi bi-hourglass-split" aria-hidden="true" /> Under review</span>}</li>
                 </ul>
+                <Chips names={a.art_forms} />
                 <div className="d-flex gap-2 mt-auto">
-                  <Link href={`/partner/requirements/artist?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
+                  <Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
                   <button type="button" className={`btn btn-sm ${a.shortlisted ? "btn-warning" : "btn-outline-warning"}`} onClick={() => shortlist(a)} aria-pressed={!!a.shortlisted} title={a.shortlisted ? "Remove from shortlist" : "Shortlist"}>
                     <i className={`bi ${a.shortlisted ? "bi-star-fill" : "bi-star"}`} /><span className="visually-hidden">Shortlist</span>
                   </button>
@@ -541,20 +802,20 @@ type ArtistProfileData = {
   engagements: (MatchState & { requirement_id: number; title: string; reference: string; event_date: string })[];
 };
 
-/** /partner/requirements/artist?id= */
+/** /partner/find-artists/view?id= */
 export function PartnerArtistView() {
   const params = useSearchParams();
   const id = params.get("id");
   const requirement = params.get("requirement");
   const { data, error, loading, setData } = useApiData<ArtistProfileData>(id ? `/partner/artists/${encodeURIComponent(id)}` : null);
   const [invite, setInvite] = useState(false);
-  const back = `/partner/requirements?tab=artists${requirement ? `&requirement=${requirement}` : ""}`;
+  const back = `/partner/find-artists${requirement ? `?requirement=${requirement}` : ""}`;
 
-  if (!id) return <div className="container-fluid"><PageHeader title="Artist Profile" backHref={back} /><ErrorBox message="No artist selected." /></div>;
+  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Artist Profile" icon="bi-person-badge" backHref={back} /><ErrorBox message="No artist selected." /></div>;
   const a = data?.artist;
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Artist Profile" backHref={back} />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Artist Profile" icon="bi-person-badge" subtitle="About the artist, availability and your engagements with them." backHref={back} />
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : a && data && (
         <>
@@ -591,8 +852,8 @@ export function PartnerArtistView() {
               <Panel icon="bi-person-lines-fill" title="About">
                 {a.about ? <p className="bk-pre mb-3">{a.about}</p> : <p className="text-muted">No description yet.</p>}
                 <dl className="ar-dl">
-                  <div><dt>Art Forms</dt><dd>{a.art_forms.join(", ") || "—"}</dd></div>
-                  <div><dt>Languages</dt><dd>{a.languages.join(", ") || "—"}</dd></div>
+                  <div><dt>Art Forms</dt><dd><Chips names={a.art_forms} max={Infinity} /></dd></div>
+                  <div><dt>Languages</dt><dd><Chips names={a.languages} max={Infinity} /></dd></div>
                   {a.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
                 </dl>
               </Panel>
@@ -606,17 +867,6 @@ export function PartnerArtistView() {
                   <ul className="pt-list">{a.awards.map((w, i) => <li key={i}><b>{w.name}</b><span>{[w.year, w.description].filter(Boolean).join(" · ")}</span></li>)}</ul>
                 </Panel>
               )}
-            </div>
-            <div className="col-lg-4">
-              <AvailabilityCalendar artistId={a.id} />
-              <Panel icon="bi-telephone" title="Contact">
-                {a.mobile || a.email ? (
-                  <div className="bk-contact">
-                    {a.mobile && <a href={`tel:+91${a.mobile}`}><i className="bi bi-telephone" aria-hidden="true" /> {a.mobile}</a>}
-                    {a.email && <a href={`mailto:${a.email}`}><i className="bi bi-envelope" aria-hidden="true" /> {a.email}</a>}
-                  </div>
-                ) : <p className="small text-muted mb-0">Contact details are shared once the artist accepts one of your engagement requests.</p>}
-              </Panel>
               <Panel icon="bi-clock-history" title="Your Engagements">
                 {!data.engagements.length ? <p className="small text-muted mb-0">None yet.</p> : (
                   <ul className="pt-list">
@@ -628,6 +878,17 @@ export function PartnerArtistView() {
                     ))}
                   </ul>
                 )}
+              </Panel>
+            </div>
+            <div className="col-lg-4">
+              <AvailabilityCalendar artistId={a.id} />
+              <Panel icon="bi-telephone" title="Contact">
+                {a.mobile || a.email ? (
+                  <div className="bk-contact">
+                    {a.mobile && <a href={`tel:+91${a.mobile}`}><i className="bi bi-telephone" aria-hidden="true" /> {a.mobile}</a>}
+                    {a.email && <a href={`mailto:${a.email}`}><i className="bi bi-envelope" aria-hidden="true" /> {a.email}</a>}
+                  </div>
+                ) : <p className="small text-muted mb-0">Contact details are shared once the artist accepts one of your engagement requests.</p>}
               </Panel>
             </div>
           </div>
@@ -652,19 +913,15 @@ export function Shortlist() {
   }
 
   return (
-    <div className="container-fluid ar-page ar-page-full">
-      <PageHeader title="Shortlisted Artists" />
-      <div className="d-flex flex-wrap justify-content-between gap-2 mb-3">
-        <p className="mb-0 text-muted">Artists you shortlisted from Search Artists. Select several to send them an engagement request together.</p>
-        <div className="d-flex gap-2">
-          <Link href="/partner/requirements?tab=artists" className="border-btn rounded-2 py-2 px-3"><i className="bi bi-search me-1" />Search Artists</Link>
-          <button type="button" className="cms-btn rounded-2 py-2 px-3" disabled={!picked.length}
-            onClick={() => setInvite((data?.items ?? []).filter((a) => picked.includes(a.id)))}><i className="bi bi-send-plus me-1" />Send Request ({picked.length})</button>
-        </div>
-      </div>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Shortlisted Artists" icon="bi-star" subtitle="Select several artists to send them an engagement request together.">
+        <button type="button" className="pt-band-btn" disabled={!picked.length}
+          onClick={() => setInvite((data?.items ?? []).filter((a) => picked.includes(a.id)))}><i className="bi bi-send-plus" aria-hidden="true" />Send Request ({picked.length})</button>
+        <Link href="/partner/find-artists" className="pf-shell-back"><i className="bi bi-search" aria-hidden="true" /> Search Artists</Link>
+      </PageBand>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : !data?.items.length ? (
-        <div className="ar-empty"><i className="bi bi-star" aria-hidden="true" /><p>No shortlisted artists yet.</p></div>
+        <div className="ar-empty"><i className="bi bi-star" aria-hidden="true" /><p>No shortlisted artists yet. Use the star on an artist in Search Artists.</p></div>
       ) : (
         <div className="table-responsive">
           <table className="table table-bordered table-data align-middle">
@@ -676,10 +933,10 @@ export function Shortlist() {
                   <td>
                     <div className="d-flex align-items-center gap-2">
                       <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
-                      <div><Link href={`/partner/requirements/artist?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
+                      <div><Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
                     </div>
                   </td>
-                  <td className="small">{a.art_forms.join(", ") || "—"}</td>
+                  <td><Chips names={a.art_forms} /></td>
                   <td className="small">{a.location || "—"}</td>
                   <td className="small">{formatDate(a.shortlisted_at)}</td>
                   <td className="text-nowrap">
@@ -710,7 +967,7 @@ function ArtistCell({ a }: { a: EngRow["artist"] }) {
     <div className="d-flex align-items-center gap-2">
       <Avatar src={a.photo} />
       <div className="min-w-0">
-        <Link href={`/partner/requirements/artist?id=${a.id}`}><b>{a.name}</b></Link>
+        <Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link>
         <small className="d-block text-muted">{a.type}</small>
         {a.mobile && <a href={`tel:+91${a.mobile}`} className="small d-block"><i className="bi bi-telephone me-1" />{a.mobile}</a>}
       </div>
@@ -720,16 +977,18 @@ function ArtistCell({ a }: { a: EngRow["artist"] }) {
 
 /** /partner/engagements */
 export function EngagementList() {
-  const [status, setStatus] = useState<"all" | "awaiting" | "accepted" | "declined" | "booked">("all");
-  const [source, setSource] = useState("invited");
+  // ?status= / ?source= preselect the filters (links from the dashboard).
+  const params = useSearchParams();
+  const [status, setStatus] = useState(() => pick(params.get("status"), ["all", "awaiting", "accepted", "declined", "booked"] as const));
+  const [source, setSource] = useState<string>(() => pick(params.get("source"), ["invited", "matched", "all"] as const));
   const [requirementId, setRequirementId] = useState("");
   const [page, setPage] = useState(1);
   const qs = new URLSearchParams(Object.entries({ status, source, requirement_id: requirementId, page: String(page) }).filter(([, v]) => v));
   const { data, error, loading } = useApiData<{ items: EngRow[]; meta: Meta; counts: Record<string, number>; opportunities: { id: number; title: string; reference: string }[] }>(`/partner/engagements?${qs}`);
 
   return (
-    <div className="container-fluid ar-page ar-page-full">
-      <PageHeader title="Engagement Requests" />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Engagement Requests" icon="bi-send-check" subtitle="Requests you sent and responses from artists, across all your opportunities." />
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <StatusTabs tabs={[["all", "All"], ["awaiting", "Awaiting Reply"], ["accepted", "Accepted"], ["declined", "Declined"], ["booked", "Booked"]]} active={status} counts={data?.counts as Partial<Record<typeof status, number>>} onChange={(k) => { setStatus(k); setPage(1); }} />
         <div className="d-flex flex-nowrap gap-2 pt-eng-filters">
@@ -745,16 +1004,18 @@ export function EngagementList() {
         </div>
       </div>
       <ErrorBox message={error} />
-      {loading && !data ? <Loader /> : (
+      {loading && !data ? <Loader /> : !data?.items.length ? (
+        <div className="ar-empty"><i className="bi bi-inbox" aria-hidden="true" /><p>No engagement requests or responses here yet.</p></div>
+      ) : (
         <>
           <div className="table-responsive">
             <table className="table table-bordered table-data align-middle">
               <thead><tr><th>Artist</th><th>Opportunity</th><th>Sent / Matched</th><th>Response</th><th>Booking</th><th className="bk-col-view">View</th></tr></thead>
               <tbody>
-                {!data?.items.length ? <tr><td colSpan={6} className="text-center py-4">Nothing here yet.</td></tr> : data.items.map((m) => (
+                {data.items.map((m) => (
                   <tr key={m.match_id}>
                     <td><ArtistCell a={m.artist} /></td>
-                    <td><b className="d-block">{m.title}</b><small className="text-muted">{m.reference} · {formatDate(m.event_date)}</small></td>
+                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{m.reference} · {formatDate(m.event_date)}</small></td>
                     <td className="small">{m.invited ? `Request ${formatDate(m.invited_at)}` : "Matched"}</td>
                     <td><span className={`badge ${INTEREST_BADGE[m.interest]}`}>{m.interest_label}</span>{m.interest_note && <small className="d-block text-muted mt-1">“{m.interest_note}”</small>}</td>
                     <td>{m.booking_status ? <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span> : "—"}</td>
@@ -764,7 +1025,7 @@ export function EngagementList() {
               </tbody>
             </table>
           </div>
-          {data && <div className="d-flex justify-content-end mt-2"><Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} /></div>}
+          <div className="d-flex justify-content-end mt-3"><Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} /></div>
         </>
       )}
     </div>
@@ -773,28 +1034,30 @@ export function EngagementList() {
 
 /** /partner/partner-bookings */
 export function PartnerBookings() {
-  const [status, setStatus] = useState<"all" | "confirmed" | "completed" | "not_performed" | "cancelled">("all");
+  const params = useSearchParams();
+  const [status, setStatus] = useState(() => pick(params.get("status"), ["all", "confirmed", "completed", "not_performed", "cancelled"] as const));
   const [page, setPage] = useState(1);
   const { data, error, loading } = useApiData<{ items: EngRow[]; meta: Meta; counts: Record<string, number> }>(`/partner/bookings?status=${status}&page=${page}`);
 
   return (
-    <div className="container-fluid ar-page ar-page-full">
-      <PageHeader title="Bookings & Engagement History" />
-      <p className="text-muted">Confirmed, completed and cancelled bookings. Open an opportunity to mark a booking completed, give feedback or add event photos and videos.</p>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Bookings & Engagement History" icon="bi-calendar2-check" subtitle="Open an opportunity to mark a booking completed, give feedback or add event photos and videos." />
       <div className="mb-3">
         <StatusTabs tabs={[["all", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["not_performed", "Not Performed"], ["cancelled", "Cancelled"]]} active={status} counts={data?.counts as Partial<Record<typeof status, number>>} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>
       <ErrorBox message={error} />
-      {loading && !data ? <Loader /> : (
+      {loading && !data ? <Loader /> : !data?.items.length ? (
+        <div className="ar-empty"><i className="bi bi-calendar2-x" aria-hidden="true" /><p>No bookings here yet.</p></div>
+      ) : (
         <>
           <div className="table-responsive">
             <table className="table table-bordered table-data align-middle">
               <thead><tr><th>Artist</th><th>Event</th><th>Confirmed</th><th>Status</th><th>Feedback</th><th>Media</th><th className="bk-col-view">View</th></tr></thead>
               <tbody>
-                {!data?.items.length ? <tr><td colSpan={7} className="text-center py-4">No bookings yet.</td></tr> : data.items.map((m) => (
+                {data.items.map((m) => (
                   <tr key={m.match_id}>
                     <td><ArtistCell a={m.artist} /></td>
-                    <td><b className="d-block">{m.title}</b><small className="text-muted">{formatDate(m.event_date)}{m.venue ? ` · ${m.venue}` : ""}</small></td>
+                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{formatDate(m.event_date)}{m.venue ? ` · ${m.venue}` : ""}</small></td>
                     <td className="small">{m.confirmed_via_label ?? "—"}<br />{formatDate(m.confirmed_on)}{m.agreed_fee && <span className="d-block text-muted">{m.agreed_fee}</span>}</td>
                     <td>{m.booking_status && <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span>}</td>
                     <td>{m.rating ? <Stars value={m.rating} /> : m.feedback_open && !m.feedback_at ? <Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="small text-danger"><i className="bi bi-star me-1" />Give feedback{m.booking_status === "confirmed" && m.feedback_due ? ` by ${formatDate(m.feedback_due)}` : ""}</Link> : "—"}</td>
@@ -805,23 +1068,14 @@ export function PartnerBookings() {
               </tbody>
             </table>
           </div>
-          {data && <div className="d-flex justify-content-end mt-2"><Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} /></div>}
+          <div className="d-flex justify-content-end mt-3"><Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} /></div>
         </>
       )}
     </div>
   );
 }
 
-// ================================================================ reports
-
-type ReportData = {
-  totals: Record<"opportunities" | "artists_reached" | "requests_sent" | "accepted" | "declined" | "bookings" | "completed" | "cancelled", number> & { average_rating: number | null };
-  by_status: Record<string, number>;
-  by_art_form: { name: string | null; c: number }[];
-  by_category: { name: string | null; c: number }[];
-  trend: { month: string; bookings: number }[];
-  opportunities: Requirement[];
-};
+// ================================================================ bar list (also admin reports)
 
 export function BarList({ rows, total }: { rows: { name: string | null; value: number }[]; total?: number }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
@@ -836,80 +1090,5 @@ export function BarList({ rows, total }: { rows: { name: string | null; value: n
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Engagement Reports: shown on the partner dashboard (`embedded`); there is no separate Reports menu. */
-export function PartnerReports({ embedded = false }: { embedded?: boolean } = {}) {
-  const { data, error, loading } = useApiData<ReportData>("/partner/reports");
-  if (loading && !data) return <Loader />;
-  if (!data) return <ErrorBox message={error ?? "Unable to load the report."} />;
-  const t = data.totals;
-  const monthLabel = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
-
-  function exportCsv() {
-    downloadCsv("engagement-report.csv",
-      ["Reference", "Title", "Category", "Art Form", "Event Date", "Status", "Artists Reached", "Requests Sent", "Accepted", "Declined", "Booked"],
-      data!.opportunities.map((r) => [r.reference, r.title, r.programme_type ?? "", r.art_form ?? "", r.event_date, r.status_label,
-        r.stats?.matched ?? 0, r.stats?.invited ?? 0, r.stats?.interested ?? 0, r.stats?.declined ?? 0, r.stats?.booked ?? 0]));
-  }
-
-  const exportButton = <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={exportCsv}><i className="bi bi-download me-1" />Export CSV</button>;
-
-  return (
-    <div className={embedded ? "pt-reports" : "container-fluid ar-page"} id={embedded ? "reports" : undefined}>
-      {embedded ? (
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mt-2">
-          <h2 className="h4 fw-bold mb-0"><i className="bi bi-bar-chart-line me-2" aria-hidden="true" />Engagement Reports</h2>
-          {exportButton}
-        </div>
-      ) : (
-        <>
-          <PageHeader title="Engagement Reports" />
-          <div className="d-flex justify-content-end mb-2">{exportButton}</div>
-        </>
-      )}
-      <div className="ar-kpis">
-        <Kpi icon="bi-megaphone" label="Opportunities" value={t.opportunities} />
-        <Kpi icon="bi-people" label="Artists Reached" value={t.artists_reached} />
-        <Kpi icon="bi-send-check" label="Requests Sent" value={t.requests_sent} />
-        <Kpi icon="bi-hand-thumbs-up" label="Accepted / Interested" value={t.accepted} tone="ok" />
-        <Kpi icon="bi-calendar2-check" label="Bookings" value={t.bookings} tone="warn" />
-        <Kpi icon="bi-flag" label={t.average_rating ? `Completed · avg ${t.average_rating}★` : "Completed"} value={t.completed} tone="ok" />
-      </div>
-      <div className="oh-row-2">
-        <Panel icon="bi-bar-chart" title="Bookings by Month (event date)">
-          <BarList rows={data.trend.map((r) => ({ name: monthLabel(r.month), value: r.bookings }))} />
-        </Panel>
-        <Panel icon="bi-palette" title="Opportunities by Art Form">
-          <BarList rows={data.by_art_form.map((r) => ({ name: r.name, value: r.c }))} total={t.opportunities} />
-        </Panel>
-      </div>
-      <div className="oh-row-2">
-        <Panel icon="bi-tags" title="Opportunities by Category">
-          <BarList rows={data.by_category.map((r) => ({ name: r.name, value: r.c }))} total={t.opportunities} />
-        </Panel>
-        <Panel icon="bi-list-check" title="Opportunities by Status">
-          <BarList rows={Object.entries(data.by_status).map(([k, v]) => ({ name: k.charAt(0).toUpperCase() + k.slice(1), value: Number(v) }))} total={t.opportunities} />
-        </Panel>
-      </div>
-      <Panel icon="bi-table" title="All Opportunities">
-        <div className="table-responsive">
-          <table className="table table-bordered table-data align-middle">
-            <thead><tr><th>Opportunity</th><th>Event Date</th><th>Status</th><th>Reached</th><th>Requests</th><th>Accepted</th><th>Booked</th></tr></thead>
-            <tbody>
-              {!data.opportunities.length ? <tr><td colSpan={7} className="text-center py-3">No opportunities yet.</td></tr> : data.opportunities.map((r) => (
-                <tr key={r.id}>
-                  <td><Link href={`/partner/requirements/view?id=${r.id}`}><b>{r.title}</b></Link><small className="d-block text-muted">{r.reference}</small></td>
-                  <td className="small">{dateRange(r)}</td>
-                  <td>{r.status_label}</td>
-                  <td>{r.stats?.matched ?? 0}</td><td>{r.stats?.invited ?? 0}</td><td>{r.stats?.interested ?? 0}</td><td>{r.stats?.booked ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-    </div>
   );
 }

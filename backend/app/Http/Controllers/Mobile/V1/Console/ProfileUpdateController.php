@@ -159,7 +159,7 @@ class ProfileUpdateController extends MobileController
         $rev = $this->revisions->decide($revision, $data['decision'], $data['remarks'] ?? null, $request->user(), $request->ip());
 
         return $this->ok(['status' => $rev->status], $data['decision'] === 'approved'
-            ? 'Request approved. The changes are now live and the artist has been informed.'
+            ? 'Request verified. The changes are now live and the artist has been informed.'
             : 'Request rejected. The artist has been informed with your remarks.');
     }
 }

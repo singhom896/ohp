@@ -35,7 +35,7 @@ class ArtistController extends MobileController
     use ConsoleAccess;
 
     private const TYPES = ['individual' => 5, 'group' => 6, 'organisation' => 7];
-    private const STATUS_LABELS = [0 => 'Pending', 1 => 'Approved', 2 => 'Rejected', 3 => 'Changes Requested'];
+    private const STATUS_LABELS = [0 => 'Pending', 1 => 'Verified', 2 => 'Rejected', 3 => 'Changes Requested'];
 
     public function __construct(
         private readonly ArtistProfileService $profiles,
@@ -198,16 +198,16 @@ class ArtistController extends MobileController
         ] + $revisions->timeline($artist, (int) $this->viewer()->id));
     }
 
-    /** Ask another ZCC to take the artist over (ZCC Transfers). */
+    /** Ask another ZCC / institution to take the artist over (Transfer of Profile). */
     public function requestTransfer(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([
             'to_zcc_id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
-        ], ['reason.required' => 'Enter the reason for the transfer; the receiving ZCC sees it.']);
+        ], ['reason.required' => 'Enter the reason for the transfer; the receiving organisation sees it.']);
         $this->transfers->request($request->user(), $id, (int) $data['to_zcc_id'], trim($data['reason']));
 
-        return $this->ok(null, 'Transfer request sent. The artist stays with your ZCC until the receiving ZCC accepts it.');
+        return $this->ok(null, 'Transfer request sent. The artist stays with your organisation until the receiving organisation accepts it.');
     }
 
     public function status(Request $request, int $id): JsonResponse
@@ -223,7 +223,7 @@ class ArtistController extends MobileController
             $user = User::query()->whereIn('role_id', self::ARTIST_ROLES)->whereKey($id)->lockForUpdate()->firstOrFail();
             $this->authorizeArtist($user);
             if ((int) $user->verified_status !== 0) {
-                throw ValidationException::withMessages(['status' => 'Only pending registrations can be approved, rejected or returned for changes.']);
+                throw ValidationException::withMessages(['status' => 'Only pending registrations can be verified, rejected or returned for changes.']);
             }
             $table = ArtistProfileService::TABLES[ArtistProfileService::TYPES[(int) $user->role_id]];
             if (! DB::table($table)->where('user_id', $user->id)->exists()) {
@@ -251,14 +251,14 @@ class ArtistController extends MobileController
         });
 
         [$title, $body] = match ($data['status']) {
-            'approved' => ['Your registration has been approved', $remarks ?? 'Your artist profile is now approved and listed on Opportunity Hub.'],
+            'approved' => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on Opportunity Hub.'],
             'returned' => ['Changes requested on your registration', $remarks],
-            default => ['Your registration was not approved', $remarks],
+            default => ['Your registration was not verified', $remarks],
         };
         $this->notifications->notify($id, $title, $body, $data['status'] === 'approved' ? '/application' : '/profile');
 
         return $this->ok(['status' => $data['status']], match ($data['status']) {
-            'approved' => 'Artist registration approved successfully.',
+            'approved' => 'Artist registration verified successfully.',
             'returned' => 'Changes requested. The artist has been informed and can update the profile.',
             default => 'Artist registration rejected successfully.',
         });

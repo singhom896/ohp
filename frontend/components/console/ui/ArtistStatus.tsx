@@ -23,7 +23,7 @@ const BADGE: Record<ArtistState, [string, (zcc: string) => string]> = {
   verified: ["bi-patch-check-fill", () => "Registered & Verified"],
   review: ["bi-stopwatch", (zcc) => `Under review at ${zcc}`],
   incomplete: ["bi-exclamation-circle-fill", () => "Profile incomplete"],
-  rejected: ["bi-x-octagon-fill", () => "Not Approved"],
+  rejected: ["bi-x-octagon-fill", () => "Not Verified"],
   changes: ["bi-pencil-square", () => "Changes Requested"],
 };
 

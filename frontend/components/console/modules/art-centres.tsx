@@ -10,7 +10,8 @@ import { useState } from "react";
 import { makeCrud } from "../crud/makeCrud";
 import { dash, statusField } from "../crud/common";
 import { useApiData } from "../crud/useApi";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
+import { ErrorBox, Loader } from "../ui/PageHeader";
 import { SelectInput, TextInput, toOptions } from "../ui/fields";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
@@ -148,12 +149,11 @@ export function PerformanceCentres() {
   const stateValue = state ?? (data?.filters.state_id ? String(data.filters.state_id) : "");
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Performance Centres" />
-      <p className="text-muted">Auditoriums, open-air theatres, rehearsal spaces and galleries listed by the Zonal Cultural Centres, where you can perform or practise.</p>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Performance Centres" icon="bi-building" subtitle="Auditoriums, open-air theatres, rehearsal spaces and galleries listed by the Zonal Cultural Centres, where you can perform or practise." />
 
-      <form
-        className="row g-3 mb-3 align-items-end"
+      <div className="pt-filter"><form
+        className="row g-3 align-items-end"
         onSubmit={(e) => {
           e.preventDefault();
           setSearch(q.trim());
@@ -183,7 +183,7 @@ export function PerformanceCentres() {
         <div className="col-md-3">
           <TextInput name="pc-q" label="Search" icon="bi-search" value={q} onChange={setQ} placeholder="Name, city or address" />
         </div>
-      </form>
+      </form></div>
 
       <ErrorBox message={error} />
       {loading && !data ? (
@@ -202,7 +202,7 @@ export function PerformanceCentres() {
         <div className="row g-3">
           {data.items.map((c) => (
             <div className="col-md-6 col-xl-4" key={c.id}>
-              <article className="oh-card h-100 overflow-hidden d-flex flex-column">
+              <article className="oh-card pt-card h-100 overflow-hidden d-flex flex-column">
                 {c.photo_url && <img src={c.photo_url} alt={c.name} style={{ width: "100%", height: 180, objectFit: "cover" }} />}
                 <div className="p-3 d-flex flex-column gap-2 flex-grow-1">
                   <div>
@@ -214,7 +214,7 @@ export function PerformanceCentres() {
                   {c.capacity ? <p className="small mb-0"><i className="bi bi-people me-1" aria-hidden="true" />Capacity: {c.capacity.toLocaleString("en-IN")}</p> : null}
                   {c.facilities && <p className="small mb-0" style={{ whiteSpace: "pre-line" }}><b>Facilities:</b> {c.facilities}</p>}
                   {c.description && <p className="small mb-0 text-muted" style={{ whiteSpace: "pre-line" }}>{c.description}</p>}
-                  <div className="small mt-auto pt-2 border-top">
+                  <div className="small mt-auto pt-card-foot">
                     {c.contact_person && <div><i className="bi bi-person me-1" aria-hidden="true" />{c.contact_person}</div>}
                     {c.contact_mobile && <div><i className="bi bi-telephone me-1" aria-hidden="true" /><a href={`tel:${c.contact_mobile}`}>{c.contact_mobile}</a></div>}
                     {c.contact_email && <div><i className="bi bi-envelope me-1" aria-hidden="true" /><a href={`mailto:${c.contact_email}`}>{c.contact_email}</a></div>}

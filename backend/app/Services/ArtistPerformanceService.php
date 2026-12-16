@@ -124,7 +124,7 @@ class ArtistPerformanceService
     {
         if (in_array($newStatus, [1, 2], true) && ZccScope::isZcc() && ! self::hasCompleted($userId)) {
             throw ValidationException::withMessages([
-                'status' => 'Call the applicant for a performance (online or offline) and mark it completed before '.($newStatus === 1 ? 'approving' : 'rejecting').' the registration.',
+                'status' => 'Call the applicant for a performance (online or offline) and mark it completed before '.($newStatus === 1 ? 'verifying' : 'rejecting').' the registration.',
             ]);
         }
     }

@@ -1,6 +1,8 @@
 "use client";
 
-// Transfer of an artist profile from one Zonal Cultural Centre to another.
+// Transfer of Profile: the case of an Artist, Artist Group or Organisation moves from one
+// Zonal Cultural Centre / SNA / NSD / CCRT / Kalakshetra Foundation to another ("ZCC" in the
+// names below means any of them).
 //   ZccTransferPanel  Artist Registration Preview (bottom): request a transfer, or
 //                     accept / reject / withdraw the pending one.
 //   ZccTransferList   /admin/zcc-transfers: incoming and outgoing requests of the own ZCC
@@ -36,7 +38,7 @@ export type ZccTransfer = {
   can_cancel: boolean;
 };
 
-export type TransferTarget = { id: number; code: string; name: string };
+export type TransferTarget = { id: number; code: string; name: string; kind?: "zcc" | "institution" };
 
 const STATUS: Record<TransferStatus, [string, string]> = {
   pending: ["Pending", "bg-warning text-dark"],
@@ -54,13 +56,13 @@ export function TransferBadge({ status }: { status: TransferStatus }) {
 async function act(t: ZccTransfer, action: "accept" | "reject" | "cancel"): Promise<boolean> {
   let remarks: string | null = null;
   if (action === "accept") {
-    if (!(await confirmAction("Accept this transfer?", `${dash(t.from_zcc)} will no longer manage this artist. Your ZCC will review and manage the profile from now on.`, "Yes, accept"))) return false;
-    remarks = await promptText("Acceptance remarks", "Optional remarks for the sending ZCC", false);
+    if (!(await confirmAction("Accept this transfer?", `${dash(t.from_zcc)} will no longer manage this artist. Your organisation will review and manage the profile from now on.`, "Yes, accept"))) return false;
+    remarks = await promptText("Acceptance remarks", "Optional remarks for the sending organisation", false);
     if (remarks === null) return false;
   } else if (action === "reject") {
-    remarks = await promptText("Reject this transfer?", "Reason (sent to the requesting ZCC). The artist stays with them.", true);
+    remarks = await promptText("Reject this transfer?", "Reason (sent to the requesting organisation). The artist stays with them.", true);
     if (remarks === null) return false;
-  } else if (!(await confirmAction("Withdraw this request?", "The transfer request will be cancelled. The artist stays with your ZCC.", "Yes, withdraw", "warning"))) {
+  } else if (!(await confirmAction("Withdraw this request?", "The transfer request will be cancelled. The artist stays with your organisation.", "Yes, withdraw", "warning"))) {
     return false;
   }
   try {
@@ -107,7 +109,7 @@ function Actions({ t, onChanged, size = "" }: { t: ZccTransfer; onChanged: () =>
 
 // ---- Artist preview side panel --------------------------------------------------
 
-/** No transfer pending and there is a ZCC to transfer to. */
+/** No transfer pending and there is an organisation to transfer to. */
 export const canRequestTransfer = (pending: ZccTransfer | null | undefined, targets: TransferTarget[] | undefined) => !pending && (targets?.length ?? 0) > 0;
 
 /** Pending request and past requests; a new request opens ZccTransferDialog from the preview's action bar. */
@@ -121,11 +123,11 @@ export function ZccTransferPanel({ pending, history, onChanged }: {
 
   return (
     <div className="pv-verify">
-      <h2><i className="bi bi-arrow-left-right me-1" aria-hidden="true" />ZCC Transfer</h2>
+      <h2><i className="bi bi-arrow-left-right me-1" aria-hidden="true" />Transfer of Profile</h2>
 
       {pending && (
         <div className="small">
-          <div className="mb-1"><TransferBadge status="pending" /> {pending.direction === "incoming" ? "Your ZCC is asked to take over this artist." : "Waiting for the receiving ZCC."}</div>
+          <div className="mb-1"><TransferBadge status="pending" /> {pending.direction === "incoming" ? "Your organisation is asked to take over this artist." : "Waiting for the receiving organisation."}</div>
           <div><b>{dash(pending.from_zcc)}</b> <i className="bi bi-arrow-right" aria-hidden="true" /> <b>{dash(pending.to_zcc)}</b></div>
           <div className="mt-1" style={{ whiteSpace: "pre-line" }}>Reason: {pending.reason}</div>
           <div className="text-muted">By {dash(pending.requested_by)}, {formatDate(pending.requested_at, true)}</div>
@@ -149,7 +151,7 @@ export function ZccTransferPanel({ pending, history, onChanged }: {
   );
 }
 
-/** "ZCC Transfer" popup: ask another ZCC to take over the artist. */
+/** "Transfer Profile" popup: ask another ZCC or institution to take over the artist. */
 export function ZccTransferDialog({ artistId, targets, onClose, onSent }: {
   artistId: number;
   targets: TransferTarget[];
@@ -164,12 +166,12 @@ export function ZccTransferDialog({ artistId, targets, onClose, onSent }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const errs: typeof errors = {};
-    if (!to) errs.to = "Choose the Zonal Cultural Centre.";
+    if (!to) errs.to = "Select the organisation to transfer to.";
     if (reason.trim().length < 5) errs.reason = "Enter the reason for the transfer (at least 5 characters).";
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const name = targets?.find((z) => String(z.id) === to)?.name ?? "the selected ZCC";
-    if (!(await confirmAction("Send transfer request?", `${name} will be asked to take over this artist. The artist stays with your ZCC until they accept.`, "Yes, send"))) return;
+    const name = targets?.find((z) => String(z.id) === to)?.name ?? "The selected organisation";
+    if (!(await confirmAction("Send transfer request?", `${name} will be asked to take over this artist. The artist stays with your organisation until they accept.`, "Yes, send"))) return;
     setBusy(true);
     try {
       const res = await http.post(`/artists/${artistId}/zcc-transfer`, { to_zcc_id: Number(to), reason: reason.trim() });
@@ -183,19 +185,23 @@ export function ZccTransferDialog({ artistId, targets, onClose, onSent }: {
   }
 
   return (
-    <FormDialog title="ZCC Transfer" icon="bi-arrow-left-right" onClose={onClose}>
+    <FormDialog title="Transfer of Profile" icon="bi-arrow-left-right" onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <label className="form-label fw-bold mb-1" htmlFor="zt-to">Transfer to <span className="text-danger">*</span></label>
         <select id="zt-to" className={`form-select${errors.to ? " is-invalid" : ""}`} value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="">Select ZCC</option>
-          {targets.map((z) => <option key={z.id} value={z.id}>{z.name} ({z.code})</option>)}
+          <option value="">Select ZCC or institution</option>
+          {([["Zonal Cultural Centres", targets.filter((z) => z.kind !== "institution")], ["Institutions", targets.filter((z) => z.kind === "institution")]] as const).map(([label, list]) => list.length > 0 && (
+            <optgroup key={label} label={label}>
+              {list.map((z) => <option key={z.id} value={z.id}>{z.name} ({z.code})</option>)}
+            </optgroup>
+          ))}
         </select>
         {errors.to && <div className="invalid-feedback d-block">{errors.to}</div>}
         <label className="form-label fw-bold mb-1 mt-3" htmlFor="zt-reason">Reason <span className="text-danger">*</span></label>
         <textarea id="zt-reason" className={`form-control${errors.reason ? " is-invalid" : ""}`} rows={4} maxLength={1000}
-          placeholder="e.g. The artist now lives and performs in another zone" value={reason} onChange={(e) => setReason(e.target.value)} />
+          placeholder="e.g. The art form is reviewed by this institution, or the artist now lives in another zone" value={reason} onChange={(e) => setReason(e.target.value)} />
         {errors.reason && <div className="invalid-feedback d-block">{errors.reason}</div>}
-        <div className="text-muted small mt-1">The artist stays with your ZCC until the receiving ZCC accepts.</div>
+        <div className="text-muted small mt-1">The artist stays with your organisation until the receiving organisation accepts.</div>
         <div className="d-flex justify-content-end gap-2 mt-3">
           <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={busy}><i className="bi bi-send me-1" aria-hidden="true" />Send Request</button>
@@ -245,10 +251,11 @@ export function ZccTransferList() {
 
   return (
     <div className="container-fluid">
-      <PageHeader title="ZCC Transfers" />
+      <PageHeader title="Transfer of Profile" />
       <p className="text-muted small">
-        A ZCC asks another ZCC to take over an artist from the artist&apos;s preview (Registered Artist &gt; Preview &gt; ZCC Transfer).
-        The artist stays with the current ZCC until the receiving ZCC accepts the request.
+        A Zonal Cultural Centre, SNA, NSD, CCRT or Kalakshetra Foundation can transfer the case of an Artist, Artist Group or Organisation to
+        any other of them, from the artist&apos;s preview (Registered Artist &gt; Preview &gt; Transfer Profile). The artist stays with the current
+        organisation until the receiving organisation accepts the request.
       </p>
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -66,8 +66,8 @@ export type DashboardData = {
 // Same palette as the design mock-up (styles/console/theme.css --oh-*).
 const COLORS = { individual: "#01347c", group: "#02a8b0", institution: "#fe8902", total: "#9838eb" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const fmt = (n: number) => n.toLocaleString("en-IN");
-const monthLabel = (ym: string) => `${MONTHS.at(Number(ym.slice(5, 7)) - 1)} ${ym.slice(0, 4)}`;
+export const fmt = (n: number) => n.toLocaleString("en-IN");
+export const monthLabel = (ym: string) => `${MONTHS.at(Number(ym.slice(5, 7)) - 1)} ${ym.slice(0, 4)}`;
 
 export default function Dashboard() {
   const { data, error, loading } = useApiData<DashboardData>("/console/dashboard");
@@ -86,7 +86,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
       {data.stats ? <AdminDashboard data={data} /> : (
         <>
           {data.artist_summary && <ArtistSummary s={data.artist_summary} />}
-          <ModulesGrid modules={data.modules} />
+          <ModulesGrid modules={data.modules} summary={data.artist_summary} />
         </>
       )}
     </div>
@@ -191,7 +191,7 @@ function ZccPanel({ zcc }: { zcc: NonNullable<DashboardData["zcc"]> }) {
 
 function Welcome({ data }: { data: DashboardData }) {
   const subtitle = data.zcc?.linked
-    ? `${data.zcc.code} · review, approve and manage the artists of your member States / UTs.`
+    ? `${data.zcc.code} · review, verify and manage the artists of your member States / UTs.`
     : data.is_nodal_agency
     ? "ZCC Nodal Officer · artist scrutiny, accreditation, events and engagement reports."
     : data.stats
@@ -254,20 +254,20 @@ function AdminDashboard({ data }: { data: DashboardData }) {
       {/* 8 tiles: registrations by status, then profile update requests from artists. */}
       <section className="oh-kpis oh-kpis-8" aria-label="Key figures">
         <Kpi tone="kpi-peach" icon="bi-people" label="Total Registrations" value={s.total} href={artistsHref} />
-        <Kpi tone="kpi-amber" icon="bi-hourglass-split" label="Under Approval" value={s.pending} href={byStatus(0)}>
+        <Kpi tone="kpi-amber" icon="bi-hourglass-split" label="Under Verification" value={s.pending} href={byStatus(0)}>
           <div className="oh-kpi-progress" role="progressbar" aria-label="Registrations awaiting review" aria-valuenow={pendingShare} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${Math.max(pendingShare, s.pending ? 6 : 0)}%` }} />
           </div>
           <div className="oh-kpi-foot">{pendingShare}% awaiting review</div>
         </Kpi>
-        <Kpi tone="kpi-green" icon="bi-patch-check-fill" label="Approved Artists" value={s.approved} href={byStatus(1)} />
-        <Kpi tone="kpi-rose" icon="bi-x-octagon" label="Not Approved" value={s.rejected} href={byStatus(2)} />
+        <Kpi tone="kpi-green" icon="bi-patch-check-fill" label="Verified Artists" value={s.approved} href={byStatus(1)} />
+        <Kpi tone="kpi-rose" icon="bi-x-octagon" label="Not Verified" value={s.rejected} href={byStatus(2)} />
         <Kpi tone="kpi-sky" icon="bi-pencil-square" label="Changes Requested" value={s.changes_requested ?? 0} href={byStatus(3)} />
         <Kpi tone="kpi-lilac" icon="bi-inbox" label="Update Requests Received" value={ur.received} href={updatesHref ? `${updatesHref}?status=all` : null}>
           <div className="oh-kpi-foot">sent by artists</div>
         </Kpi>
         <Kpi tone="kpi-mint" icon="bi-arrow-repeat" label="Update Requests Pending" value={ur.pending} href={updatesHref ? `${updatesHref}?status=submitted` : null} />
-        <Kpi tone="kpi-teal" icon="bi-check2-circle" label="Update Requests Approved" value={ur.approved} href={updatesHref ? `${updatesHref}?status=approved` : null}>
+        <Kpi tone="kpi-teal" icon="bi-check2-circle" label="Update Requests Verified" value={ur.approved} href={updatesHref ? `${updatesHref}?status=approved` : null}>
           <div className="oh-kpi-foot">{fmt(ur.rejected)} rejected</div>
         </Kpi>
       </section>
@@ -313,7 +313,7 @@ function AdminDashboard({ data }: { data: DashboardData }) {
   );
 }
 
-function Kpi({ tone, icon, label, value, href, children }: { tone: string; icon: string; label: string; value: number; href: string | null; children?: React.ReactNode }) {
+export function Kpi({ tone, icon, label, value, href, children }: { tone: string; icon: string; label: string; value: number; href: string | null; children?: React.ReactNode }) {
   const body = (
     <>
       <i className={`bi ${icon} oh-kpi-icon`} aria-hidden="true" />
@@ -330,7 +330,7 @@ function Kpi({ tone, icon, label, value, href, children }: { tone: string; icon:
 
 // ---- Charts (plain SVG) ---------------------------------------------------
 
-function niceMax(v: number): number {
+export function niceMax(v: number): number {
   if (v <= 5) return 5;
   const pow = 10 ** Math.floor(Math.log10(v));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s * 5 >= v) ?? 10 * pow;
@@ -403,10 +403,10 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
   );
 }
 
-type DonutPart = { key: string; label: string; value: number; color: string };
+export type DonutPart = { key: string; label: string; value: number; color: string };
 
 /** Colours for art forms (after the 3 category colours). */
-const ART_FORM_COLORS = [COLORS.individual, COLORS.group, COLORS.institution, COLORS.total, "#d63f6b", "#2e9e4f", "#b08a12", "#6b7a8f"];
+export const ART_FORM_COLORS = [COLORS.individual, COLORS.group, COLORS.institution, COLORS.total, "#d63f6b", "#2e9e4f", "#b08a12", "#6b7a8f"];
 
 /** "Registrations by Category" with a dropdown to switch to "by Art Form". */
 function RegistrationsDonut({ data }: { data: DashboardData }) {
@@ -446,7 +446,7 @@ function RegistrationsDonut({ data }: { data: DashboardData }) {
   );
 }
 
-function CategoryDonut({ parts }: { parts: DonutPart[] }) {
+export function CategoryDonut({ parts, label = "Registrations by category" }: { parts: DonutPart[]; label?: string }) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const pct = (v: number) => (total ? Math.round((v / total) * 1000) / 10 : 0);
   const r = 80, sw = 44, C = 2 * Math.PI * r;
@@ -454,7 +454,7 @@ function CategoryDonut({ parts }: { parts: DonutPart[] }) {
 
   return (
     <div className="oh-donut-wrap">
-      <svg viewBox="0 0 220 220" role="img" aria-label={`Registrations by category, ${fmt(total)} in total`}>
+      <svg viewBox="0 0 220 220" role="img" aria-label={`${label}, ${fmt(total)} in total`}>
         <circle cx="110" cy="110" r={r} fill="none" stroke="#f1ece5" strokeWidth={sw} />
         {total > 0 &&
           parts.map((p) => {
@@ -502,7 +502,7 @@ const ACT_ICON: Record<Activity["kind"], string> = {
   event: "bi-calendar-event",
 };
 
-function when(iso: string): string {
+export function when(iso: string): string {
   const d = new Date(iso);
   const time = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase();
   const today = new Date();
@@ -560,24 +560,59 @@ function UpcomingTable({ rows, previewBase }: { rows: UpcomingEvent[]; previewBa
   );
 }
 
-/** Artist accounts: their modules as cards (same as the Blade "Your modules"). */
-function ModulesGrid({ modules }: { modules: DashboardData["modules"] }) {
+/** Colour and one-line help of each artist module, by its page_url. Others show the name only. */
+const MODULE_INFO: Record<string, [tone: string, text: string]> = {
+  "/application": ["kpi-lilac", "Registration status and profile changes"],
+  "/profile": ["kpi-lilac", "Your details, art forms and portfolio"],
+  "/group-members": ["kpi-lilac", "Add and manage the artists in your group"],
+  "/my-groups": ["kpi-lilac", "Create artist groups and open them"],
+  "/registration-card": ["kpi-lilac", "View, print or save your identity card"],
+  "/opportunities": ["kpi-peach", "Events that match your art form and location"],
+  "/saved-opportunities": ["kpi-peach", "Opportunities you saved for later"],
+  "/booking-requests": ["kpi-mint", "Accept or decline requests from partners"],
+  "/performances": ["kpi-sky", "Bookings confirmed with you"],
+  "/calendar": ["kpi-sky", "Mark the days you can perform"],
+  "/engagement-history": ["kpi-sky", "Past bookings and partner feedback"],
+  "/notifications": ["kpi-mint", "Messages about your account and bookings"],
+  "/performance-centres": ["kpi-peach", "Places to perform or practise"],
+  "/upcoming-workshops": ["kpi-peach", "Training by the Zonal Cultural Centres"],
+};
+
+/** Artist accounts: their modules as cards. The Dashboard itself is left out (it is this page). */
+function ModulesGrid({ modules, summary: s }: { modules: DashboardData["modules"]; summary: DashboardData["artist_summary"] }) {
   const { href } = useConsole();
+  const shown = modules.filter((m) => m.url !== "/dashboard");
+  // Things waiting in a module: [number, what it counts].
+  const counts: Record<string, [number, string]> = s ? {
+    "/opportunities": [s.open_opportunities, "open"],
+    "/booking-requests": [s.pending_requests, "pending"],
+    "/performances": [s.confirmed, "confirmed"],
+    "/saved-opportunities": [s.saved, "saved"],
+    "/notifications": [s.unread_notifications, "unread"],
+    "/group-members": [s.members ?? 0, s.members === 1 ? "member" : "members"],
+  } : {};
   return (
     <section className="oh-card oh-panel" aria-labelledby="modules-title">
       <div className="oh-panel-head">
-        <h2 id="modules-title"><i className="bi bi-grid" aria-hidden="true" /> Your modules</h2>
-        <span className="oh-act-meta">{modules.length} available</span>
+        <h2 id="modules-title"><i className="bi bi-grid" aria-hidden="true" /> Your Modules</h2>
+        <span className="oh-mod-total">{shown.length} available</span>
       </div>
-      {modules.length ? (
-        <div className="dashboard-module-grid">
-          {modules.map((m) => (
-            <Link key={m.id} className="dashboard-module-link" href={href(m.url)}>
-              <span className="dashboard-module-icon"><i className={`bi ${m.icon}`} aria-hidden="true" /></span>
-              <span className="dashboard-module-name">{m.name}</span>
-              <i className="bi bi-arrow-up-right dashboard-module-arrow" aria-hidden="true" />
-            </Link>
-          ))}
+      {shown.length ? (
+        <div className="oh-mods">
+          {shown.map((m) => {
+            const [tone, text] = MODULE_INFO[m.url] ?? ["kpi-peach", ""];
+            const [n, what] = counts[m.url] ?? [0, ""];
+            return (
+              <Link key={m.id} className={`oh-mod ${tone}`} href={href(m.url)}>
+                <span className="oh-mod-icon" aria-hidden="true"><i className={`bi ${m.icon}`} /></span>
+                <span className="oh-mod-text">
+                  <span className="oh-mod-name">{m.name}{n > 0 && <span className="oh-mod-count">{fmt(n)} {what}</span>}</span>
+                  {text && <small>{text}</small>}
+                </span>
+                <i className="bi bi-chevron-right oh-mod-go" aria-hidden="true" />
+              </Link>
+            );
+          })}
         </div>
       ) : (
         <p className="oh-empty">No modules are currently available for your account.</p>

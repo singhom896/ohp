@@ -22,6 +22,7 @@ class EngagementPartnerProfile extends Model
         'Corporate',
         'Cultural Institution',
         'Government Department',
+        'Resident Welfare Association (RWA)',
         'Individual',
     ];
 

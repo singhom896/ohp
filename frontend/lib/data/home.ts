@@ -39,9 +39,10 @@ export const opportunities: Opportunity[] = [
 ];
 
 export const steps = [
-  { title: "Register", text: "Create your profile as an Artist or Organizer." },
-  { title: "Explore", text: "Find or post opportunities that match your art." },
-  { title: "Connect", text: "Discuss details directly and finalize terms." },
+  { title: "Register", text: "Create your account as an Artist or Organizer." },
+  { title: "Update Profile", text: "Complete your profile with your details, photos and documents." },
+  { title: "Verification", text: "Your profile is checked and verified." },
+  { title: "Get Opportunities", text: "Find or post opportunities that match your art." },
   { title: "Perform", text: "Deliver a memorable show and get discovered." },
 ];
 

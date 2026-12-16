@@ -10,7 +10,8 @@ import { formatTime } from "@/lib/time";
 import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import { formatDate } from "../crud/common";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
+import { ErrorBox, Loader } from "../ui/PageHeader";
 import { failure, success } from "../ui/alerts";
 import { TextInput } from "../ui/fields";
 import { Panel } from "./bookings";
@@ -113,11 +114,10 @@ export function MyCalendar() {
   }
 
   const rangeOk = !!from && !!to && from <= to && from >= today && (!last || to <= last);
-  if (!month) return <div className="container-fluid ar-page"><PageHeader title="My Calendar" />{error ? <ErrorBox message={error} /> : <Loader />}</div>;
+  if (!month) return <div className="container-fluid ar-page ar-page-full pt-page"><PageBand title="My Calendar" icon="bi-calendar3" />{error ? <ErrorBox message={error} /> : <Loader />}</div>;
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="My Calendar" />
-      <p className="text-muted text-center mb-3">Mark the days you can perform. Engagement Partners see your availability on your profile when they look for artists.</p>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="My Calendar" icon="bi-calendar3" subtitle="Mark the days you can perform. Engagement Partners see your availability on your profile when they look for artists." />
       <ErrorBox message={error} />
       <div className="row g-3">
         <div className="col-lg-8">

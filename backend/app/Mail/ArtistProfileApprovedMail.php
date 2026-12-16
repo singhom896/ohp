@@ -26,8 +26,8 @@ class ArtistProfileApprovedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->initial
-            ? 'Your Opportunity Hub Profile Has Been Approved'
-            : 'Your Opportunity Hub Profile Update Has Been Approved');
+            ? 'Your Opportunity Hub Profile Has Been Verified'
+            : 'Your Opportunity Hub Profile Update Has Been Verified');
     }
 
     public function content(): Content

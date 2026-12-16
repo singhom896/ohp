@@ -83,7 +83,7 @@ class ArtistProfileController extends Controller
 
         $message = match (true) {
             $action === 'draft'  => 'Your changes were saved as a draft. Submit them when you are ready.',
-            $action === 'submit' => 'Your update was submitted for approval. You will be informed by email.',
+            $action === 'submit' => 'Your update was submitted for verification. You will be informed by email.',
             (int) $user->verified_status === 3 => 'Profile updated and sent back to your Zonal Cultural Centre for review.',
             default => 'Profile updated successfully.',
         };
@@ -130,6 +130,10 @@ class ArtistProfileController extends Controller
         $editable = $approval ? $this->revisions->latestEditable($user) : null;
         // While a request is pending the form shows it (read-only); else the draft / rejected request; else live data.
         $snapshot = $pending?->snapshot ?? $editable?->snapshot ?? $this->profiles->snapshotFor($user);
+        if (! $pending && $editable) {
+            // An older draft may still hold other values for fields that are read-only now.
+            $snapshot['values'] = array_merge($snapshot['values'], $this->profiles->lockedValues($user));
+        }
 
         return [
             'type'            => $type,

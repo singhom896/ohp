@@ -35,6 +35,41 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
   const [switching, setSwitching] = useState<number | null>(null);
   const unread = useUnreadCount(status === "ready" && can("/notifications"));
 
+  // Individual Artist + the Artist Groups it owns: one login, switch between them.
+  const accounts = user?.accounts ?? [];
+
+  async function openAccount(id: number) {
+    setSwitching(id);
+    try {
+      await switchAccount(id);
+    } catch (e) {
+      setSwitching(null);
+      await failure(e);
+    }
+  }
+
+  const accountItems = (className?: string) =>
+    accounts.map((a) => (
+      <li key={a.id} className={className}>
+        <button
+          type="button"
+          className={`dropdown-item d-flex align-items-center fs-7 ${a.current ? "active" : "text-black"}`}
+          disabled={a.current || switching !== null}
+          aria-current={a.current ? "true" : undefined}
+          onClick={() => openAccount(a.id)}
+        >
+          <i className={`bi ${a.role === "Artist Group" ? "bi-people" : "bi-person"} fs-5 me-2`} aria-hidden="true" />
+          <span className="d-flex flex-column lh-sm">
+            <span>{a.name}</span>
+            <small className={a.current ? "" : "text-muted"}>
+              {switching === a.id ? "Switching…" : `${a.role}${a.regno ? ` · ${a.regno}` : ""}`}
+            </small>
+          </span>
+          {a.current && <i className="bi bi-check2 ms-auto" aria-hidden="true" />}
+        </button>
+      </li>
+    ));
+
   return (
     <header className="oh-header">
       <div className="oh-gov">
@@ -82,6 +117,22 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
               translation keeps working after login. Leave it empty. */}
           <div className="bhashini-plugin-container oh-lang" title="Select Language" suppressHydrationWarning />
           <span className="oh-divider" aria-hidden="true" />
+          {/* Switch account: only for logins with more than one account. */}
+          {accounts.length > 1 && (
+            <>
+              <div className="dropdown d-none d-sm-block">
+                <button className="oh-switch" type="button" id="ohSwitchMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Switch account" title="Switch account">
+                  <i className="bi bi-arrow-left-right" aria-hidden="true" />
+                  <span className="oh-switch-text">Switch Account</span>
+                  <i className="bi bi-chevron-down" aria-hidden="true" />
+                </button>
+                <ul className="dropdown-menu dropdown-menu-end border mt-2 user-dropdown" aria-labelledby="ohSwitchMenu">
+                  {accountItems()}
+                </ul>
+              </div>
+              <span className="oh-divider" aria-hidden="true" />
+            </>
+          )}
           {/* Notifications: artist and partner consoles (module /notifications). */}
           {can("/notifications") && (
             <>
@@ -122,43 +173,16 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
                   </span>
                 </li>
               )}
-              {/* Individual Artist + the Artist Groups it owns: one login, switch between them. */}
-              {(user?.accounts?.length ?? 0) > 1 && (
+              {/* Phones have no room for the header button: switch account from this menu. */}
+              {accounts.length > 1 && (
                 <>
-                  <li>
+                  <li className="d-sm-none">
                     <hr className="dropdown-divider" />
                   </li>
-                  <li>
+                  <li className="d-sm-none">
                     <h6 className="dropdown-header fs-7">Switch account</h6>
                   </li>
-                  {user!.accounts!.map((a) => (
-                    <li key={a.id}>
-                      <button
-                        type="button"
-                        className={`dropdown-item d-flex align-items-center fs-7 ${a.current ? "active" : "text-black"}`}
-                        disabled={a.current || switching !== null}
-                        aria-current={a.current ? "true" : undefined}
-                        onClick={async () => {
-                          setSwitching(a.id);
-                          try {
-                            await switchAccount(a.id);
-                          } catch (e) {
-                            setSwitching(null);
-                            await failure(e);
-                          }
-                        }}
-                      >
-                        <i className={`bi ${a.role === "Artist Group" ? "bi-people" : "bi-person"} fs-5 me-2`} />
-                        <span className="d-flex flex-column lh-sm">
-                          <span>{a.name}</span>
-                          <small className={a.current ? "" : "text-muted"}>
-                            {switching === a.id ? "Switching…" : `${a.role}${a.regno ? ` · ${a.regno}` : ""}`}
-                          </small>
-                        </span>
-                        {a.current && <i className="bi bi-check2 ms-auto" aria-hidden="true" />}
-                      </button>
-                    </li>
-                  ))}
+                  {accountItems("d-sm-none")}
                 </>
               )}
               <li>

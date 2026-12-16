@@ -22,7 +22,7 @@ const trend = [
 ];
 
 const applicationStatus = [
-  { name: "Approved / Accredited", pct: 72 },
+  { name: "Verified / Accredited", pct: 72 },
   { name: "Under ZCC / Akademi Review", pct: 15 },
   { name: "Pending Applicant Action", pct: 8 },
   { name: "Rejected / Not Fit", pct: 5 },

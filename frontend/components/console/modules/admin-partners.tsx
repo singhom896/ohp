@@ -40,7 +40,7 @@ export function EngagementPartnerList() {
   return (
     <div className="container-fluid">
       <PageHeader title="Engagement Partners" />
-      <p className="text-muted">Hotels, wedding / event / festival organisers, corporates, cultural institutions and government departments registered to engage artists. Artist / Group accounts (including Organisations / Institutes) are managed under Artist Management.</p>
+      <p className="text-muted">Hotels, wedding / event / festival organisers, corporates, cultural institutions, government departments and Resident Welfare Associations (RWA) registered to engage artists. Artist / Group accounts (including Organisations / Institutes) are managed under Artist Management.</p>
       <div className="bg-light border rounded-3 shadow-sm p-3 mb-3">
         <form className="row align-items-end g-3" onSubmit={(e) => { e.preventDefault(); setFilters(draft); setPage(1); }}>
           <div className="col-lg-4 col-md-6">
@@ -287,9 +287,9 @@ export function ReportsOverview() {
       <PageHeader title="Reports & MIS" />
       <div className="ar-kpis">
         <Kpi icon="bi-people" label="Registered Artists / Groups / Institutes" value={t.registered} />
-        <Kpi icon="bi-patch-check" label="Accredited (approved)" value={t.accredited} tone="ok" />
+        <Kpi icon="bi-patch-check" label="Accredited (verified)" value={t.accredited} tone="ok" />
         <Kpi icon="bi-hourglass-split" label="Under Review" value={t.under_review} tone="warn" />
-        <Kpi icon="bi-x-circle" label="Not Approved" value={t.not_approved} tone="bad" />
+        <Kpi icon="bi-x-circle" label="Not Verified" value={t.not_approved} tone="bad" />
         <Kpi icon="bi-buildings" label={`Engagement Partners (${t.verified_partners} verified)`} value={t.partners} />
         <Kpi icon="bi-megaphone" label={`Opportunities (${t.live_opportunities} live)`} value={t.opportunities} />
         <Kpi icon="bi-send-check" label="Engagement Requests" value={t.engagement_requests} />
@@ -299,7 +299,7 @@ export function ReportsOverview() {
       <Panel icon="bi-diagram-3" title="Individual / Group / Organisation">
         <div className="table-responsive">
           <table className="table table-bordered align-middle mb-0">
-            <thead><tr><th>Category</th><th>Registered</th><th>Accredited</th><th>Under Review</th><th>Not Approved</th></tr></thead>
+            <thead><tr><th>Category</th><th>Registered</th><th>Accredited</th><th>Under Review</th><th>Not Verified</th></tr></thead>
             <tbody>{data.by_type.map((r) => <tr key={r.type}><td>{r.type}</td><td>{r.total}</td><td>{r.accredited}</td><td>{r.under_review}</td><td>{r.not_approved}</td></tr>)}</tbody>
           </table>
         </div>

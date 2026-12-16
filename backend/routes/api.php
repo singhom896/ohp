@@ -177,7 +177,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{id}/media/{mediaId}', 'deleteMedia')->whereNumber(['id', 'mediaId'])->middleware('api.permission:/requirements,edit');
             });
 
-            // Search Artists is a tab of My Opportunities, so it uses the /requirements module.
+            // Artist search is also used when posting an opportunity (artist picker), so it checks the /requirements module.
             Route::controller(\App\Http\Controllers\Api\V1\Partner\ArtistSearchController::class)->group(function () {
                 Route::get('artists', 'index')->middleware('api.permission:/requirements,view');
                 Route::get('artists/{id}', 'show')->whereNumber('id')->middleware('api.permission:/requirements,view');
@@ -214,6 +214,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('artist/group-members')->controller(\App\Http\Controllers\Api\V1\Artist\GroupMemberController::class)->group(function () {
             Route::get('/', 'index')->middleware('api.permission:/group-members,view');
             Route::get('lookup', 'lookup')->middleware(['api.permission:/group-members,create', 'throttle:30,1']);
+            Route::get('search', 'search')->middleware(['api.permission:/group-members,create', 'throttle:60,1']);
             Route::post('/', 'store')->middleware(['api.permission:/group-members,create', 'throttle:30,1']);
             Route::delete('{artistId}', 'destroy')->whereNumber('artistId')->middleware('api.permission:/group-members,delete');
         });

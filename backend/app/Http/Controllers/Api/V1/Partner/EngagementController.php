@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Partner;
 
 use App\Http\Controllers\Api\Concerns\ApiResponse;
+use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
 use App\Models\BookingMatch;
 use App\Models\BookingRequirement as Requirement;
@@ -19,11 +20,11 @@ use Illuminate\Validation\Rule;
  *   GET /partner/dashboard          figures, upcoming bookings, latest responses, profile state
  *   GET /partner/engagements        engagement requests / responses across my opportunities (module /engagements)
  *   GET /partner/bookings           confirmed, completed, cancelled bookings (module /partner-bookings)
- *   GET /partner/reports            totals, by status, by art form, monthly trend (shown on the partner dashboard)
+ *   GET /partner/reports            totals, by status / art form / category, monthly activity (shown on the partner dashboard)
  */
 class EngagementController extends Controller
 {
-    use ApiResponse, PartnerScope;
+    use ApiResponse, ConsoleScope, PartnerScope;
 
     public function __construct(private readonly BookingService $bookings, private readonly NotificationService $notifications) {}
 
@@ -46,6 +47,7 @@ class EngagementController extends Controller
 
         return $this->success([
             'organisation' => $profile->organisation_name, 'partner_type' => $profile->partner_type,
+            'logo' => $this->uploadUrl($profile->logo_path),
             'profile' => ['completion' => $profile->completion(), 'complete' => $profile->completed_at !== null, 'verified' => $profile->verified_at !== null],
             'stats' => [
                 'opportunities' => (clone $reqs)->where('status', '!=', 'draft')->count(),
@@ -54,6 +56,10 @@ class EngagementController extends Controller
                 'requests_sent' => (clone $matches)->whereNotNull('booking_matches.invited_at')->count(),
                 'awaiting' => (clone $matches)->whereNotNull('booking_matches.invited_at')->where('booking_matches.interest', 'pending')->whereNull('booking_matches.booking_status')->count(),
                 'interested' => (clone $matches)->where('booking_matches.interest', 'interested')->count(),
+                // Accepted, no booking recorded yet: same rows as Engagement Requests > Everything > Accepted.
+                'to_book' => (clone $matches)->where('booking_matches.interest', 'interested')->whereNull('booking_matches.booking_status')->count(),
+                'artists_reached' => (clone $matches)->distinct()->count('booking_matches.artist_id'),
+                'average_rating' => ($a = (clone $matches)->avg('booking_matches.rating')) ? round((float) $a, 1) : null,
                 'confirmed' => (clone $matches)->where('booking_matches.booking_status', 'confirmed')->count(),
                 'completed' => (clone $matches)->where('booking_matches.booking_status', 'completed')->count(),
                 'shortlisted' => DB::table('partner_shortlists')->where('partner_id', $partner->id)->count(),
@@ -141,13 +147,14 @@ class EngagementController extends Controller
         $partner = $this->partner($request);
         $reqs = Requirement::query()->where('booking_requirements.organisation_id', $partner->id)->where('booking_requirements.status', '!=', 'draft');
         $matches = $this->matchBase($partner->id);
-        $monthExpr = "to_char(r.event_date, 'YYYY-MM')";
-        $from = now()->startOfMonth()->subMonths(11)->toDateString();
 
-        $byMonth = (clone $matches)->whereNotNull('booking_matches.booking_status')->where('booking_matches.booking_status', '!=', 'cancelled')
-            ->whereDate('r.event_date', '>=', $from)
-            ->selectRaw("{$monthExpr} as m, COUNT(*) as c")->groupBy(DB::raw($monthExpr))->pluck('c', 'm');
-        $months = collect(range(11, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
+        // Last 6 months, each figure by the month it happened (sent / answered / booked).
+        $months = collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
+        $perMonth = fn ($q, string $column) => $q->where($column, '>=', now()->startOfMonth()->subMonths(5))
+            ->selectRaw("to_char({$column}, 'YYYY-MM') as m, COUNT(*) as c")->groupBy(DB::raw("to_char({$column}, 'YYYY-MM')"))->pluck('c', 'm');
+        $sent = $perMonth(clone $matches, 'booking_matches.invited_at');
+        $accepted = $perMonth((clone $matches)->where('booking_matches.interest', 'interested'), 'booking_matches.responded_at');
+        $booked = $perMonth((clone $matches)->whereIn('booking_matches.booking_status', ['confirmed', 'completed']), 'booking_matches.booked_at');
 
         return $this->success([
             'totals' => [
@@ -170,7 +177,9 @@ class EngagementController extends Controller
                 ->where('r.organisation_id', $partner->id)->where('r.status', '!=', 'draft')
                 ->select('a.name', DB::raw('COUNT(DISTINCT r.id) as c'))->groupBy('a.name')->orderByDesc('c')->get(),
             'by_category' => (clone $reqs)->select('programme_type as name', DB::raw('COUNT(*) as c'))->groupBy('programme_type')->orderByDesc('c')->get(),
-            'trend' => $months->map(fn ($m) => ['month' => $m, 'bookings' => (int) ($byMonth[$m] ?? 0)])->values(),
+            'activity' => $months->map(fn ($m) => [
+                'month' => $m, 'requests' => (int) ($sent[$m] ?? 0), 'accepted' => (int) ($accepted[$m] ?? 0), 'bookings' => (int) ($booked[$m] ?? 0),
+            ])->values(),
             'opportunities' => (clone $reqs)->orderByDesc('event_date')->limit(500)->get()->map(fn ($r) => $this->bookings->present($r))->values(),
         ]);
     }

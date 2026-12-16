@@ -56,7 +56,7 @@ export default function ArtistPickerDialog({ selected, max, artForm = "", onClos
                 <small>{a.type}{a.art_forms.length ? ` · ${a.art_forms.join(", ")}` : ""}</small>
                 <small><i className="bi bi-geo-alt" aria-hidden="true" /> {a.location || "—"}</small>
               </span>
-              {!a.accredited && <span className="badge bg-light text-muted border ms-auto">Not approved</span>}
+              {!a.accredited && <span className="badge bg-light text-muted border ms-auto">Not verified</span>}
             </label>
           </li>
         );
@@ -67,7 +67,7 @@ export default function ArtistPickerDialog({ selected, max, artForm = "", onClos
   return (
     <FormDialog title="Select Artists" icon="bi-person-check" onClose={onClose}>
       <p className="small text-muted mb-2">
-        Choose up to <b>{max}</b> approved artists / groups. When you publish, they are sent the engagement request by email and SMS.
+        Choose up to <b>{max}</b> verified artists / groups. When you publish, they are sent the engagement request by email and SMS.
       </p>
 
       <div className="pk-picked" aria-live="polite">
@@ -117,7 +117,7 @@ export default function ArtistPickerDialog({ selected, max, artForm = "", onClos
           </form>
           <ErrorBox message={search.error} />
           {search.loading && !search.data ? <Loader /> : !search.data?.items.length ? (
-            <div className="ar-empty"><i className="bi bi-search" aria-hidden="true" /><p>No approved artists match these filters.</p></div>
+            <div className="ar-empty"><i className="bi bi-search" aria-hidden="true" /><p>No verified artists match these filters.</p></div>
           ) : (
             <>
               <p className="small text-muted mb-2">{search.data.meta.total} found</p>

@@ -629,7 +629,7 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
         <h1>{isPartner ? "Register as an Engagement Partner" : "Create your Opportunity Hub account"}</h1>
         <div className="subtitle">
           {isPartner
-            ? "For hotels, wedding / event / festival organisers, corporates, cultural institutions and government departments that want to discover artists and manage performance opportunities. Enter your organisation details below; you can update them any time from Update Profile."
+            ? "For hotels, wedding / event / festival organisers, corporates, cultural institutions, government departments and Resident Welfare Associations (RWA) that want to discover artists and manage performance opportunities. Enter your organisation details below; you can update them any time from Update Profile."
             : "Start with only your basic contact and login details. Your detailed Artist, Group or Organisation / Institute / Business Entity profile will be completed after login from the respective dashboard."}
         </div>
         {!isPartner && (
@@ -797,8 +797,8 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
                 {locationFields}
               </RegSection>
 
-              <RegSection icon="bi-share" title="Social Media" note="Optional: click “Add Social Media”, select the platform, then enter your handle (e.g. @name) or the full link to your page.">
-                <div className="full-row">
+              <RegSection icon="bi-share" title="Social Media" note="Optional: choose a platform, then enter your handle (e.g. @name) or the full link to your page.">
+                <div className="full-row mb-3">
                   <SocialLinksEditor rows={values.social_links} onChange={(rows) => change("social_links", rows)} errors={err} />
                   <FieldError id="social_links" message={err.social_links} />
                 </div>

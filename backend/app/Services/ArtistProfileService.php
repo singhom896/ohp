@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ArtistRegistration;
 use App\Models\User;
+use App\Support\RegisteredLocation;
 use App\Support\SocialLinks;
 use Closure;
 use Illuminate\Http\Request;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -53,7 +53,8 @@ class ArtistProfileService
 
     public const MAX_LINKS = 10;
     public const MAX_AWARDS = 10;
-    public const MAX_DOCUMENTS = 5;
+    /** Supporting document of a group / organisation: one PDF, max 1 MB. A new upload replaces the old one. */
+    public const MAX_DOCUMENTS = 1;
 
     public const ORG_CATEGORIES = [
         'Central Government Ministry / Department' => ['Ministry', 'Department', 'Attached / Subordinate Office', 'Autonomous Body', 'Public Sector Undertaking'],
@@ -266,10 +267,12 @@ class ArtistProfileService
             }
 
             DB::table('artist_awards')->where('registration_type', $roleId)->where('registration_id', $detailId)->delete();
+            $masters = DB::table('art_award_masters')->where('country_id', self::INDIA)->pluck('id', 'name');
             foreach ($snapshot['awards'] ?? [] as $award) {
+                $awardId = $masters[$award['name']] ?? null; // null: a name typed before awards were chosen from the list
                 DB::table('artist_awards')->insert([
-                    'registration_type' => $roleId, 'registration_id' => $detailId, 'award_id' => null,
-                    'award_name' => $award['name'], 'award_year' => $award['year'] !== '' ? (int) $award['year'] : null,
+                    'registration_type' => $roleId, 'registration_id' => $detailId, 'award_id' => $awardId,
+                    'award_name' => $awardId ? null : $award['name'], 'award_year' => $award['year'] !== '' ? (int) $award['year'] : null,
                     'description' => $award['description'] ?: null, 'certificate_path' => $award['certificate_path'],
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -496,15 +499,27 @@ class ArtistProfileService
 
     // =================================================================== validation
 
-    /** Identity fields of an individual artist that are already filled in, and so read-only. */
+    /**
+     * Read-only fields: State / UT and District given at registration (every type), and the
+     * identity fields of an individual artist that are already filled in.
+     */
     public function lockedIdentityFields(User $user): array
     {
+        $location = array_keys(RegisteredLocation::locked($user));
         if ($this->typeFor($user) !== 'individual') {
-            return [];
+            return $location;
         }
         $live = $this->snapshotFor($user)['values'];
 
-        return array_values(array_filter(self::LOCKED_IDENTITY_FIELDS, fn ($f) => trim((string) ($live[$f] ?? '')) !== ''));
+        return [...array_values(array_filter(self::LOCKED_IDENTITY_FIELDS, fn ($f) => trim((string) ($live[$f] ?? '')) !== '')), ...$location];
+    }
+
+    /** The values on record of the read-only fields (field => value). */
+    public function lockedValues(User $user): array
+    {
+        $locked = $this->lockedIdentityFields($user);
+
+        return $locked ? array_intersect_key($this->snapshotFor($user)['values'], array_flip($locked)) : [];
     }
 
     /** Validate a submitted profile form. $base = snapshot the edit starts from (for kept documents). */
@@ -513,14 +528,12 @@ class ArtistProfileService
         SocialLinks::prepare($request); // social_links arrives as a JSON string
         $type = $this->typeFor($user);
         $year = (int) now()->year;
-        $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
         $topArtForm = Rule::exists('art_forms', 'id')->where('country_id', self::INDIA)->where('status', 1)->where('parent_id', 0);
         $optionalPlace = 'required'; // City / Town / Village and PIN Code: required for every type (also at registration)
 
-        // Identity details already on record cannot be changed by the artist: kept as they are.
-        if ($type === 'individual' && ($locked = $this->lockedIdentityFields($user))) {
-            $request->merge(array_intersect_key($this->snapshotFor($user)['values'], array_flip($locked)));
-        }
+        // Details already on record (identity, State / UT, District) cannot be changed: kept as they are.
+        $request->merge($this->lockedValues($user));
+        $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
 
         $rules = [
             // A verified mobile number is locked (it is a login identifier).
@@ -549,10 +562,14 @@ class ArtistProfileService
 
             'awards'               => ['nullable', 'array', 'max:'.self::MAX_AWARDS],
             'awards.*.ref'         => ['nullable', 'string', 'max:10'],
-            'awards.*.name'        => ['required', 'string', 'max:255'],
+            // An active award of Data Management > Artist Awards, or one already on the profile.
+            'awards.*.name'        => ['required', 'string', 'max:255', Rule::in([
+                ...DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->pluck('name'),
+                ...array_column($base['awards'] ?? [], 'name'),
+            ])],
             'awards.*.year'        => ['nullable', 'integer', "between:1900,$year"],
             'awards.*.description' => ['nullable', 'string', 'max:500'],
-            'awards.*.certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'awards.*.certificate' => ['nullable', 'file', 'mimes:pdf', 'max:1024'],
 
             // Voter ID / Driving Licence / Passport / PAN Card, with a copy (required once).
             'id_proof_type'     => ['required', Rule::in(self::ID_PROOF_TYPES)],
@@ -576,7 +593,10 @@ class ArtistProfileService
             'identity_document.required' => 'Please upload a copy of the selected identity proof.',
             'privacy.accepted'      => 'Please accept the Privacy Policy / data processing consent.',
             'authorisation.accepted'=> 'Please confirm that you are authorised to manage this organisation account.',
-            'awards.*.name.required'=> 'Enter the award / recognition name.',
+            'awards.*.name.required'=> 'Select the award.',
+            'awards.*.name.in'      => 'Select an award from the list.',
+            'awards.*.certificate.mimes' => 'The certificate must be a PDF file.',
+            'awards.*.certificate.max'   => 'The certificate may not be larger than 1 MB.',
             'other_subgenre.required_if' => 'Enter the name of your art form.',
             'regex'                 => 'The :attribute contains characters that are not allowed.',
             'programme_types.required' => 'Select the types of programmes you host.',
@@ -641,8 +661,8 @@ class ArtistProfileService
                 'address'         => ['required', 'string', 'max:500'],
                 // Group photograph: required, unless one is already on record.
                 'profile_photo'   => [empty($base['files']['profile_photo']) ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
-                'supporting_documents'   => ['nullable', 'array'],
-                'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+                'supporting_documents'   => ['nullable', 'array', 'max:'.self::MAX_DOCUMENTS],
+                'supporting_documents.*' => ['file', 'mimes:pdf', 'max:1024'],
                 'keep_documents'  => ['nullable', 'array'],
                 'keep_documents.*'=> ['string'],
                 'privacy'         => ['accepted'],
@@ -676,8 +696,8 @@ class ArtistProfileService
                 'brochure'        => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
                 'major_events'    => ['nullable', 'string', 'max:5000', $this->maxWords(500)],
                 'collaborations'  => ['nullable', 'string', 'max:2000'],
-                'supporting_documents'   => ['nullable', 'array'],
-                'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+                'supporting_documents'   => ['nullable', 'array', 'max:'.self::MAX_DOCUMENTS],
+                'supporting_documents.*' => ['file', 'mimes:pdf', 'max:1024'],
                 'keep_documents'  => ['nullable', 'array'],
                 'keep_documents.*'=> ['string'],
                 'authorisation'   => ['accepted'],
@@ -685,16 +705,19 @@ class ArtistProfileService
             ];
         }
 
+        $messages += [
+            'supporting_documents.max'     => 'Only one supporting document can be uploaded.',
+            'supporting_documents.*.mimes' => 'The supporting document must be a PDF file.',
+            'supporting_documents.*.max'   => 'The supporting document may not be larger than 1 MB.',
+        ];
         $data = $request->validate($rules, $messages, $this->attributeNames());
 
-        // Supporting documents: kept files must come from the base snapshot; at most 5 in total.
+        // Kept files must come from the base snapshot. A new file replaces them; without one,
+        // files from before the one-document rule stay as they are.
         if ($type !== 'individual') {
-            $data['keep_documents'] = array_values(array_intersect($base['files']['supporting_documents'] ?? [], $data['keep_documents'] ?? []));
-            if (count($data['keep_documents']) + count($request->file('supporting_documents', [])) > self::MAX_DOCUMENTS) {
-                throw ValidationException::withMessages([
-                    'supporting_documents' => 'You can keep at most '.self::MAX_DOCUMENTS.' supporting documents.',
-                ]);
-            }
+            $data['keep_documents'] = $request->hasFile('supporting_documents')
+                ? []
+                : array_values(array_intersect($base['files']['supporting_documents'] ?? [], $data['keep_documents'] ?? []));
         }
 
         return $data;
@@ -1040,6 +1063,8 @@ class ArtistProfileService
             'languages' => DB::table('art_languages')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->get(['id', 'name']),
             'art_forms' => $artForms->where('parent_id', 0)->values(),
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
+            // The same awards with their category, for a grouped list: [{name, category}, ...].
+            'awards'    => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('category')->orderBy('name')->get(['name', 'category'])->unique('name')->values(),
             'limits'    => ['links' => self::MAX_LINKS, 'awards' => self::MAX_AWARDS, 'documents' => self::MAX_DOCUMENTS],
             'id_proof_types' => self::ID_PROOF_TYPES,
             // Verifying organisations other than the ZCC (artist's choice, sent as zcc_id).

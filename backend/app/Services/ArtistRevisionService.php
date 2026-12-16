@@ -102,7 +102,7 @@ class ArtistRevisionService
         return DB::transaction(function () use ($user, $base, $snapshot, $action, $ip) {
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             if (! $this->needsApproval($locked)) {
-                throw ValidationException::withMessages(['action' => 'This profile is saved directly; no approval request is needed.']);
+                throw ValidationException::withMessages(['action' => 'This profile is saved directly; no verification request is needed.']);
             }
             if ((int) $locked->verified_status === 1) {
                 $this->ensureBaseline($locked);
@@ -173,7 +173,7 @@ class ArtistRevisionService
             $user = User::query()->whereKey($rev->user_id)->lockForUpdate()->firstOrFail();
 
             if ($rev->status !== Revision::STATUS_SUBMITTED) {
-                throw ValidationException::withMessages(['decision' => 'Only pending requests can be approved or rejected.']);
+                throw ValidationException::withMessages(['decision' => 'Only pending requests can be verified or rejected.']);
             }
             if (! $this->needsApproval($user)) {
                 throw ValidationException::withMessages(['decision' => 'This artist registration is not in a reviewable state.']);
@@ -220,7 +220,7 @@ class ArtistRevisionService
         $rev = Revision::query()->create([
             'user_id' => $user->id, 'registration_type' => (int) $user->role_id, 'revision_number' => 1,
             'status' => Revision::STATUS_APPROVED, 'snapshot' => $this->profiles->snapshotFor($user),
-            'decided_at' => now(), 'remarks' => 'Approved profile (starting point for updates).',
+            'decided_at' => now(), 'remarks' => 'Verified profile (starting point for updates).',
         ]);
         RevisionEvent::query()->create(['revision_id' => $rev->id, 'user_id' => $user->id, 'action' => 'baseline']);
     }

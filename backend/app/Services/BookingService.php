@@ -85,7 +85,7 @@ class BookingService
         $maxPicked = Requirement::MAX_SELECTED_ARTISTS;
         $eligibleArtist = function ($attr, $value, $fail) {
             if (! $this->eligibleArtists()->where('u.id', (int) $value)->exists()) {
-                $fail('This artist account is not active or not approved.');
+                $fail('This artist account is not active or not verified.');
             }
         };
         $topArtForm = Rule::exists('art_forms', 'id')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->where('parent_id', 0);
@@ -516,7 +516,7 @@ class BookingService
             $now = now();
             foreach (array_unique(array_map('intval', $artistIds)) as $id) {
                 if (! isset($eligible[$id])) {
-                    $skipped[$id] = 'This artist account is not active or not approved.';
+                    $skipped[$id] = 'This artist account is not active or not verified.';
                     continue;
                 }
                 $m = BookingMatch::query()->where('requirement_id', $r->id)->where('artist_id', $id)->lockForUpdate()->first();
@@ -979,7 +979,7 @@ class BookingService
                     default => $a->stage_name ? "{$a->full_name} ({$a->stage_name})" : $a->full_name,
                 },
                 'role_id' => $role, 'type' => self::ARTIST_TYPES[$role] ?? '—', 'regno' => $a->regno, 'email' => $a->email, 'mobile' => $a->mobile,
-                'accredited' => (int) $a->verified_status === 1,
+                'accredited' => (int) $a->verified_status === 1, 'verified_status' => (int) $a->verified_status,
                 'location' => collect([$a->city, $a->district_name, $a->state_name])->filter()->unique()->implode(', '),
                 'art_forms' => collect($artIds)->map(fn ($id) => $artNames[$id] ?? null)->filter()->values(),
                 'photo' => $this->uploadUrl(match ($role) { 6 => $a->grp_photo, 7 => $a->org_photo, default => $a->ind_photo }),

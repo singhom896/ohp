@@ -40,7 +40,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
     ];
 
     /** users.verified_status */
-    public const STATUS_LABELS = ['0' => 'Pending', '1' => 'Approved', '2' => 'Rejected', '3' => 'Changes Requested'];
+    public const STATUS_LABELS = ['0' => 'Pending', '1' => 'Verified', '2' => 'Rejected', '3' => 'Changes Requested'];
 
     public function __construct(private readonly NotificationService $notifications) {}
 
@@ -157,7 +157,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
         $data['attempts'] = \App\Support\RegistrationAttempts::state($artist);
         // The ZCC the artist was transferred to, otherwise every ZCC whose member States include the artist's State / UT.
         $data['zccs'] = ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($artist))->orderBy('position')
-            ->get(['id', 'code', 'name', 'headquarters']);
+            ->get(['id', 'code', 'name', 'headquarters', 'kind']);
         // ZCC transfer: pending request, past requests, and the ZCCs this viewer may transfer the artist to.
         $transfers = app(\App\Services\ZccTransferService::class);
         $data['zcc_transfer'] = $transfers->pendingFor((int) $artist->id, auth()->user());
@@ -202,16 +202,16 @@ class ArtistRegistrationController extends ArtistRegistrationBase
 
         // In-app notification to the artist (shown on their dashboard bell).
         [$title, $body] = match ($status) {
-            ArtistRegistration::STATUS_APPROVED => ['Your registration has been approved', $remarks ?? 'Your artist profile is now approved and listed on Opportunity Hub.'],
+            ArtistRegistration::STATUS_APPROVED => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on Opportunity Hub.'],
             ArtistRegistration::STATUS_RETURNED => ['Changes requested on your registration', $remarks],
-            default => ['Your registration was not approved', $remarks],
+            default => ['Your registration was not verified', $remarks],
         };
         $this->notifications->notify($id, $title, $body, $status === ArtistRegistration::STATUS_APPROVED ? '/application' : '/profile');
 
         return $this->success(
             ['status' => $status],
             match ($status) {
-                ArtistRegistration::STATUS_APPROVED => 'Artist registration approved successfully.',
+                ArtistRegistration::STATUS_APPROVED => 'Artist registration verified successfully.',
                 ArtistRegistration::STATUS_RETURNED => 'Changes requested. The artist has been informed and can update the profile.',
                 default => 'Artist registration rejected successfully.',
             }

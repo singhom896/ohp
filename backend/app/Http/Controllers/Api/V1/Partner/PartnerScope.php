@@ -30,6 +30,8 @@ trait PartnerScope
             'contact_person'    => $partner->full_name,
             'official_email'    => $partner->email,
             'contact_number'    => $partner->mobile,
+            'state_id'           => $partner->state ?: null,
+            'district_id'        => $partner->district ?: null,
         ]);
     }
 

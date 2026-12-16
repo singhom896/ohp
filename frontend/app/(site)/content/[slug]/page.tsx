@@ -7,6 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cmsDocument } from "@/components/site/CmsHtml";
+import StepWave, { splitSteps } from "@/components/site/StepWave";
 import PageHero from "@/components/site/pages/PageHero";
 import { getCmsPage, getFooterLinks } from "@/lib/api/public";
 
@@ -45,6 +46,8 @@ async function PageBody({ params }: Props) {
   if (!page) notFound();
 
   const doc = cmsDocument(page.content);
+  // About Us: its numbered list is shown as steps along a wave.
+  const wave = slug === "about-us" ? splitSteps(doc.html) : null;
 
   return (
     <>
@@ -57,7 +60,15 @@ async function PageBody({ params }: Props) {
           </div>
           <div className="cms-layout">
             <article className="cms-card">
-              <div className="cms-content" dangerouslySetInnerHTML={{ __html: doc.html }} />
+              {wave ? (
+                <>
+                  <div className="cms-content" dangerouslySetInnerHTML={{ __html: wave.before }} />
+                  <StepWave steps={wave.steps} />
+                  <div className="cms-content" dangerouslySetInnerHTML={{ __html: wave.after }} />
+                </>
+              ) : (
+                <div className="cms-content" dangerouslySetInnerHTML={{ __html: doc.html }} />
+              )}
             </article>
           </div>
           <div className="cms-foot">

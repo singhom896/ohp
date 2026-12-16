@@ -2,7 +2,7 @@
 
 // Artist Management -> Artist Registration
 // List: backend/views/backend/artist/list.blade.php (server-side pagination, 15/page)
-// Preview (page and popup from the list): action bar with ZCC Transfer / Performance Schedule / Approve / Request Changes / Reject.
+// Preview (page and popup from the list): action bar with Transfer Profile / Performance Schedule / Approve / Request Changes / Reject.
 // ZCC officials (role 8) only get the artists of their member States / UTs (API-side).
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
@@ -23,7 +23,7 @@ import { RevisionBadge, Timeline, type Summary } from "./applications";
 
 const TYPES = { individual: "Individual Artist", group: "Artist Group", institutional: "Institute / Organization" } as const;
 /** users.verified_status (3 = returned to the artist by "Request Changes"). */
-const STATUSES = { "0": "Pending", "1": "Approved", "2": "Rejected", "3": "Changes Requested" } as const;
+const STATUSES = { "0": "Pending", "1": "Verified", "2": "Rejected", "3": "Changes Requested" } as const;
 
 function statusBadge(s: number | null) {
   const label = s === null ? "Not Tracked" : STATUSES[String(s) as keyof typeof STATUSES] ?? "Not Tracked";
@@ -274,7 +274,7 @@ type PreviewData = {
   /** ZCC: Approve / Reject only after a completed performance. */
   performance_required?: boolean;
   changesRequested?: string | null;
-  zccs?: { id: number; code: string; name: string; headquarters: string }[];
+  zccs?: { id: number; code: string; name: string; headquarters: string; kind?: string }[];
   /** Submission x of 3; 6-month lock / permanent block after rejections. */
   attempts?: Attempts;
   /** ZCC transfer: the pending request, past requests, ZCCs the viewer may transfer to. */
@@ -391,13 +391,13 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
     } else if (status === "returned") {
       remarks = await promptText("Request changes", "What should the artist correct or add? (shown to the applicant)", true);
       if (remarks === null) return;
-    } else if (!(await confirmAction("Approve registration?", "The applicant will be marked as an approved artist.", "Yes, approve"))) {
+    } else if (!(await confirmAction("Verify registration?", "The applicant will be marked as a verified artist.", "Yes, verify"))) {
       return;
     }
     setBusy(true);
     try {
       const res = await http.patch(`/artists/${id}/status`, { status, remarks });
-      await success(res.message, status === "approved" ? "Approved!" : status === "rejected" ? "Rejected!" : "Changes requested", status === "approved" ? "success" : status === "rejected" ? "alert" : "pending");
+      await success(res.message, status === "approved" ? "Verified!" : status === "rejected" ? "Rejected!" : "Changes requested", status === "approved" ? "success" : status === "rejected" ? "alert" : "pending");
       refresh();
     } catch (e) {
       await failure(e);
@@ -503,15 +503,15 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
       {data.view_only && (
         <div className="alert alert-warning">
           <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
-          <b>Transfer request:</b> {dash(data.zcc_transfer?.from_zcc)} asks your ZCC to take over this artist. You can view the profile;
-          it moves to your ZCC only when you accept the request (ZCC Transfer panel below, or ZCC Transfers).
+          <b>Transfer request:</b> {dash(data.zcc_transfer?.from_zcc)} asks your organisation to take over this artist. You can view the profile;
+          it moves to your organisation only when you accept the request (Transfer of Profile panel below, or in the menu).
         </div>
       )}
       {data.rejectionReason && Number(a.verified_status) === 2 && (
         <div className="alert alert-danger"><b>Rejection reason:</b> {data.rejectionReason}</div>
       )}
       {data.approvalRemarks && Number(a.verified_status) === 1 && (
-        <div className="alert alert-success"><b>Approval remarks:</b> {data.approvalRemarks}</div>
+        <div className="alert alert-success"><b>Verification remarks:</b> {data.approvalRemarks}</div>
       )}
       {Number(a.verified_status) === 3 && (
         <div className="alert alert-info">
@@ -597,7 +597,7 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
         <div className="pv-zcc">
           <i className="bi bi-geo-alt" aria-hidden="true" />
           <div>
-            <h2>Zonal Cultural Centre</h2>
+            <h2>{data.zccs.some((z) => z.kind === "institution") ? "Verifying Organisation" : "Zonal Cultural Centre"}</h2>
             {data.zccs.length ? (
               data.zccs.map((z) => <div key={z.id}>{z.name} ({z.code}), {z.headquarters}</div>)
             ) : (
@@ -625,13 +625,13 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
             <div className="pv-actions-note">
               <i className="bi bi-mic me-1" aria-hidden="true" />
               {scheduled
-                ? "Approve and Reject unlock once the scheduled performance is marked completed."
-                : "Schedule a performance (online or offline) and mark it completed to unlock Approve and Reject."}
+                ? "Verify and Reject unlock once the scheduled performance is marked completed."
+                : "Schedule a performance (online or offline) and mark it completed to unlock Verify and Reject."}
             </div>
           )}
           {canTransfer && (
             <button type="button" className="btn btn-outline-secondary" disabled={busy} aria-haspopup="dialog" onClick={() => setTransferOpen(true)}>
-              <i className="bi bi-arrow-left-right me-1" aria-hidden="true" /> ZCC Transfer
+              <i className="bi bi-arrow-left-right me-1" aria-hidden="true" /> Transfer Profile
             </button>
           )}
           {data.can_change_status && (
@@ -640,7 +640,7 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
                 <i className="bi bi-calendar-event me-1" aria-hidden="true" /> {scheduled ? "Reschedule Performance" : "Performance Schedule"}
               </button>
               <button type="button" className="btn btn-success" disabled={busy || needsPerformance} title={needsPerformance ? "Available after the performance is completed" : undefined} onClick={() => decide("approved")}>
-                <i className="bi bi-check-lg me-1" aria-hidden="true" /> Approve
+                <i className="bi bi-check-lg me-1" aria-hidden="true" /> Verify
               </button>
               <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => decide("returned")}>
                 <i className="bi bi-pencil-square me-1" aria-hidden="true" /> Request Changes

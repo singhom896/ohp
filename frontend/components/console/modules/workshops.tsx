@@ -9,7 +9,9 @@ import { useState } from "react";
 import { makeCrud } from "../crud/makeCrud";
 import { dash, statusField } from "../crud/common";
 import { useApiData } from "../crud/useApi";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
+import Chips from "../ui/Chips";
+import { ErrorBox, Loader } from "../ui/PageHeader";
 import { SelectInput, toOptions, type Option } from "../ui/fields";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
@@ -138,11 +140,10 @@ export function ArtistWorkshops() {
   const { data, error, loading } = useApiData<ArtistData>(`/artist/workshops?${params}`);
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Workshops" />
-      <p className="text-muted">Workshops organised by the Zonal Cultural Centres. Workshops in your State / UT are shown first.</p>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Workshops" icon="bi-easel" subtitle="Workshops organised by the Zonal Cultural Centres. Workshops in your State / UT are shown first." />
 
-      <div className="row g-3 mb-3 align-items-end">
+      <div className="pt-filter"><div className="row g-3 align-items-end">
         <div className="col-md-4">
           <SelectInput name="ws-state" label="State / UT" icon="bi-map" value={state} placeholder="All States / UTs"
             options={(data?.states ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.total})` }))} onChange={setState} />
@@ -157,7 +158,7 @@ export function ArtistWorkshops() {
             <label className="form-check-label" htmlFor="ws-past">Show past workshops</label>
           </div>
         </div>
-      </div>
+      </div></div>
 
       <ErrorBox message={error} />
       {loading && !data ? (
@@ -171,7 +172,7 @@ export function ArtistWorkshops() {
         <div className="row g-3">
           {data.items.map((w) => (
             <div className="col-md-6 col-xl-4" key={w.id}>
-              <article className="oh-card h-100 p-3 d-flex flex-column gap-2">
+              <article className="oh-card pt-card h-100 p-3 d-flex flex-column gap-2">
                 <div className="d-flex flex-wrap gap-1">
                   <span className={`badge ${STATE_BADGE[w.state]} text-capitalize`}>{w.state}</span>
                   {w.in_own_state && <span className="badge bg-warning text-dark">In your State</span>}
@@ -182,12 +183,10 @@ export function ArtistWorkshops() {
                   <i className="bi bi-geo-alt me-1" aria-hidden="true" />{w.venue}
                   {where(w as unknown as Record<string, unknown>) ? <span className="text-muted"> ({where(w as unknown as Record<string, unknown>)})</span> : null}
                 </p>
-                <div className="d-flex flex-wrap gap-1">
-                  {w.art_forms.map((a) => <span key={a} className="badge bg-light text-dark border">{a}</span>)}
-                </div>
+                <div><Chips names={w.art_forms} max={4} /></div>
                 {w.seats ? <p className="small mb-0"><i className="bi bi-people me-1" aria-hidden="true" />{w.seats} seats</p> : null}
                 {w.description && <p className="small mb-0 text-muted" style={{ whiteSpace: "pre-line" }}>{w.description}</p>}
-                <div className="small mt-auto pt-2 border-top">
+                <div className="small mt-auto pt-card-foot">
                   {w.contact_person && <div><i className="bi bi-person me-1" aria-hidden="true" />{w.contact_person}</div>}
                   {w.contact_mobile && <div><i className="bi bi-telephone me-1" aria-hidden="true" /><a href={`tel:${w.contact_mobile}`}>{w.contact_mobile}</a></div>}
                   {w.contact_email && <div><i className="bi bi-envelope me-1" aria-hidden="true" /><a href={`mailto:${w.contact_email}`}>{w.contact_email}</a></div>}

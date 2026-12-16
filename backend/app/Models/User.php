@@ -63,7 +63,7 @@ class User extends Authenticatable implements JWTSubject
             case 1:
                 break;
             case 0:
-                return 'Your account is pending verification. Please wait for approval.';
+                return 'Your account is pending verification. Please wait until it is verified.';
             case 2:
                 return 'Your account verification has been rejected. Please contact the administrator.';
             default:

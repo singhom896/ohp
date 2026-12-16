@@ -97,7 +97,7 @@ class ProfileUpdateController extends Controller
                 'id' => $user->id, 'name' => $this->revisions->artistName($user, $current), 'regno' => $user->regno,
                 'email' => $user->email, 'mobile' => $user->mobile,
                 'type_label' => self::TYPE_LABELS[(int) $user->role_id] ?? '—',
-                'kind' => (int) $user->verified_status === 2 ? 'Corrected application (registration was rejected)' : 'Update to an approved profile',
+                'kind' => (int) $user->verified_status === 2 ? 'Corrected application (registration was rejected)' : 'Update to a verified profile',
             ],
             'rows'    => $rows,
             'changed' => count(array_filter($rows, fn ($r) => $r['status'] !== 'unchanged')),
@@ -127,7 +127,7 @@ class ProfileUpdateController extends Controller
         $rev = $this->revisions->decide($revision, $data['decision'], $data['remarks'] ?? null, $request->user(), $request->ip());
 
         return $this->success(['status' => $rev->status], $data['decision'] === 'approved'
-            ? 'Request approved. The changes are now live and the artist has been informed.'
+            ? 'Request verified. The changes are now live and the artist has been informed.'
             : 'Request rejected. The artist has been informed with your remarks.');
     }
 

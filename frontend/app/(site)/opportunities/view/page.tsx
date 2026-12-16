@@ -83,7 +83,7 @@ async function OpportunityBody({ searchParams }: Props) {
             </section>
             <section className="pop-box">
               <h2>Interested?</h2>
-              <p className="pop-pre mb-3">Approved artists, groups and institutes whose profile matches receive this opportunity in their dashboard and can respond there. Opportunity Hub does not charge any fee.</p>
+              <p className="pop-pre mb-3">Verified artists, groups and institutes whose profile matches receive this opportunity in their dashboard and can respond there. Opportunity Hub does not charge any fee.</p>
               <div className="d-flex flex-wrap gap-2">
                 <Link href="/login" className="pop-cta">Login to respond</Link>
                 <Link href="/register?as=artist" className="op-btn op-btn-ghost">Register as Artist</Link>

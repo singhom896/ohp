@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mobile\V1\Console;
 
 use App\Http\Controllers\Mobile\V1\Console\Concerns\ConsoleAccess;
 use App\Http\Controllers\Mobile\V1\MobileController;
+use App\Support\AwardCategories;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class MasterController extends MobileController
 {
     use ConsoleAccess;
 
-    /** resource => [table, label, fields: name => [rules, label, type]] */
+    /** resource => [table, label, fields: name => [rules, label, type, options?]]. A "sometimes" field left out of a request keeps its value. */
     public const RESOURCES = [
         'art-forms' => ['art_forms', 'Art Forms', [
             'parent_id' => [['required', 'integer', 'min:0'], 'Category (0 = main art form)', 'parent'],
@@ -33,6 +34,7 @@ class MasterController extends MobileController
             'description' => [['nullable', 'string', 'max:2000'], 'Description', 'textarea'],
         ]],
         'artist-awards' => ['art_award_masters', 'Artist Awards', [
+            'category' => [['sometimes', 'required', 'in:'.AwardCategories::CSV], 'Category', 'select', AwardCategories::ALL],
             'name' => [['required', 'string', 'max:255'], 'Award name', 'text'],
             'description' => [['nullable', 'string', 'max:500'], 'Description', 'textarea'],
         ]],
@@ -84,7 +86,7 @@ class MasterController extends MobileController
 
         return $this->ok([
             'label' => $label,
-            'fields' => collect($fields)->map(fn ($f, $name) => ['name' => $name, 'label' => $f[1], 'type' => $f[2], 'required' => in_array('required', $f[0], true)])->values(),
+            'fields' => collect($fields)->map(fn ($f, $name) => ['name' => $name, 'label' => $f[1], 'type' => $f[2], 'required' => in_array('required', $f[0], true)] + (isset($f[3]) ? ['options' => $f[3]] : []))->values(),
             'items' => $items->map(fn ($r) => ['id' => (int) $r->id, 'status' => (int) $r->status, 'parent_name' => $r->parent_name ?? null]
                 + collect($fields)->keys()->mapWithKeys(fn ($k) => [$k => $r->{$k} ?? null])->all())->values(),
             'parents' => $resource === 'art-forms'
@@ -127,7 +129,10 @@ class MasterController extends MobileController
         $data = $request->validate(collect($fields)->map(fn ($f) => $f[0])->all() + ['status' => ['required', 'in:0,1']]);
 
         $values = ['country_id' => $country, 'status' => (int) $data['status'], 'updated_at' => now()];
-        foreach (array_keys($fields) as $field) {
+        foreach ($fields as $field => [$rules]) {
+            if (! array_key_exists($field, $data) && in_array('sometimes', $rules, true)) {
+                continue;
+            }
             $v = $data[$field] ?? null;
             $values[$field] = is_string($v) ? trim($v) : $v;
         }

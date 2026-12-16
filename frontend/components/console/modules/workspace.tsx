@@ -7,17 +7,19 @@
 //   Registration Card    /artist/registration-card    (Artist / Group / Organisation)
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
-import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
+import Chips from "../ui/Chips";
 import { confirmAction, confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { switchAccount } from "@/lib/auth/switch-account";
-import { SelectInput, TextInput } from "../ui/fields";
+import { TextInput } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import type { Meta } from "./bookings";
 
@@ -54,8 +56,9 @@ export function Notifications() {
   }
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Notifications" />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Notifications" icon="bi-bell"
+        subtitle={base === "/partner" ? "Artist responses, bookings and messages about your account." : "Booking requests, opportunities and messages about your account."} />
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div className="form-check form-switch">
           <input className="form-check-input" type="checkbox" role="switch" id="nt-unread" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} />
@@ -96,52 +99,129 @@ export function Notifications() {
 
 // ================================================================ group members
 
-type Member = { id: number; name: string; regno: string | null; location: string; art_forms: string[]; photo: string | null; member_role?: string; added_at?: string };
+type Member = { id: number; name: string; regno: string | null; location: string; art_forms: string[]; photo: string | null; verified_status: number; member_role?: string; added_at?: string };
+
+/** users.verified_status of a member; artists can join a group before the ZCC verifies them. */
+const MEMBER_STATUS: Record<number, [string, string, string]> = {
+  0: ["Pending Verification", "bg-warning text-dark", "bi-hourglass-split"],
+  1: ["Verified", "bg-success", "bi-check2"],
+  2: ["Not Verified", "bg-danger", "bi-x-lg"],
+  3: ["Changes Requested", "bg-info text-dark", "bi-pencil-square"],
+};
+
+function MemberStatus({ status }: { status: number }) {
+  const [label, cls, icon] = MEMBER_STATUS[status] ?? MEMBER_STATUS[0];
+  return <span className={`badge ${cls}`}><i className={`bi ${icon} me-1`} aria-hidden="true" />{label}</span>;
+}
+
+type MemberData = { group: string; items: Member[]; roles: string[]; options?: { art_forms: { id: number; name: string }[]; states: { id: number; name: string }[] } };
+
+/** Search box of Group Members: finds artists while typing, each result has its own role + Add button. */
+export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdded: () => void }) {
+  const [text, setText] = useState("");
+  const [q, setQ] = useState(""); // text after a short pause in typing
+  const [artForm, setArtForm] = useState("");
+  const [stateId, setStateId] = useState("");
+  const [page, setPage] = useState(1);
+  const [roles, setRoles] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(0);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => { setQ(text.trim()); setPage(1); }, 350);
+    return () => window.clearTimeout(t);
+  }, [text]);
+
+  const active = q.length >= 2 || !!artForm || !!stateId;
+  const qs = new URLSearchParams(Object.entries({ q: q.length >= 2 ? q : "", art_form: artForm, state_id: stateId, page: String(page) }).filter(([, v]) => v));
+  const { data: res, error, loading, reload } = useApiData<{ items: (Member & { is_member: boolean })[]; meta: Meta }>(active ? `/artist/group-members/search?${qs}` : null);
+  const memberIds = new Set(data?.items.map((m) => m.id));
+
+  function clear() {
+    setText(""); setQ(""); setArtForm(""); setStateId(""); setPage(1);
+  }
+
+  async function add(a: Member) {
+    setBusy(a.id);
+    try {
+      const r = await http.post("/artist/group-members", { regno: a.regno, member_role: roles[a.id] ?? "Artist Member" });
+      await success(r.message, "Added!");
+      reload();
+      onAdded();
+    } catch (ex) {
+      await failure(ex);
+    } finally {
+      setBusy(0);
+    }
+  }
+
+  return (
+    <section className="oh-card oh-panel ar-panel" aria-labelledby="gm-search-title">
+      <div className="oh-panel-head"><h2 id="gm-search-title"><i className="bi bi-person-plus" aria-hidden="true" /> Add Artists</h2></div>
+      <form className="gm-search" role="search" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()); setPage(1); }}>
+        <div className="gm-search-text">
+          <label className="form-label" htmlFor="gm-q">Search artist</label>
+          <div className="gm-search-box">
+            <i className="bi bi-search" aria-hidden="true" />
+            <input id="gm-q" type="search" className="form-control" maxLength={100} autoComplete="off" placeholder="Name, Registration ID, art form or city" value={text} onChange={(e) => setText(e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label className="form-label" htmlFor="gm-art">Art Form</label>
+          <select id="gm-art" className="form-select" value={artForm} onChange={(e) => { setArtForm(e.target.value); setPage(1); }}>
+            <option value="">All</option>
+            {data?.options?.art_forms.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="form-label" htmlFor="gm-state">State / UT</label>
+          <select id="gm-state" className="form-select" value={stateId} onChange={(e) => { setStateId(e.target.value); setPage(1); }}>
+            <option value="">All</option>
+            {data?.options?.states.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+        </div>
+        <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={clear} disabled={!text && !artForm && !stateId}>Clear</button>
+      </form>
+
+      {!active ? (
+        <p className="gm-hint"><i className="bi bi-info-circle" aria-hidden="true" /> Type at least 2 letters, or choose an art form or state. Artists whose profile is not verified yet can also be added.</p>
+      ) : error ? <ErrorBox message={error} /> : !res ? <Loader /> : (
+        <div className={loading ? "gm-results is-loading" : "gm-results"} aria-busy={loading}>
+          <p className="gm-count" role="status">{res.meta.total === 0 ? "No artist found" : `${res.meta.total} ${res.meta.total === 1 ? "artist" : "artists"} found`}</p>
+          {!res.items.length ? (
+            <div className="ar-empty"><i className="bi bi-search" aria-hidden="true" /><p>Check the spelling, or try the Registration ID (e.g. OH-AI-00012).</p></div>
+          ) : (
+            <ul className="gm-list">
+              {res.items.map((a) => (
+                <li key={a.id}>
+                  <span className="bk-avatar">{a.photo ? <img src={a.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
+                  <div className="gm-info">
+                    <div className="gm-name"><b>{a.name}</b> <MemberStatus status={a.verified_status} /></div>
+                    <small>{a.regno} · <i className="bi bi-geo-alt" aria-hidden="true" /> {a.location || "—"}</small>
+                    {a.art_forms.length > 0 && <Chips names={a.art_forms} />}
+                  </div>
+                  {a.is_member || memberIds.has(a.id) ? <span className="gm-in"><i className="bi bi-check-circle-fill" aria-hidden="true" /> Already in group</span> : (
+                    <div className="gm-add">
+                      <select className="form-select" aria-label={`Role of ${a.name}`} value={roles[a.id] ?? "Artist Member"} onChange={(e) => setRoles((c) => ({ ...c, [a.id]: e.target.value }))}>
+                        {(data?.roles ?? ["Artist Member"]).map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                      <button type="button" className="cms-btn rounded-2 py-2 px-3" aria-label={`Add ${a.name} to the group`} onClick={() => add(a)} disabled={busy !== 0}><i className="bi bi-plus-lg me-1" aria-hidden="true" />Add</button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {res.meta.last_page > 1 && <div className="d-flex justify-content-end mt-3"><Pagination current={res.meta.current_page} pages={res.meta.last_page} onPage={setPage} /></div>}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /** /artist/group-members (Artist Group accounts) */
 export function GroupMembers() {
   const { can } = useConsole();
-  const { data, error, loading, reload } = useApiData<{ group: string; items: Member[]; roles: string[] }>("/artist/group-members");
-  const [regno, setRegno] = useState("");
-  const [role, setRole] = useState("Artist Member");
-  const [found, setFound] = useState<Member | null>(null);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [busy, setBusy] = useState(false);
-  const canAdd = can("/group-members", "create");
-
-  async function lookup(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!validateBeforeSubmit(e.currentTarget, setErrors)) return;
-    setBusy(true);
-    setErrors({});
-    setFound(null);
-    try {
-      const res = await http.get<{ artist: Member }>(`/artist/group-members/lookup?regno=${encodeURIComponent(regno.trim())}`);
-      setFound(res.data.artist);
-    } catch (ex) {
-      if (ex instanceof ApiError) setErrors(Object.keys(ex.errors).length ? ex.errors : { regno: [ex.message] });
-      else await failure(ex);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function add() {
-    if (!found) return;
-    setBusy(true);
-    try {
-      const res = await http.post("/artist/group-members", { regno: found.regno, member_role: role });
-      await success(res.message, "Added!");
-      setFound(null);
-      setRegno("");
-      reload();
-    } catch (ex) {
-      if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
-      else await failure(ex);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { data, error, loading, reload } = useApiData<MemberData>("/artist/group-members");
 
   async function remove(m: Member) {
     if (!(await confirmDelete(`${m.name} from the group`))) return;
@@ -155,53 +235,32 @@ export function GroupMembers() {
   }
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Group Members" />
-      {data && <p className="text-muted">Registered artists who are members of <b>{data.group}</b>.</p>}
-      {canAdd && (
-        <section className="oh-card oh-panel ar-panel">
-          <div className="alert alert-warning py-2"><i className="bi bi-info-circle me-2" />Only registered individual artists can be added. Enter the Registration ID shown on the artist&apos;s Opportunity Hub profile.</div>
-          <form className="row g-3 align-items-end" onSubmit={lookup} noValidate {...liveCheck(setErrors)}>
-            <div className="col-lg-5 col-md-6"><TextInput name="regno" label="Artist Registration ID" icon="bi-hash" required maxLength={50} placeholder="e.g. OH-AI-00012" value={regno} onChange={setRegno} error={errors.regno?.[0]} /></div>
-            <div className="col-lg-4 col-md-6"><SelectInput name="member_role" label="Member Role" icon="bi-person-badge" required value={role} onChange={setRole} options={(data?.roles ?? []).map((r) => ({ value: r, label: r }))} error={errors.member_role?.[0]} /></div>
-            <div className="col-lg-3 d-flex gap-2">
-              <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={() => { setRegno(""); setFound(null); setErrors({}); }}>Clear</button>
-              <button type="submit" className="cms-btn rounded-2 py-2 px-3" disabled={busy}>Find Artist</button>
-            </div>
-          </form>
-          {found && (
-            <div className="gm-found">
-              <span className="bk-avatar">{found.photo ? <img src={found.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
-              <div className="flex-grow-1 min-w-0">
-                <b className="d-block">{found.name}</b>
-                <small className="text-muted">{found.regno} · {found.art_forms.join(", ") || "—"} · {found.location || "—"}</small>
-              </div>
-              <button type="button" className="cms-btn rounded-2 py-2 px-3" onClick={add} disabled={busy}><i className="bi bi-person-plus me-1" />Add as {role}</button>
-            </div>
-          )}
-        </section>
-      )}
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Group Members" icon="bi-people" subtitle={data ? <>Artists who are members of <b>{data.group}</b>.</> : "Artists who are members of your group."} />
+      {can("/group-members", "create") && <MemberSearch data={data} onAdded={reload} />}
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
         <section className="oh-card oh-panel ar-panel">
           <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Current Group Members</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} members</span></div>
+          {!data?.items.length ? <div className="ar-empty"><i className="bi bi-people" aria-hidden="true" /><p>No members added yet.</p></div> : (
           <div className="table-responsive">
-            <table className="table table-bordered align-middle mb-0">
-              <thead><tr><th>Artist</th><th>Artist ID</th><th>Art Form</th><th>Role</th><th>Registration</th>{can("/group-members", "delete") && <th className="bk-col-view">Action</th>}</tr></thead>
+            <table className="table table-bordered table-data align-middle mb-0">
+              <thead><tr><th>Artist</th><th>Artist ID</th><th>Art Form</th><th>Role</th><th>Verification</th>{can("/group-members", "delete") && <th className="bk-col-view">Action</th>}</tr></thead>
               <tbody>
-                {!data?.items.length ? <tr><td colSpan={6} className="text-center py-3 text-muted">No members added yet.</td></tr> : data.items.map((m) => (
+                {data.items.map((m) => (
                   <tr key={m.id}>
                     <td><div className="d-flex align-items-center gap-2"><span className="bk-avatar">{m.photo ? <img src={m.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span><div><b>{m.name}</b><small className="d-block text-muted">{m.location || "—"}</small></div></div></td>
                     <td className="small">{dash(m.regno)}</td>
-                    <td className="small">{m.art_forms.join(", ") || "—"}</td>
+                    <td><Chips names={m.art_forms} /></td>
                     <td>{m.member_role}</td>
-                    <td><span className="badge bg-success"><i className="bi bi-check2 me-1" />Registered</span></td>
-                    {can("/group-members", "delete") && <td><button type="button" className="btn btn-sm btn-outline-danger" onClick={() => remove(m)}>Remove</button></td>}
+                    <td><MemberStatus status={m.verified_status} /></td>
+                    {can("/group-members", "delete") && <td><button type="button" className="btn btn-sm btn-outline-danger text-nowrap" onClick={() => remove(m)}><i className="bi bi-person-dash me-1" aria-hidden="true" />Remove</button></td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
         </section>
       )}
     </div>
@@ -214,7 +273,7 @@ type OwnedGroup = { id: number; regno: string | null; name: string; verified_sta
 
 const GROUP_STATUS: Record<number, [string, string]> = {
   0: ["Pending", "bg-warning text-dark"],
-  1: ["Approved", "bg-success"],
+  1: ["Verified", "bg-success"],
   2: ["Rejected", "bg-danger"],
   3: ["Changes Requested", "bg-info text-dark"],
 };
@@ -259,9 +318,8 @@ export function MyGroups() {
   }
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="My Artist Groups" />
-      <p className="text-muted">Create an Artist Group and manage it from this same login. Use <b>Switch account</b> in the menu at the top right to move between your artist account and your groups.</p>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="My Artist Groups" icon="bi-people" subtitle={<>Create an Artist Group and manage it from this same login. Use <b>Switch Account</b> at the top of the page to move between your artist account and your groups.</>} />
       {canCreate && (
         <section className="oh-card oh-panel ar-panel">
           <div className="alert alert-warning py-2">
@@ -283,11 +341,12 @@ export function MyGroups() {
       {loading && !data ? <Loader /> : (
         <section className="oh-card oh-panel ar-panel">
           <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Your Artist Groups</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} of {data?.max ?? 0}</span></div>
+          {!data?.items.length ? <div className="ar-empty"><i className="bi bi-people" aria-hidden="true" /><p>You have not created any artist group yet.</p></div> : (
           <div className="table-responsive">
-            <table className="table table-bordered align-middle mb-0">
+            <table className="table table-bordered table-data align-middle mb-0">
               <thead><tr><th>Group</th><th>Group ID</th><th>Profile</th><th>Registration</th><th>Created</th><th className="bk-col-view">Action</th></tr></thead>
               <tbody>
-                {!data?.items.length ? <tr><td colSpan={6} className="text-center py-3 text-muted">You have not created any artist group yet.</td></tr> : data.items.map((g) => {
+                {data.items.map((g) => {
                   const [label, cls] = GROUP_STATUS[g.verified_status] ?? ["—", "bg-secondary"];
                   return (
                     <tr key={g.id}>
@@ -307,6 +366,7 @@ export function MyGroups() {
               </tbody>
             </table>
           </div>
+          )}
         </section>
       )}
     </div>
@@ -328,8 +388,8 @@ export function RegistrationCard() {
   const [back, setBack] = useState(false);
   const flip = () => setBack((b) => !b);
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Digital Registration Card" />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Digital Registration Card" icon="bi-person-vcard" subtitle="Your Opportunity Hub identity card. Print it or save it as a PDF." />
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : data && (
         <>

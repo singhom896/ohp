@@ -18,6 +18,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import { PerformanceDetails, type PerformanceCall } from "./artist-performance";
+import PageBand from "../ui/PageBand";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
@@ -33,7 +34,7 @@ type DocItem = { label: string; name: string; url: string | null };
 const REV_STATUS: Record<RevStatus, [string, string]> = {
   draft: ["Draft", "bg-secondary"],
   submitted: ["Pending Review", "bg-warning text-dark"],
-  approved: ["Approved", "bg-success"],
+  approved: ["Verified", "bg-success"],
   rejected: ["Rejected", "bg-danger"],
 };
 
@@ -44,15 +45,15 @@ const EVENT_LABELS: Record<string, [string, string]> = {
   profile_updated: ["Profile updated (under review)", "bi-pencil-square"],
   changes_requested: ["Changes requested", "bi-exclamation-circle"],
   profile_resubmitted: ["Profile corrected and resubmitted", "bi-arrow-repeat"],
-  registration_approved: ["Registration approved", "bi-patch-check"],
+  registration_approved: ["Registration verified", "bi-patch-check"],
   registration_rejected: ["Registration rejected", "bi-x-circle"],
   review_pending: ["Moved back to review", "bi-hourglass-split"],
   // Update requests after approval.
-  baseline: ["Approved profile recorded", "bi-flag"],
+  baseline: ["Verified profile recorded", "bi-flag"],
   draft_saved: ["Draft saved", "bi-pencil-square"],
-  submitted: ["Submitted for approval", "bi-send"],
+  submitted: ["Submitted for verification", "bi-send"],
   resubmitted: ["Resubmitted after rejection", "bi-arrow-repeat"],
-  approved: ["Approved", "bi-check-circle"],
+  approved: ["Verified", "bi-check-circle"],
   rejected: ["Rejected", "bi-x-circle"],
 };
 
@@ -247,8 +248,10 @@ type Overview = {
 
 function ArtistShell({ active, children }: { active: string; children: React.ReactNode }) {
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="My Application" />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="My Application" icon="bi-file-earmark-person" subtitle="Status of your registration and the profile changes you sent for verification.">
+        <Link href="/artist/profile" className="pt-band-btn"><i className="bi bi-pencil-square" aria-hidden="true" />My Profile</Link>
+      </PageBand>
       <ArtistTabs active={active} />
       {children}
     </div>
@@ -321,9 +324,9 @@ function OverviewBody({ d }: { d: Overview }) {
       )}
       {d.initial_rejection && !d.pending && (
         <div className="alert alert-danger">
-          <b><i className="bi bi-x-octagon me-2" />Your registration was not approved.</b>
+          <b><i className="bi bi-x-octagon me-2" />Your registration was not verified.</b>
           <div className="mt-1">Reason: {d.initial_rejection}</div>
-          <div className="small mt-1">Correct your profile and submit it for approval again.</div>
+          <div className="small mt-1">Correct your profile and submit it for verification again.</div>
         </div>
       )}
 
@@ -360,7 +363,7 @@ function OverviewBody({ d }: { d: Overview }) {
               </div>
             ) : (
               <p className="mb-3">
-                No open request. Changes you make on <b>My Profile</b> are sent to the ZCC Nodal Officer / Admin for approval before they go live.
+                No open request. Changes you make on <b>My Profile</b> are sent to the ZCC Nodal Officer / Admin for verification before they go live.
               </p>
             )}
             <div className="d-flex flex-wrap gap-2 mt-3">
@@ -376,7 +379,7 @@ function OverviewBody({ d }: { d: Overview }) {
             </div>
             {d.last_approved && (
               <p className="small text-muted mt-3 mb-0">
-                Last approved: request #{d.last_approved.number} on {formatDate(d.last_approved.decided_at, true)}
+                Last verified: request #{d.last_approved.number} on {formatDate(d.last_approved.decided_at, true)}
               </p>
             )}
           </Panel>
@@ -575,7 +578,7 @@ const TYPE_FILTER = [["5", "Individual Artist"], ["6", "Artist Group"], ["7", "O
 const TABS: [Exclude<RevStatus, "draft"> | "all", string, string][] = [
   ["all", "All Received", "bi-inbox"],
   ["submitted", "Pending Review", "bi-hourglass-split"],
-  ["approved", "Approved", "bi-check-circle"],
+  ["approved", "Verified", "bi-check-circle"],
   ["rejected", "Rejected", "bi-x-circle"],
 ];
 
@@ -732,8 +735,8 @@ export function ProfileUpdateReview() {
     if (!data) return;
     let remarks: string | null = "";
     if (decision === "approved") {
-      if (!(await confirmAction("Approve this request?", "The requested changes will go live on the artist's profile and the artist will be informed by email.", "Yes, approve"))) return;
-      remarks = await promptText("Approval remarks", "Optional remarks for the artist", false);
+      if (!(await confirmAction("Verify this request?", "The requested changes will go live on the artist's profile and the artist will be informed by email.", "Yes, verify"))) return;
+      remarks = await promptText("Verification remarks", "Optional remarks for the artist", false);
       if (remarks === null) return;
     } else {
       remarks = await promptText("Reject this request?", "Reason for rejection (sent to the artist)", true);
@@ -742,7 +745,7 @@ export function ProfileUpdateReview() {
     setBusy(true);
     try {
       const res = await http.post(`/profile-updates/${data.revision.id}/decision`, { decision, remarks: remarks || null });
-      await success(res.message, decision === "approved" ? "Approved!" : "Rejected!", decision === "approved" ? "success" : "alert");
+      await success(res.message, decision === "approved" ? "Verified!" : "Rejected!", decision === "approved" ? "success" : "alert");
       reload();
     } catch (e) {
       await failure(e);
@@ -779,7 +782,7 @@ export function ProfileUpdateReview() {
             {data.can_decide && (
               <div className="d-flex flex-wrap gap-2">
                 <button type="button" className="btn btn-success rounded-2 px-3" disabled={busy} onClick={() => decide("approved")}>
-                  <i className="bi bi-check2-circle me-1" /> Approve
+                  <i className="bi bi-check2-circle me-1" /> Verify
                 </button>
                 <button type="button" className="btn btn-danger rounded-2 px-3" disabled={busy} onClick={() => decide("rejected")}>
                   <i className="bi bi-x-circle me-1" /> Reject
@@ -895,16 +898,16 @@ export function ProfileUpdateReport() {
       ) : t && (
         <>
           <div className="ar-kpis">
-            <Kpi icon="bi-patch-check" label="Approved Profiles" value={t.approved_profiles} />
+            <Kpi icon="bi-patch-check" label="Verified Profiles" value={t.approved_profiles} />
             <Kpi icon="bi-hourglass-split" label="Pending Requests" value={t.pending} tone="warn" />
-            <Kpi icon="bi-check-circle" label="Approved Requests" value={t.approved} tone="ok" />
+            <Kpi icon="bi-check-circle" label="Verified Requests" value={t.approved} tone="ok" />
             <Kpi icon="bi-x-circle" label="Rejected Requests" value={t.rejected} tone="bad" />
             <Kpi icon="bi-arrow-repeat" label="Resubmissions" value={t.resubmitted} />
           </div>
           <Panel icon="bi-diagram-3" title="By Registration Type">
             <div className="table-responsive">
               <table className="table table-bordered table-data align-middle mb-0">
-                <thead><tr><th>Registration Type</th><th>Pending</th><th>Approved</th><th>Rejected</th><th>Total</th></tr></thead>
+                <thead><tr><th>Registration Type</th><th>Pending</th><th>Verified</th><th>Rejected</th><th>Total</th></tr></thead>
                 <tbody>
                   {!data.by_type.length ? (
                     <tr><td colSpan={5} className="text-center py-3">No requests in this period.</td></tr>

@@ -34,7 +34,7 @@ use Throwable;
  */
 class ArtistController extends MobileController
 {
-    private const STATUS_LABELS = [0 => 'Under Review', 1 => 'Approved', 2 => 'Not Approved', 3 => 'Changes Requested'];
+    private const STATUS_LABELS = [0 => 'Under Review', 1 => 'Verified', 2 => 'Not Verified', 3 => 'Changes Requested'];
     public const MEMBER_ROLES = ['Lead Artist', 'Performer', 'Musician', 'Vocalist', 'Dancer', 'Instrumentalist', 'Technician', 'Artist Member'];
 
     public function __construct(
@@ -235,7 +235,7 @@ class ArtistController extends MobileController
 
         $message = match (true) {
             $action === 'draft' => 'Your changes were saved as a draft. Submit them when you are ready.',
-            $action === 'submit' => 'Your update was submitted for approval. You will be informed by email.',
+            $action === 'submit' => 'Your update was submitted for verification. You will be informed by email.',
             (int) $user->verified_status === 3 => 'Profile updated and sent back to your Zonal Cultural Centre for review.',
             default => 'Profile updated successfully.',
         };
@@ -268,6 +268,10 @@ class ArtistController extends MobileController
         $pending = $approval ? $this->revisions->pending($user) : null;
         $editable = $approval ? $this->revisions->latestEditable($user) : null;
         $snapshot = $pending?->snapshot ?? $editable?->snapshot ?? $this->profiles->snapshotFor($user);
+        if (! $pending && $editable) {
+            // An older draft may still hold other values for fields that are read-only now.
+            $snapshot['values'] = array_merge($snapshot['values'], $this->profiles->lockedValues($user));
+        }
 
         return [
             'type' => $type,
@@ -398,18 +402,19 @@ class ArtistController extends MobileController
         return $this->requireRoles($request, [6], 'Group Members are available to Artist Group accounts only.');
     }
 
+    /** Active Individual Artist: verified, pending (0) or changes requested (3), not rejected (2). */
     private function findIndividual(string $regno): User
     {
-        $artist = User::query()->where('role_id', 5)->where('active', 1)->where('verified_status', 1)
+        $artist = User::query()->where('role_id', 5)->where('active', 1)->whereIn('verified_status', [0, 1, 3])
             ->whereRaw('UPPER(regno) = ?', [mb_strtoupper(trim($regno))])->first();
-        abort_unless($artist, 404, 'No registered individual artist was found with this Registration ID. Only registered artists can be added to the group.');
+        abort_unless($artist, 404, 'No individual artist was found with this Registration ID. Please check the ID and try again.');
 
         return $artist;
     }
 
     private function member(array $a): array
     {
-        return collect($a)->only(['id', 'name', 'regno', 'location', 'art_forms', 'photo'])->all();
+        return collect($a)->only(['id', 'name', 'regno', 'location', 'art_forms', 'photo', 'verified_status'])->all();
     }
 
     private function changesRequested(User $user): ?string

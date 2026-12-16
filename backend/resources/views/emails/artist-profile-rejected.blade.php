@@ -12,9 +12,9 @@
     <p style="margin:0 0 12px;">Dear {{ $artistName }},</p>
 
     @if ($initial)
-        <p style="margin:0;">Your artist profile application has been reviewed and needs changes before it can be approved.</p>
+        <p style="margin:0;">Your artist profile application has been reviewed and needs changes before it can be verified.</p>
     @else
-        <p style="margin:0;">Your artist profile update has been rejected. Your approved profile remains unchanged.</p>
+        <p style="margin:0;">Your artist profile update has been rejected. Your verified profile remains unchanged.</p>
     @endif
 
     @include('emails.partials.notice', ['tone' => 'danger', 'title' => 'Reason for rejection', 'body' => $remarks])
@@ -24,7 +24,7 @@
         'Reviewed on' => \App\Support\MailDate::format($decidedAt ?? null),
     ]])
 
-    <p style="margin:0;">Please log in, update your profile according to the remarks, and submit it again for approval.</p>
+    <p style="margin:0;">Please log in, update your profile according to the remarks, and submit it again for verification.</p>
 
     @include('emails.partials.button', ['url' => $loginUrl, 'label' => 'Log In and Update Profile'])
 @endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Console;
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
+use App\Support\AwardCategories;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ class MasterDataController extends Controller
                 'description' => ['nullable', 'string', 'max:500'],
             ],
             'messages' => [
+                'category.required' => 'Please select the award category.',
                 'name.required'   => 'Please enter award name.',
                 'description.max' => 'Description cannot exceed 500 characters.',
             ],
@@ -121,6 +123,8 @@ class MasterDataController extends Controller
                 ->orderBy('parent.name')
                 ->orderBy('x.sort_order')
                 ->orderBy('x.name');
+        } elseif ($resource === 'artist-awards') {
+            $query->orderBy('x.category')->orderBy('x.name');
         } else {
             $query->orderByDesc('x.id');
         }
@@ -179,6 +183,10 @@ class MasterDataController extends Controller
         if ($id) {
             $existing = $this->scoped($t)->where('id', $id)->first();
             abort_unless($existing, 404, "{$cfg['label']} not found.");
+        }
+
+        if ($resource === 'artist-awards') {
+            $cfg['fields']['category'] = ['required', Rule::in(AwardCategories::ALL)];
         }
 
         $validated = $request->validate($cfg['fields'] + [

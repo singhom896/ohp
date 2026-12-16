@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Transfer of an artist profile from one Zonal Cultural Centre to another.
+ * Transfer of Profile: the case of an Artist, Artist Group or Organisation moves from one
+ * reviewing organisation to another. Any Zonal Cultural Centre, SNA, NSD, CCRT or Kalakshetra
+ * Foundation can send to any other (all are rows of zonal_cultural_centres; "ZCC" below means any of them).
  *
  *  - A ZCC official that manages the artist asks another ZCC to take it over (with a reason).
  *  - The artist stays with the current ZCC while the request is pending. The receiving
@@ -26,7 +28,7 @@ class ZccTransferService
     private const TYPE_LABELS = [5 => 'Individual Artist', 6 => 'Artist Group', 7 => 'Institute / Organization'];
 
     /**
-     * ZCC Transfers list: ZCC officials see requests to (incoming) or from (outgoing)
+     * Transfer of Profile list: ZCC officials see requests to (incoming) or from (outgoing)
      * the own ZCC; Admin / Ministry see all. ?direction=&status=&search=&page=
      */
     public function listing(User $viewer, \Illuminate\Http\Request $request): array
@@ -81,13 +83,13 @@ class ZccTransferService
         ZccScope::authorize($artist, $viewer);
 
         if ((int) $artist->verified_status === 1) {
-            throw ValidationException::withMessages(['to_zcc_id' => 'An approved artist cannot be transferred to another ZCC.']);
+            throw ValidationException::withMessages(['to_zcc_id' => 'A verified artist cannot be transferred.']);
         }
         if ($toZccId === $fromZccId) {
-            throw ValidationException::withMessages(['to_zcc_id' => 'Choose a Zonal Cultural Centre other than your own.']);
+            throw ValidationException::withMessages(['to_zcc_id' => 'Choose an organisation other than your own.']);
         }
-        if (! DB::table('zonal_cultural_centres')->where('id', $toZccId)->where('kind', 'zcc')->where('status', 1)->exists()) {
-            throw ValidationException::withMessages(['to_zcc_id' => 'Choose an active Zonal Cultural Centre.']);
+        if (! DB::table('zonal_cultural_centres')->where('id', $toZccId)->where('status', 1)->exists()) {
+            throw ValidationException::withMessages(['to_zcc_id' => 'Choose an active Zonal Cultural Centre or institution.']);
         }
 
         $transfer = DB::transaction(function () use ($artist, $fromZccId, $toZccId, $reason, $viewer) {
@@ -108,7 +110,7 @@ class ZccTransferService
         $this->notifications->notify(
             $this->officials($toZccId),
             'Artist transfer request',
-            sprintf('%s asks your ZCC to take over %s (%s). Accept or reject it in ZCC Transfers.', $this->zccName($fromZccId), $artist->full_name, $artist->regno ?? 'no reg. no.'),
+            sprintf('%s asks your organisation to take over %s (%s). Accept or reject it in Transfer of Profile.', $this->zccName($fromZccId), $artist->full_name, $artist->regno ?? 'no reg. no.'),
             '/zcc-transfers',
         );
 
@@ -120,7 +122,7 @@ class ZccTransferService
     {
         $t = $this->decide($viewer, $transferId, 'accepted', $remarks, function ($t) {
             if ((int) DB::table('users')->where('id', $t->user_id)->value('verified_status') === 1) {
-                throw ValidationException::withMessages(['status' => 'The artist has been approved in the meantime and can no longer be transferred. Reject the request instead.']);
+                throw ValidationException::withMessages(['status' => 'The artist has been verified in the meantime and can no longer be transferred. Reject the request instead.']);
             }
             DB::table('users')->where('id', $t->user_id)->update(['assigned_zcc_id' => $t->to_zcc_id, 'updated_at' => now()]);
         });
@@ -135,7 +137,7 @@ class ZccTransferService
         );
         $this->notifications->notify(
             (int) $t->user_id,
-            'Your profile has moved to another Zonal Cultural Centre',
+            'Your profile has been transferred',
             sprintf('Your artist profile is now managed by %s.', $to),
             '/application',
         );
@@ -194,7 +196,7 @@ class ZccTransferService
             ->map(fn ($t) => $this->present($t, $viewer))->all();
     }
 
-    /** Active ZCCs the viewer may transfer this artist to (empty when it may not request one). */
+    /** Active ZCCs and institutions the viewer may transfer this artist to (empty when it may not request one). */
     public function targetsFor(object $artist, User $viewer): array
     {
         $own = ZccScope::isZcc($viewer) ? ZccScope::zccId($viewer) : null;
@@ -203,9 +205,8 @@ class ZccTransferService
             return [];
         }
 
-        // Zonal Cultural Centres only: reviewing institutions are chosen by the artist.
-        return DB::table('zonal_cultural_centres')->where('kind', 'zcc')->where('status', 1)->where('id', '!=', $own)->orderBy('position')
-            ->get(['id', 'code', 'name'])->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name])->all();
+        return DB::table('zonal_cultural_centres')->where('status', 1)->where('id', '!=', $own)->orderBy('position')
+            ->get(['id', 'code', 'name', 'kind'])->map(fn ($z) => ['id' => (int) $z->id, 'code' => $z->code, 'name' => $z->name, 'kind' => $z->kind])->all();
     }
 
     /** One transfer, as the screens show it. */
@@ -263,7 +264,7 @@ class ZccTransferService
     private function ownZcc(User $viewer): int
     {
         $id = ZccScope::isZcc($viewer) ? ZccScope::zccId($viewer) : null;
-        abort_unless($id, 403, 'Only Zonal Cultural Centre officials can transfer artists.');
+        abort_unless($id, 403, 'Only officials of a Zonal Cultural Centre or a reviewing institution can transfer artists.');
 
         return $id;
     }

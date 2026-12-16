@@ -26,7 +26,7 @@ class ArtistApplicationController extends Controller
 {
     use ApiResponse, ConsoleScope;
 
-    private const STATUS_LABELS = [0 => 'Under Review', 1 => 'Approved', 2 => 'Rejected', 3 => 'Changes Requested'];
+    private const STATUS_LABELS = [0 => 'Under Review', 1 => 'Verified', 2 => 'Rejected', 3 => 'Changes Requested'];
 
     public function __construct(
         private readonly ArtistProfileService $profiles,

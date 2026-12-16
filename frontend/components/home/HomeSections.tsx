@@ -191,7 +191,7 @@ export async function OpportunityGrid() {
 
 // ---------------------------------------------------------------- how it works
 
-const STEP_ICONS = ["bi-person-plus", "bi-search", "bi-chat-dots", "bi-mic"];
+const STEP_ICONS = ["bi-person-plus", "bi-person-gear", "bi-patch-check", "bi-megaphone", "bi-mic"];
 
 export function HowItWorks() {
   return (
@@ -201,7 +201,7 @@ export function HowItWorks() {
           <span className="eyebrow">Simple & transparent</span>
           <h2>How It Works</h2>
           <p className="how-intro">
-            A simple journey for both artists and organizers — from profile creation to performance.
+            A simple journey for both artists and organizers — from registration to performance.
           </p>
           <ol className="steps">
             {steps.map((step, i) => (
@@ -224,10 +224,11 @@ export function HowItWorks() {
         </div>
 
         <div className="process-art" aria-hidden="true">
-          <svg className="orbit" viewBox="0 0 400 400">
-            <circle cx="200" cy="200" r="150" className="orbit-ring" />
-            <circle cx="200" cy="200" r="150" className="orbit-dash" />
-            <circle cx="200" cy="200" r="102" className="orbit-inner" />
+          {/* Ring centre (200, 213.4), radius 140; the steps sit on it 72 degrees apart (.n1 - .n5). */}
+          <svg className="orbit" viewBox="0 20 400 360">
+            <circle cx="200" cy="213.4" r="140" className="orbit-ring" />
+            <circle cx="200" cy="213.4" r="140" className="orbit-dash" />
+            <circle cx="200" cy="213.4" r="84" className="orbit-inner" />
           </svg>
           <div className="orbit-center">
             <span className="oc-top">Talent</span>
@@ -237,7 +238,7 @@ export function HowItWorks() {
           {steps.map((step, i) => (
             <div key={step.title} className={`node n${i + 1}`}>
               <span className="node-icon"><i className={`bi ${STEP_ICONS[i]}`} /></span>
-              <span className="node-label"><small>Step {i + 1}</small>{step.title}</span>
+              <span className="node-label"><small>Step {i + 1}</small><b>{step.title}</b></span>
             </div>
           ))}
         </div>

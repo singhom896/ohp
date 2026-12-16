@@ -5,6 +5,7 @@
 import { makeCrud } from "../crud/makeCrud";
 import { countryField, dash, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
+import { AWARD_CATEGORIES } from "@/lib/awards";
 import type { FormConfig, ListConfig } from "../crud/types";
 
 type MasterRow = { id: number; status: number; name: string; country_name?: string; description?: string } & Record<string, unknown>;
@@ -69,11 +70,12 @@ export const { List: ArtFormsList, Create: ArtFormsCreate, Edit: ArtFormsEdit } 
 );
 
 // ---- Artist Awards -----------------------------------------------------
-export const { List: ArtistAwardsList, Create: ArtistAwardsCreate, Edit: ArtistAwardsEdit } = master("artist-awards", "Artist Awards Management", "Award", [{ key: "name", header: "Award Name" }, description], {
-  defaults: { country_id: "", name: "", description: "", status: "1" },
+export const { List: ArtistAwardsList, Create: ArtistAwardsCreate, Edit: ArtistAwardsEdit } = master("artist-awards", "Artist Awards Management", "Award", [{ key: "category", header: "Category", render: (r) => dash(r.category) }, { key: "name", header: "Award Name" }, description], {
+  defaults: { country_id: "", category: "", name: "", description: "", status: "1" },
   fromItem: (i) => ({ ...i, status: String(i.status) }),
   fields: [
     countryField(),
+    { name: "category", label: "Award Category", type: "select", icon: "bi-tags", required: true, emptyOption: "Select Category", options: AWARD_CATEGORIES.map((c) => ({ value: c, label: c })) },
     { name: "name", label: "Award Name", type: "text", icon: "bi-award", required: true, maxLength: 255 },
     statusField(),
     { name: "description", label: "Description", type: "textarea", col: "col-lg-12", maxLength: 500 },

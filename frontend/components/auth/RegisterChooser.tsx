@@ -2,7 +2,7 @@
 
 // Register: first choose the path, then the form for it.
 //   Card 1  Artist / Group / Organisation -> Individual Artist / Artist Group / Organisation / Institute
-//   Card 2  Register as Engagement Partner -> hotels, organisers, corporates, cultural institutions, govt. departments
+//   Card 2  Register as Engagement Partner -> hotels, organisers, corporates, cultural institutions, govt. departments, RWAs
 // The choice is kept in the URL (?as=artist | ?as=partner) so links such as
 // "Post an Opportunity" can open the partner form directly.
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -20,8 +20,8 @@ const PATHS: { id: RegisterPath; icon: string; title: string; desc: string; poin
     id: "partner",
     icon: "🤝",
     title: "Register as Engagement Partner",
-    desc: "Register as a Hotel, Event Organizer, Corporate, Cultural Institution, Government Department or as an Individual to discover artists and manage performance opportunities.",
-    points: ["Hotels & Wedding / Event / Festival Organisers", "Corporates & Cultural Institutions", "Government Departments & Individuals"],
+    desc: "Register as a Hotel, Event Organizer, Corporate, Cultural Institution, Government Department, Resident Welfare Association (RWA) or as an Individual to discover artists and manage performance opportunities.",
+    points: ["Hotels & Wedding / Event / Festival Organisers", "Corporates & Cultural Institutions", "Government Departments & Individuals", "Resident Welfare Associations (RWA)"],
   },
 ];
 

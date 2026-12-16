@@ -1,6 +1,6 @@
 "use client";
 
-// Photo & Video Gallery tabs (Photos: Albums / Event Photos, Videos: Videos /
+// Photo & Video Gallery tabs (Featured Photos: Albums / Event Photos, Featured Videos: Videos /
 // Event Videos) with a lightbox. Data: backend /public/media (CMS Management ->
 // Gallery, Video, and Event Management -> media).
 /* eslint-disable @next/next/no-img-element -- media is served by the Laravel host */
@@ -39,12 +39,12 @@ export default function MediaGallery({ data, compact = false }: { data: MediaDat
 
   return (
     <>
-      <div className="op-tabs" role="tablist" aria-label="Media type">
+      <div className="op-tabs op-tabs-media" role="tablist" aria-label="Media type">
         <button type="button" role="tab" aria-selected={tab === "photos"} className={tab === "photos" ? "on" : ""} onClick={() => setTab("photos")}>
-          <i className="bi bi-images" aria-hidden="true" /> Photos
+          <i className="bi bi-images" aria-hidden="true" /> {compact ? "Photos" : "Featured Photos"}
         </button>
         <button type="button" role="tab" aria-selected={tab === "videos"} className={tab === "videos" ? "on" : ""} onClick={() => setTab("videos")}>
-          <i className="bi bi-play-btn" aria-hidden="true" /> Videos
+          <i className="bi bi-play-btn" aria-hidden="true" /> {compact ? "Videos" : "Featured Videos"}
         </button>
       </div>
 

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\ArtistCalendarService;
 use App\Services\ArtistProfileService;
 use App\Services\BookingService;
+use App\Support\RegisteredLocation;
 use App\Support\ZccScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,6 +105,8 @@ class PartnerController extends MobileController
         $partner = $this->partnerUser($request);
         $profile = $this->profileOf($partner);
         $final = $request->input('action', 'save') === 'save';
+        // State / UT and District given at registration are kept as they are.
+        $request->merge(RegisteredLocation::locked($partner));
         $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
         $req = $final ? 'required' : 'nullable';
         $emailLocked = $partner->email_verified_at && $partner->email;
@@ -232,6 +235,8 @@ class PartnerController extends MobileController
                 'mobile_verified' => (bool) ($u->mobile_verified_at && $u->mobile),
             ],
             'social_links' => \App\Support\SocialLinks::normalize($p->social_links ?? []),
+            // Read-only fields: State / UT and District given at registration.
+            'location_locked' => array_keys(RegisteredLocation::locked($u)),
             'completion' => $p->completion(),
             'complete' => $p->completed_at !== null,
             'verified' => $p->verified_at !== null,

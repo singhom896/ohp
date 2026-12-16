@@ -37,7 +37,7 @@ class ArtistTemplateExport implements WithMultipleSheets
             ['Lists', 'Language IDs and Art Form IDs: comma separated. Portfolio links: separated by semicolons.'],
             ['Country', 'There is no country column. Your login country is always used.'],
             ['Duplicates', 'Rows whose email already exists (or repeats in the file) are skipped, never updated.'],
-            ['Status', 'Imported registrations are created as Pending (not approved) and the account stays inactive until the applicant sets a password from the emailed link.'],
+            ['Status', 'Imported registrations are created as Pending (not verified) and the account stays inactive until the applicant sets a password from the emailed link.'],
             ['Documents', 'Photos, ID documents, certificates and brochures cannot be uploaded in a spreadsheet. They are saved as empty (not uploaded); add them afterwards via Edit on each registration.'],
             ['Text cells', 'Values beginning with = or @ are rejected.'],
             ['', ''],

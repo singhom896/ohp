@@ -178,8 +178,8 @@ final class ZccScope
     public static function authorize(object $artist, ?User $viewer = null): void
     {
         abort_unless(self::canAccess($artist, $viewer), 403, self::isInstitution(self::zccId($viewer))
-            ? 'This artist has not chosen your organisation for verification.'
-            : 'This artist is not in a State / UT of your Zonal Cultural Centre.');
+            ? 'This artist is not assigned to your organisation for verification.'
+            : 'This artist is not assigned to your Zonal Cultural Centre.');
     }
 
     /**
@@ -197,7 +197,7 @@ final class ZccScope
 
     public static function authorizeView(object $artist, ?User $viewer = null): void
     {
-        abort_unless(self::canView($artist, $viewer), 403, 'This artist is not in a State / UT of your Zonal Cultural Centre.');
+        abort_unless(self::canView($artist, $viewer), 403, 'This artist is not assigned to your organisation.');
     }
 
     /**

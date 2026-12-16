@@ -24,6 +24,7 @@ import { useApiData } from "../crud/useApi";
 import { dash, formatDate } from "../crud/common";
 import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
+import PageBand from "../ui/PageBand";
 import FormCard from "../ui/FormCard";
 import FormDialog from "../ui/FormDialog";
 import { confirmAction, confirmDelete, failure, promptText, deleted, success, type Tone } from "../ui/alerts";
@@ -99,7 +100,7 @@ const REQ_BADGE: Record<ReqStatus, string> = {
 export const INTEREST_BADGE: Record<string, string> = { pending: "bg-light text-muted border", interested: "bg-success", not_available: "bg-secondary" };
 export const BOOKING_BADGE: Record<string, string> = { confirmed: "bk-badge-booked", completed: "bg-success", not_performed: "bg-warning text-dark", cancelled: "bg-danger" };
 
-function ReqBadge({ r }: { r: Pick<Requirement, "status" | "status_label"> }) {
+export function ReqBadge({ r }: { r: Pick<Requirement, "status" | "status_label"> }) {
   return <span className={`badge ${REQ_BADGE[r.status] ?? "bg-secondary"}`}>{r.status_label}</span>;
 }
 
@@ -261,6 +262,19 @@ export function MediaGallery({ items, onDelete }: { items: Media[]; onDelete?: (
 
 // ------------------------------------------------ linked artists table
 
+/** The feedback the partner gave for a booking: rating (or "Did not perform"), remarks and date. */
+function GivenFeedback({ m, label }: { m: MatchRow; label: string }) {
+  if (!m.feedback_at && !m.rating) return null;
+  return (
+    <div className="bk-given-fb">
+      <b>{label}</b>
+      {m.rating ? <Stars value={m.rating} /> : m.partner_performed === false && <span className="text-danger">Did not perform</span>}
+      {m.feedback && <p>“{m.feedback}”</p>}
+      {m.feedback_at && <small>{formatDate(m.feedback_at)}</small>}
+    </div>
+  );
+}
+
 function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
   rows: MatchRow[]; mode: "partner" | "admin"; live: boolean;
   onBook?: (m: MatchRow) => void; onUpdate?: (m: MatchRow, status: "completed" | "cancelled") => void; onFeedback?: (m: MatchRow) => void;
@@ -301,7 +315,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                     <div className="d-flex align-items-center gap-2">
                       <span className="bk-avatar">{m.photo ? <img src={m.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
                       <div className="min-w-0">
-                        <b className="d-block">{mode === "partner" ? <Link href={`/partner/requirements/artist?id=${m.id}`}>{m.name}</Link> : m.name}</b>
+                        <b className="d-block">{mode === "partner" ? <Link href={`/partner/find-artists/view?id=${m.id}`}>{m.name}</Link> : m.name}</b>
                         <small className="text-muted">{m.type}{m.regno ? ` · ${m.regno}` : ""}</small>
                         <small className="d-block">{m.invited ? <span className="badge bg-info text-dark">Request sent {formatDate(m.invited_at)}</span> : <span className="badge bg-light text-muted border">Matched</span>}</small>
                       </div>
@@ -326,7 +340,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                         {m.agreed_fee && <span className="d-block">Agreed: {m.agreed_fee}</span>}
                         {m.booking_remarks && <span className="d-block text-muted">{m.booking_remarks}</span>}
                         {m.completed_by === "auto" && <span className="d-block text-muted">Completed automatically (no feedback in 3 days)</span>}
-                        {m.rating && <span className="d-block mt-1" title="Your rating"><Stars value={m.rating} /></span>}
+                        {mode === "admin" && <GivenFeedback m={m} label="Partner feedback" />}
                         {m.artist_feedback_at && (
                           <span className="d-block mt-1 bk-artist-fb">
                             <b>Artist:</b> {m.artist_performed ? "Performed" : "Did not perform"}
@@ -353,6 +367,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                           <i className="bi bi-x-circle" />
                         </button>
                       )}
+                      <GivenFeedback m={m} label="Your feedback" />
                       {/* After the event: "Did the artist perform?" + rating. */}
                       {m.feedback_open && (
                         <button type="button" className={`btn btn-sm ${m.feedback_at ? "btn-outline-warning" : "btn-warning"}`} onClick={() => onFeedback?.(m)}>
@@ -691,8 +706,10 @@ function ProfileNeeded() {
 }
 
 /** /partner/requirements */
-export function RequirementList({ embedded = false }: { embedded?: boolean } = {}) {
-  const [status, setStatus] = useState("");
+export function RequirementList() {
+  // ?status= preselects a tab (links from the dashboard).
+  const initial = useSearchParams().get("status") ?? "";
+  const [status, setStatus] = useState(PARTNER_TABS.some(([k]) => k === initial) ? initial : "");
   const [search, setSearch] = useState("");
   const [applied, setApplied] = useState("");
   const [page, setPage] = useState(1);
@@ -714,20 +731,15 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
   }
 
   return (
-    <div className="container-fluid ar-page ar-page-full">
-      {!embedded && <PageHeader title="My Opportunities" />}
-      {data && !data.can_post && <ProfileNeeded />}
-      <div className="bk-intro">
-        <i className="bi bi-megaphone" aria-hidden="true" />
-        <div className="flex-grow-1">
-          <b>Need artists for an event?</b>
-          <p>Post an opportunity. Public opportunities are emailed to approved artists, groups and institutes whose art form and location fit; invite-only ones reach only the artists you send engagement requests to. Track responses, confirm bookings on call or email and keep the event record here.</p>
-        </div>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="My Opportunities" icon="bi-megaphone"
+        subtitle="Public opportunities are emailed to verified artists, groups and institutes whose art form and location fit; invite-only ones reach only the artists you send engagement requests to.">
         {/* Shown at once (not after the list loads); hidden only when the profile is incomplete. */}
         {data?.can_post !== false && (
-          <Link href="/partner/requirements/create" className="cms-btn rounded-2 py-2 px-3 text-nowrap"><i className="bi bi-plus-lg me-1" />Post Opportunity</Link>
+          <Link href="/partner/requirements/create" className="pt-band-btn"><i className="bi bi-plus-lg" aria-hidden="true" />Post Opportunity</Link>
         )}
-      </div>
+      </PageBand>
+      {data && !data.can_post && <ProfileNeeded />}
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <StatusTabs tabs={PARTNER_TABS} active={status} counts={counts} onChange={(k) => { setStatus(k); setPage(1); }} />
@@ -738,7 +750,9 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
       </div>
 
       <ErrorBox message={error} />
-      {loading && !data ? <Loader /> : (
+      {loading && !data ? <Loader /> : !data?.items.length ? (
+        <div className="ar-empty"><i className="bi bi-megaphone" aria-hidden="true" /><p>{status || applied ? "No opportunities match this filter." : "No opportunities yet. Post one to reach artists for your event."}</p></div>
+      ) : (
         <>
           <div className="table-responsive">
             <table className="table table-bordered table-data align-middle">
@@ -753,12 +767,10 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
                 </tr>
               </thead>
               <tbody>
-                {!data?.items.length ? (
-                  <tr><td colSpan={6} className="text-center py-4">No opportunities yet.</td></tr>
-                ) : data.items.map((r) => (
+                {data.items.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      <b>{r.title}</b>
+                      <Link href={`/partner/requirements/view?id=${r.id}`} className="pt-title">{r.title}</Link>
                       <small className="d-block text-muted">{r.reference} · {place(r)}</small>
                       {r.visibility === "invite_only" && <span className="badge bg-info text-dark mt-1">Invite only</span>}
                     </td>
@@ -769,7 +781,13 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
                       )}
                     </td>
                     <td className="small">{[r.art_form, r.sub_art_form].filter(Boolean).join(" – ")}</td>
-                    <td>{r.status === "draft" ? <span className="text-muted small">Not published</span> : <span className="bk-stats">{r.stats?.matched ?? 0} / <b className="text-success">{r.stats?.interested ?? 0}</b> / <b>{r.stats?.booked ?? 0}</b></span>}</td>
+                    <td>{r.status === "draft" ? <span className="text-muted small">Not published</span> : (
+                      <span className="pt-counts">
+                        <span title="Artists reached"><i className="bi bi-people" aria-hidden="true" />{r.stats?.matched ?? 0}<span className="visually-hidden"> reached</span></span>
+                        <span className="ok" title="Accepted / interested"><i className="bi bi-hand-thumbs-up" aria-hidden="true" />{r.stats?.interested ?? 0}<span className="visually-hidden"> accepted</span></span>
+                        <span className="booked" title="Booked"><i className="bi bi-calendar2-check" aria-hidden="true" />{r.stats?.booked ?? 0}<span className="visually-hidden"> booked</span></span>
+                      </span>
+                    )}</td>
                     <td><ReqBadge r={r} /></td>
                     <td className="text-nowrap">
                       <button type="button" className="btn btn-sm btn-outline-info me-1" title="View" aria-label="View opportunity" onClick={() => setViewId(r.id)}><i className="bi bi-eye" /></button>
@@ -785,12 +803,10 @@ export function RequirementList({ embedded = false }: { embedded?: boolean } = {
               </tbody>
             </table>
           </div>
-          {data && (
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-              <small className="text-muted">Showing {data.meta.from ?? 0}–{data.meta.to ?? 0} of {data.meta.total}</small>
-              <Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} />
-            </div>
-          )}
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+            <small className="text-muted">Showing {data.meta.from ?? 0}–{data.meta.to ?? 0} of {data.meta.total}</small>
+            <Pagination current={data.meta.current_page} pages={data.meta.last_page} onPage={setPage} />
+          </div>
         </>
       )}
       {viewId !== null && <RequirementViewDialog id={viewId} onClose={closeView} onChanged={reload} />}
@@ -870,13 +886,13 @@ export function RequirementForm() {
   if (opts.loading || (id && existing.loading)) return <Loader />;
   const err = opts.error ?? existing.error;
   if (err || !opts.data || (id && !existing.data)) {
-    return <div className="container-fluid"><PageHeader title="Opportunity" backHref="/partner/requirements" /><ErrorBox message={err ?? "Unable to load the form."} /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ErrorBox message={err ?? "Unable to load the form."} /></div>;
   }
   if (id && existing.data && !existing.data.editable) {
-    return <div className="container-fluid"><PageHeader title="Edit Opportunity" backHref="/partner/requirements" /><ErrorBox message="This opportunity is closed, cancelled or its event date has passed, so it can no longer be edited." /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Edit Opportunity" icon="bi-pencil-square" backHref="/partner/requirements" /><ErrorBox message="This opportunity is closed, cancelled or its event date has passed, so it can no longer be edited." /></div>;
   }
   if (!id && !opts.data.can_post) {
-    return <div className="container-fluid"><PageHeader title="Post Opportunity" backHref="/partner/requirements" /><ProfileNeeded /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Post Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ProfileNeeded /></div>;
   }
   return <RequirementFormBody options={opts.data.options} defaults={opts.data.defaults} existing={existing.data?.requirement ?? null} otpOn={opts.data.otp ?? { email: false, mobile: false }} />;
 }
@@ -989,7 +1005,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
   const strings = (xs: string[]) => xs.map((x) => ({ value: x, label: x }));
 
   return (
-    <div className="container-fluid ap-page">
+    <div className="container-fluid ap-page pt-form">
       {existing && !isDraft && (
         <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />This opportunity is published. {isPublic ? "Saving re-checks the matching; artists who newly match are emailed." : "Invited artists stay on the list."}</div>
       )}
@@ -1036,7 +1052,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
         </section>
 
         <section className="ap-section">
-          <header className="ap-section-head"><i className="bi bi-palette" aria-hidden="true" /><div><h2>Artist Requirement</h2><p>Add one entry per artist / group you need for this event. Only approved Artist / Group accounts are notified or can be invited.</p></div></header>
+          <header className="ap-section-head"><i className="bi bi-palette" aria-hidden="true" /><div><h2>Artist Requirement</h2><p>Add one entry per artist / group you need for this event. Only verified Artist / Group accounts are notified or can be invited.</p></div></header>
           {err("slots") && <div className="alert alert-danger py-2">{err("slots")}</div>}
           {slots.map((s, i) => {
             // Sub categories of the selected art forms, in the order the art forms were picked.
@@ -1128,8 +1144,8 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                   <div className={`bk-match-preview${count === 0 ? " none" : ""}`} aria-live="polite">
                     <i className="bi bi-people-fill" aria-hidden="true" />
                     {criteria === null ? "Choose the art form and location to see how many artists match." : count === null ? "Checking matching artists…" : count === 0
-                      ? "No approved artists match these criteria yet. Try a wider location or fewer filters, or make it invite only."
-                      : <><b>{count}</b>&nbsp;approved artist{count === 1 ? "" : "s"} match{count === 1 ? "es" : ""} and will be emailed when you publish.</>}
+                      ? "No verified artists match these criteria yet. Try a wider location or fewer filters, or make it invite only."
+                      : <><b>{count}</b>&nbsp;verified artist{count === 1 ? "" : "s"} match{count === 1 ? "es" : ""} and will be emailed when you publish.</>}
                   </div>
                 </div>
               </>
@@ -1218,10 +1234,10 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
 /** /partner/requirements/view?id= */
 export function RequirementView() {
   const id = useSearchParams().get("id");
-  if (!id) return <div className="container-fluid"><PageHeader title="Opportunity" backHref="/partner/requirements" /><ErrorBox message="No opportunity selected." /></div>;
+  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ErrorBox message="No opportunity selected." /></div>;
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title="Opportunity" backHref="/partner/requirements" />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title="Opportunity" icon="bi-megaphone" subtitle="Event details, artist responses, bookings and event media." backHref="/partner/requirements" />
       <RequirementViewBody id={id} />
     </div>
   );
@@ -1232,7 +1248,7 @@ function RequirementViewDialog({ id, onClose, onChanged }: { id: number; onClose
   return (
     <FormDialog title="Opportunity" icon="bi-megaphone" size="xl" onClose={onClose}>
       {/* Links (Edit, Invite Artists, artist profile) open another page: close the popup with them. */}
-      <div className="ar-page bk-view-pop" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("a[href^='/']")) onClose(); }}>
+      <div className="ar-page bk-view-pop pt-page" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("a[href^='/']")) onClose(); }}>
         <RequirementViewBody id={String(id)} onChanged={onChanged} />
       </div>
     </FormDialog>
@@ -1304,7 +1320,7 @@ function RequirementViewBody({ id, onChanged }: { id: string; onChanged?: () => 
               {r.close_reason && <div className="small mt-1 text-muted">Note: {r.close_reason}</div>}
             </div>
             <div className="d-flex flex-wrap gap-2">
-              {r.live && <Link href={`/partner/requirements?tab=artists&requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
+              {r.live && <Link href={`/partner/find-artists?requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
               {data.editable && <Link href={`/partner/requirements/edit?id=${r.id}`} className="border-btn rounded-2 py-2 px-3"><i className="bi bi-pencil-square me-1" />Edit</Link>}
               {r.live && <button type="button" className="btn btn-outline-secondary rounded-2" onClick={() => status("close")}><i className="bi bi-lock me-1" />Close</button>}
               {r.status === "closed" && <button type="button" className="btn btn-outline-success rounded-2" onClick={() => status("reopen")}><i className="bi bi-unlock me-1" />Reopen</button>}
@@ -1384,20 +1400,11 @@ export function OpportunityList({ tab = "open" }: { tab?: OppTab }) {
   const meta = OPP_PAGES[tab];
 
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title={meta.title} />
-      <div className="bk-intro">
-        <i className={`bi ${meta.icon}`} aria-hidden="true" />
-        <div className="flex-grow-1">
-          <p className="mb-0">{meta.intro}</p>
-        </div>
-        {data && (
-          <div className="bk-intro-counts small text-nowrap">
-            <Link href="/artist/booking-requests">Requests <b>{data.counts.requests}</b></Link>
-            <Link href="/artist/performances">Confirmed <b>{data.counts.bookings}</b></Link>
-          </div>
-        )}
-      </div>
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title={meta.title} icon={meta.icon} subtitle={meta.intro}>
+        {data && tab !== "requests" && <Link href="/artist/booking-requests" className="pf-shell-back">Requests <b className="pt-band-count">{data.counts.requests}</b></Link>}
+        {data && tab !== "bookings" && <Link href="/artist/performances" className="pf-shell-back">Confirmed <b className="pt-band-count">{data.counts.bookings}</b></Link>}
+      </PageBand>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : !data?.items.length ? (
         <div className="ar-empty">
@@ -1475,12 +1482,13 @@ export function OpportunityView() {
     }
   }
 
-  if (!id) return <div className="container-fluid"><PageHeader title="Opportunity" backHref="/artist/opportunities" /><ErrorBox message="No opportunity selected." /></div>;
+  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/artist/opportunities" /><ErrorBox message="No opportunity selected." /></div>;
   const r = data?.requirement;
   const m = data?.mine;
   return (
-    <div className="container-fluid ar-page">
-      <PageHeader title={m?.invited ? "Engagement Request" : "Opportunity"} backHref={m?.invited && !m.booking_status ? "/artist/booking-requests" : "/artist/opportunities"} />
+    <div className="container-fluid ar-page ar-page-full pt-page">
+      <PageBand title={m?.invited ? "Engagement Request" : "Opportunity"} icon={m?.invited ? "bi-envelope-open" : "bi-megaphone"}
+        subtitle="Event details, the partner's contact and your response." backHref={m?.invited && !m.booking_status ? "/artist/booking-requests" : "/artist/opportunities"} />
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : r && m && data && (
         <>

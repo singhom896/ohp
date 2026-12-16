@@ -73,7 +73,8 @@ export function TextInput({ name, label, required, error, help, icon, value, onC
 }
 
 /** icon: optional Bootstrap Icons class shown beside the label (searchable selects only). */
-export type Option = { value: string | number; label: string; icon?: string };
+/** `group`: heading the option is listed under (plain selects; options of a group must be together). */
+export type Option = { value: string | number; label: string; icon?: string; group?: string };
 
 /** Accepts [{value,label}], {value: label} maps (Laravel pluck()) or [{id,name}] rows. */
 export function toOptions(src: unknown, labelKey = "name", valueKey = "id"): Option[] {
@@ -102,9 +103,11 @@ type SelectProps = Base & {
   searchable?: boolean;
   /** Searchable only: options kept after the A-Z list. */
   trailing?: Option[];
+  /** Plain select only: key of its error when that is not the name (lib/form-check.ts). */
+  errorKey?: string;
 };
 
-export function SelectInput({ name, label, required, error, help, icon, value, onChange, options, placeholder, disabled, searchable, trailing }: SelectProps) {
+export function SelectInput({ name, label, required, error, help, icon, value, onChange, options, placeholder, disabled, searchable, trailing, errorKey }: SelectProps) {
   return (
     <>
       <Label name={name} label={label} required={required} />
@@ -122,6 +125,7 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
           className={`form-select${error ? " is-invalid" : ""}`}
           id={name}
           name={name}
+          data-error-key={errorKey}
           aria-label={label}
           value={value == null ? "" : String(value)}
           onChange={(e) => onChange(e.target.value)}
@@ -129,17 +133,23 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
           required={required}
         >
           {placeholder !== undefined && <option value="">{placeholder}</option>}
-          {options.map((o) => (
-            <option key={String(o.value)} value={String(o.value)}>
-              {o.label}
-            </option>
-          ))}
+          {optionGroups(options).map(([group, items]) => {
+            const list = items.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>);
+            return group ? <optgroup key={group} label={group}>{list}</optgroup> : list;
+          })}
         </select>
         )}
       </div>
       <Feedback error={error} help={help} />
     </>
   );
+}
+
+/** [group, options] in the order given; options without a group come under "". */
+function optionGroups(options: Option[]): [string, Option[]][] {
+  const groups = new Map<string, Option[]>();
+  for (const o of options) groups.set(o.group ?? "", [...(groups.get(o.group ?? "") ?? []), o]);
+  return [...groups];
 }
 
 type MultiSelectProps = Base & {
