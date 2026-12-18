@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import PageHero from "@/components/site/pages/PageHero";
 import ArtFormChips from "@/components/site/pages/ArtFormChips";
 import { getArtForms } from "@/lib/api/pages";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Art Forms" };
 
@@ -14,7 +15,7 @@ const ICONS = ["bi-music-note-beamed", "bi-person-arms-up", "bi-mask", "bi-flowe
 export default function ArtFormsPage() {
   return (
     <main id="main-content" className="op-page">
-      <PageHero title="Art Forms" intro="Explore the art forms and traditions practised by artists registered on Opportunity Hub." />
+      <PageHero title="Art Forms" intro={`Explore the art forms and traditions practised by artists registered on ${SITE_NAME}.`} />
       <div className="container">
         <Suspense fallback={<div className="op-loading">Loading art forms…</div>}>
           <ArtFormGrid />

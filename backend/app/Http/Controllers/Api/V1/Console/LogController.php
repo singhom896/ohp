@@ -31,7 +31,7 @@ class LogController extends Controller
             'items' => collect($page->items())->map(fn (LoginHistory $h) => [
                 'id'            => $h->id,
                 'user'          => $h->user?->full_name,
-                'email'         => $h->user?->email,
+                'email'         => \App\Support\Pii::email($h->user?->email),
                 'role'          => $h->user?->role?->name,
                 'regno'         => $h->regno,
                 'ip_address'    => $h->ip_address,

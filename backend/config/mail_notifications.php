@@ -28,4 +28,7 @@ return [
     'booking_match' => env('MAIL_NOTIFY_BOOKING_MATCH', true),        // requirement published -> matching artists
     'booking_interest' => env('MAIL_NOTIFY_BOOKING_INTEREST', true),  // artist interested -> organisation
     'booking_status' => env('MAIL_NOTIFY_BOOKING_STATUS', true),      // booking confirmed / cancelled -> artist
+
+    // Account suspended / reinstated / revoked / restored -> account holder
+    'account_status' => env('MAIL_NOTIFY_ACCOUNT_STATUS', true),
 ];

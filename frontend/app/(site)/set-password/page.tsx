@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Set Your Password", robots: { index: false } };
 
@@ -18,7 +19,7 @@ export default function SetPasswordPage() {
             <br />
             password.
           </h2>
-          <p>Your Opportunity Hub account has been created. Choose a password to activate it.</p>
+          <p>Your {SITE_NAME} account has been created. Choose a password to activate it.</p>
           <ul className="feature-list">
             <li>✓ At least 8 characters</li>
             <li>✓ Upper and lower case letters</li>
@@ -30,7 +31,7 @@ export default function SetPasswordPage() {
           <h2>Set password</h2>
           <p className="muted">Enter and confirm your password.</p>
           {/* Reads ?token= on the client. */}
-          <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Suspense fallback={<p className="op-loading">Loading…</p>}>
             <ResetPasswordForm mode="setup" />
           </Suspense>
           <div className="auth-links">

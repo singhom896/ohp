@@ -58,6 +58,7 @@ class ArtistSearchController extends Controller
             ->leftJoin('artist_institution_details as ai', fn ($j) => $j->on('ai.user_id', '=', 'u.id')->where('u.role_id', 7))
             ->whereIn('u.role_id', array_values(self::TYPES))
             ->where('u.active', 1)
+            ->where(fn ($q) => \App\Support\AccountStatus::visible($q, 'u'))
             // Accredited = registration approved; "all" also lists profiles still under review.
             ->when(($f['accreditation'] ?? 'accredited') === 'accredited', fn ($w) => $w->where('u.verified_status', 1), fn ($w) => $w->whereIn('u.verified_status', [0, 1]))
             ->where(fn ($w) => $w->whereNotNull('ar.id')->orWhereNotNull('ag.id')->orWhereNotNull('ai.id'))
@@ -93,7 +94,8 @@ class ArtistSearchController extends Controller
         $partner = $this->partner($request);
         $info = $this->bookings->artistInfo([$id])[$id] ?? null;
         abort_unless($info && in_array($info['role_id'], self::TYPES, true), 404, 'Artist not found.');
-        abort_unless((int) DB::table('users')->where('id', $id)->value('active') === 1, 404, 'Artist not found.');
+        $row = DB::table('users')->where('id', $id)->first(['active', 'role_id', 'account_status', 'account_status_until']);
+        abort_unless($row && (int) $row->active === 1 && \App\Support\AccountStatus::effective($row) === 'active', 404, 'Artist not found.');
 
         // Public profile (bio, facts, languages, portfolio links, awards): same rules as the public site.
         try {

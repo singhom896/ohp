@@ -9,15 +9,18 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.min.css"; // same icon set as the admin console
 import "@/styles/vendor/ux4g/accesibility-style-v2.1.css"; // UX4G accessibility widget (downloaded copy)
 import "@/styles/frontend.css";
+import "@/styles/loader.css";
 import BootstrapClient from "@/components/BootstrapClient";
 import AccessibilityPanel from "@/components/site/AccessibilityPanel";
 import AuthProvider from "@/components/auth/AuthProvider";
 import GovStrip from "@/components/site/GovStrip";
 import MainNav from "@/components/site/MainNav";
 import SiteFooter from "@/components/site/SiteFooter";
+import SiteLoader from "@/components/common/SiteLoader";
+import { BHASHINI_SCRIPT_URL, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Opportunity Hub — For Indian Artists", template: "%s — Opportunity Hub" },
+  title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s — ${SITE_NAME}` },
   description:
     "A one-stop platform connecting Indian artists with performance opportunities at hotels, weddings, festivals and government programmes.",
 };
@@ -29,6 +32,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={dmSans.variable}>
       <body suppressHydrationWarning>
+        <SiteLoader />
         <AuthProvider>
           <GovStrip />
           <MainNav />
@@ -46,7 +50,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             language is saved, so it must run only after React has hydrated the
             page: "lazyOnload" waits for the window load event and idle time.
             Loading it earlier causes React hydration-mismatch errors. */}
-        <Script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js" strategy="lazyOnload" />
+        <Script src={BHASHINI_SCRIPT_URL} strategy="lazyOnload" />
       </body>
     </html>
   );

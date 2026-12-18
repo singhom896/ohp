@@ -27,11 +27,6 @@ class TwoFactorService
 {
     public const CHANNELS = ['email', 'mobile'];
 
-    public const CHALLENGE_MINUTES = 10;
-
-    /** OTP sends per login challenge (first send included). */
-    public const MAX_SENDS = 5;
-
     public function __construct(private readonly OtpService $otp) {}
 
     /** Master switch (TWO_FACTOR_LOGIN_ENABLED); false = no OTP step for anyone. */
@@ -68,7 +63,7 @@ class TwoFactorService
         if (! $user) {
             return $this->expired();
         }
-        if ($state['sends'] >= self::MAX_SENDS) {
+        if ($state['sends'] >= config('portal.otp.login_sends')) {
             return $this->fail('Too many codes requested. Please log in again.', 429, 'two_factor_limit');
         }
 
@@ -137,7 +132,7 @@ class TwoFactorService
         }
 
         $state['sends']++;
-        Cache::put(self::cacheKey($id), $state, now()->addMinutes(self::CHALLENGE_MINUTES));
+        Cache::put(self::cacheKey($id), $state, now()->addMinutes(config('portal.otp.login_minutes')));
 
         $data = [
             'channel'      => $channel,

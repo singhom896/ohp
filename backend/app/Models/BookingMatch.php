@@ -18,8 +18,6 @@ class BookingMatch extends Model
     public const INVITE_LABELS = ['pending' => 'Awaiting response', 'interested' => 'Accepted', 'not_available' => 'Declined'];
     public const BOOKING_LABELS = ['confirmed' => 'Booking Confirmed', 'completed' => 'Completed', 'not_performed' => 'Not Performed', 'cancelled' => 'Booking Cancelled'];
 
-    /** Days after the event for feedback; a booking still confirmed after that is completed automatically. */
-    public const FEEDBACK_DAYS = 3;
     public const CONFIRMED_VIA = ['call' => 'Phone call', 'email' => 'Email'];
 
     protected $fillable = [

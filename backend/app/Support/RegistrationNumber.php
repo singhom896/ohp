@@ -30,10 +30,16 @@ final class RegistrationNumber
     /** Zonal Cultural Centre accounts: OH-ZCC-<users.id, 5 digits> */
     public const ZCC_ROLE = 8;
 
+    /** Cultural Centre accounts (CCRT, Kalakshetra, NSD, SNA): OH-CC-<users.id, 5 digits> */
+    public const CC_ROLE = 12;
+
+    /** Roles whose ID is made from the user id (ZCC, Cultural Centre). */
+    public const CENTRE_ROLES = [self::ZCC_ROLE, self::CC_ROLE];
+
     /** ID for a saved user: OH-ZCC-<id> for ZCC accounts, else the next OH- ID of the role (null if none). */
     public static function forUser(int $userId, int $roleId): ?string
     {
-        return $roleId === self::ZCC_ROLE ? self::formatZcc($userId) : self::next($roleId);
+        return in_array($roleId, self::CENTRE_ROLES, true) ? self::formatZcc($userId, $roleId) : self::next($roleId);
     }
 
     /** Next ID for an account of this role, or null when the role has no OH- ID (ZCC: use forUser()). */
@@ -52,9 +58,9 @@ final class RegistrationNumber
         return sprintf('OH-%s-%05d', self::PREFIXES[$roleId], $number);
     }
 
-    public static function formatZcc(int $userId): string
+    public static function formatZcc(int $userId, int $roleId = self::ZCC_ROLE): string
     {
-        return sprintf('OH-ZCC-%05d', $userId);
+        return sprintf($roleId === self::CC_ROLE ? 'OH-CC-%05d' : 'OH-ZCC-%05d', $userId);
     }
 
     /** Role for the type names / letters used by the older registration code. */

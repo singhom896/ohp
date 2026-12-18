@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Loader } from "@/components/console/ui/PageHeader";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -12,7 +13,7 @@ async function Redirect({ searchParams }: { searchParams: SearchParams }): Promi
   const id = num(sp.id);
   const requirement = num(sp.requirement);
   const qs = [id && `id=${id}`, requirement && `requirement=${requirement}`].filter(Boolean).join("&");
-  redirect(`/partner/find-artists/view${qs ? `?${qs}` : ""}`);
+  redirect(`${CONSOLE_BASE}/find-artists/view${qs ? `?${qs}` : ""}`);
 }
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {

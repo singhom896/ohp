@@ -73,7 +73,7 @@ export function TextInput({ name, label, required, error, help, icon, value, onC
 }
 
 /** icon: optional Bootstrap Icons class shown beside the label (searchable selects only). */
-/** `group`: heading the option is listed under (plain selects; options of a group must be together). */
+/** `group`: heading the option is listed under (single selects; options of a group must be together). */
 export type Option = { value: string | number; label: string; icon?: string; group?: string };
 
 /** Accepts [{value,label}], {value: label} maps (Laravel pluck()) or [{id,name}] rows. */
@@ -99,11 +99,11 @@ type SelectProps = Base & {
   options: Option[];
   placeholder?: string;
   disabled?: boolean;
-  /** Search box + A-Z list (SearchSelect). */
+  /** Search box + A-Z list, or the given order when options have groups (SearchSelect). */
   searchable?: boolean;
   /** Searchable only: options kept after the A-Z list. */
   trailing?: Option[];
-  /** Plain select only: key of its error when that is not the name (lib/form-check.ts). */
+  /** Key of its error when that is not the name (lib/form-check.ts). */
   errorKey?: string;
 };
 
@@ -119,7 +119,7 @@ export function SelectInput({ name, label, required, error, help, icon, value, o
         )}
         {searchable ? (
           <SearchSelect name={name} value={value} onChange={onChange} options={options} trailing={trailing} placeholder={placeholder}
-            disabled={disabled} required={required} invalid={!!error} className="form-select" ariaLabel={label} />
+            disabled={disabled} required={required} invalid={!!error} className="form-select" ariaLabel={label} errorKey={errorKey} />
         ) : (
         <select
           className={`form-select${error ? " is-invalid" : ""}`}

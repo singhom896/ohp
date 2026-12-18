@@ -61,7 +61,7 @@ class ProfileUpdateController extends Controller
                 'number'       => (int) $r->revision_number,
                 'artist_name'  => $r->artist_name,
                 'regno'        => $r->regno,
-                'email'        => $r->email,
+                'email'        => \App\Support\Pii::email($r->email),
                 'type_label'   => self::TYPE_LABELS[(int) $r->registration_type] ?? '—',
                 'kind'         => (int) $r->verified_status === 2 ? 'Corrected application' : 'Profile update',
                 'status'       => $r->status,
@@ -95,7 +95,7 @@ class ProfileUpdateController extends Controller
             ],
             'artist' => [
                 'id' => $user->id, 'name' => $this->revisions->artistName($user, $current), 'regno' => $user->regno,
-                'email' => $user->email, 'mobile' => $user->mobile,
+                'email' => \App\Support\Pii::email($user->email), 'mobile' => \App\Support\Pii::mobile($user->mobile),
                 'type_label' => self::TYPE_LABELS[(int) $user->role_id] ?? '—',
                 'kind' => (int) $user->verified_status === 2 ? 'Corrected application (registration was rejected)' : 'Update to a verified profile',
             ],
@@ -157,7 +157,7 @@ class ProfileUpdateController extends Controller
             ->get(['u.regno', 'u.email', 'r.registration_type', 'r.revision_number', 'r.status', 'r.submitted_at', 'r.decided_at', 'r.remarks',
                 DB::raw("COALESCE(ag.group_name, ai.institution_name, u.full_name) as artist_name")])
             ->map(fn ($r) => [
-                'regno' => $r->regno, 'artist' => $r->artist_name, 'email' => $r->email,
+                'regno' => $r->regno, 'artist' => $r->artist_name, 'email' => \App\Support\Pii::email($r->email),
                 'type' => self::TYPE_LABELS[(int) $r->registration_type] ?? '—', 'request' => (int) $r->revision_number,
                 'status' => $r->status, 'submitted_at' => $r->submitted_at, 'decided_at' => $r->decided_at, 'remarks' => $r->remarks,
             ]);

@@ -101,7 +101,7 @@ class ProfileUpdateController extends MobileController
             ->get(['r.id', 'u.regno', 'u.email', 'r.registration_type', 'r.revision_number', 'r.status', 'r.submitted_at', 'r.decided_at', 'r.remarks',
                 DB::raw('COALESCE(ag.group_name, ai.institution_name, u.full_name) as artist_name')])
             ->map(fn ($r) => [
-                'id' => (int) $r->id, 'regno' => $r->regno, 'artist' => $r->artist_name, 'email' => $r->email,
+                'id' => (int) $r->id, 'regno' => $r->regno, 'artist' => $r->artist_name, 'email' => \App\Support\Pii::email($r->email),
                 'type' => self::TYPE_LABELS[(int) $r->registration_type] ?? '—', 'request' => (int) $r->revision_number,
                 'status' => $r->status, 'submitted_at' => $this->iso($r->submitted_at), 'decided_at' => $this->iso($r->decided_at), 'remarks' => $r->remarks,
             ]);
@@ -138,7 +138,7 @@ class ProfileUpdateController extends MobileController
             ],
             'artist' => [
                 'id' => $user->id, 'name' => $this->revisions->artistName($user, $current), 'regno' => $user->regno,
-                'email' => $user->email, 'mobile' => $user->mobile, 'type' => self::TYPE_LABELS[(int) $user->role_id] ?? '—',
+                'email' => \App\Support\Pii::email($user->email), 'mobile' => \App\Support\Pii::mobile($user->mobile), 'type' => self::TYPE_LABELS[(int) $user->role_id] ?? '—',
             ],
             'changes' => $rows->filter(fn ($r) => $r['status'] !== 'unchanged')->values(),
             'changed' => $rows->where('status', '!=', 'unchanged')->count(),

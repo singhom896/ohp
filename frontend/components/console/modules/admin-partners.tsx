@@ -17,10 +17,11 @@ import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 import { Kpi, Panel, StatusTabs, dateRange, type Meta, type Requirement } from "./bookings";
 import { BarList } from "./partner";
+import { AccountStatusBadge, AccountStatusPanel } from "./account-status";
 
 type PartnerRow = {
   id: number; regno: string | null; organisation: string; type: string; contact_person: string; email: string; mobile: string;
-  location: string; active: boolean; complete: boolean; verified: boolean; opportunities: number; registered_at: string;
+  location: string; active: boolean; account_status?: string; complete: boolean; verified: boolean; opportunities: number; registered_at: string;
 };
 
 /** /admin/engagement-partners */
@@ -68,7 +69,7 @@ export function EngagementPartnerList() {
         </form>
       </div>
       <div className="mb-3">
-        <StatusTabs tabs={[["", "All"], ["active", "Active"], ["suspended", "Suspended"], ["verified", "Verified"], ["incomplete", "Profile Incomplete"]]} active={status} counts={counts} onChange={(k) => { setStatus(k); setPage(1); }} />
+        <StatusTabs tabs={[["", "All"], ["active", "Active"], ["suspended", "Suspended"], ["revoked", "Revoked"], ["verified", "Verified"], ["incomplete", "Profile Incomplete"]]} active={status} counts={counts} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
@@ -86,7 +87,9 @@ export function EngagementPartnerList() {
                     <td className="small">{p.location || "—"}</td>
                     <td>{p.opportunities}</td>
                     <td>
-                      <span className={`badge ${p.active ? "bg-success" : "bg-danger"}`}>{p.active ? "Active" : "Suspended"}</span>
+                      {p.account_status && p.account_status !== "active"
+                        ? <AccountStatusBadge status={p.account_status} />
+                        : <span className={`badge ${p.active ? "bg-success" : "bg-danger"}`}>{p.active ? "Active" : "Suspended"}</span>}
                       {!p.complete && <span className="badge bg-warning text-dark d-block mt-1">Profile incomplete</span>}
                     </td>
                     <td><Link href={`${href("/engagement-partners/view")}?id=${p.id}`} className="btn btn-sm btn-outline-info" title="View"><i className="bi bi-eye" /><span className="visually-hidden">View</span></Link></td>
@@ -108,7 +111,7 @@ export function EngagementPartnerList() {
 }
 
 type PartnerDetail = {
-  account: { id: number; regno: string | null; email: string; mobile: string; active: boolean; registered_at: string; last_login_at: string | null };
+  account: { id: number; regno: string | null; email: string; mobile: string; active: boolean; account_status?: string; registered_at: string; last_login_at: string | null };
   profile: Record<string, string | null> & { completion: number; complete: boolean; verified: boolean };
   stats: Record<"opportunities" | "artists_reached" | "requests_sent" | "bookings" | "completed", number>;
   opportunities: Requirement[];
@@ -167,7 +170,10 @@ export function EngagementPartnerView() {
                 <div className="ar-hero-meta">
                   <span><i className="bi bi-tags" /> {p.partner_type}</span>
                   <span><i className="bi bi-hash" /> {dash(data.account.regno)}</span>
-                  <span className={data.account.active ? "text-success" : "text-danger"}><i className="bi bi-circle-fill" /> {data.account.active ? "Active" : "Suspended"}</span>
+                  {(() => {
+                    const st = data.account.account_status && data.account.account_status !== "active" ? data.account.account_status : data.account.active ? "active" : "suspended";
+                    return <span className={st === "active" ? "text-success" : "text-danger"}><i className="bi bi-circle-fill" /> {st === "revoked" ? "Revoked" : st === "suspended" ? "Suspended" : "Active"}</span>;
+                  })()}
                   {p.verified && <span className="text-success"><i className="bi bi-patch-check-fill" /> Verified</span>}
                   <span><i className="bi bi-pie-chart" /> Profile {p.completion}%</span>
                 </div>
@@ -178,12 +184,12 @@ export function EngagementPartnerView() {
                 {p.verified
                   ? <button type="button" className="btn btn-outline-secondary rounded-2" onClick={() => setVerified(false)}>Remove Verification</button>
                   : <button type="button" className="btn btn-outline-success rounded-2" disabled={!p.complete} title={p.complete ? "" : "Profile incomplete"} onClick={() => setVerified(true)}><i className="bi bi-patch-check me-1" />Verify</button>}
-                {data.account.active
-                  ? <button type="button" className="btn btn-outline-danger rounded-2" onClick={() => setActive(false)}><i className="bi bi-slash-circle me-1" />Suspend</button>
-                  : <button type="button" className="btn btn-success rounded-2" onClick={() => setActive(true)}><i className="bi bi-check-circle me-1" />Activate</button>}
+                {/* Suspend / Revoke: Account Status panel below (Super Admin). Activate stays for accounts switched off earlier. */}
+                {!data.account.active && <button type="button" className="btn btn-success rounded-2" onClick={() => setActive(true)}><i className="bi bi-check-circle me-1" />Activate</button>}
               </div>
             )}
           </section>
+          <AccountStatusPanel userId={data.account.id} onChange={reload} />
           <div className="ar-kpis">
             <Kpi icon="bi-megaphone" label="Opportunities" value={data.stats.opportunities} />
             <Kpi icon="bi-people" label="Artists Reached" value={data.stats.artists_reached} />

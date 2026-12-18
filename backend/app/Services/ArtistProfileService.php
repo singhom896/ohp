@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ArtistRegistration;
 use App\Models\User;
+use App\Support\KycStorage;
 use App\Support\RegisteredLocation;
 use App\Support\SocialLinks;
 use Closure;
@@ -51,8 +52,6 @@ class ArtistProfileService
     /** Masters (art forms, languages, group types) are kept per country; the portal is for India. */
     public const INDIA = 104;
 
-    public const MAX_LINKS = 10;
-    public const MAX_AWARDS = 10;
     /** Supporting document of a group / organisation: one PDF, max 1 MB. A new upload replaces the old one. */
     public const MAX_DOCUMENTS = 1;
 
@@ -185,7 +184,10 @@ class ArtistProfileService
 
         foreach (self::FILE_COLUMNS[$type] as $slot => [, $dir]) {
             if ($request->hasFile($slot)) {
-                $files[$slot] = $stored[] = $this->store($request->file($slot), $dir);
+                // DPDP: the copy of the identity proof goes to private storage.
+                $files[$slot] = $stored[] = $slot === 'identity_document'
+                    ? KycStorage::store($request->file($slot), 'identity')
+                    : $this->store($request->file($slot), $dir);
             }
         }
         if ($type !== 'individual') {
@@ -284,7 +286,7 @@ class ArtistProfileService
         $gone = array_diff($this->documentPaths($before), $this->documentPaths($snapshot));
         DB::afterCommit(function () use ($gone) {
             foreach ($gone as $path) {
-                Storage::disk('public_uploads')->delete($path);
+                KycStorage::delete($path); // private KYC disk or public_uploads, by path
             }
         });
     }
@@ -556,11 +558,11 @@ class ArtistProfileService
             'language_ids'   => ['nullable', 'array', 'max:20'],
             'language_ids.*' => ['integer', 'distinct', Rule::exists('art_languages', 'id')->where('country_id', self::INDIA)->where('status', 1)],
 
-            'portfolio_links'   => ['nullable', 'array', 'max:'.self::MAX_LINKS],
+            'portfolio_links'   => ['nullable', 'array', 'max:'.config('portal.profile.max_links')],
             'portfolio_links.*' => ['nullable', 'url:https', 'max:2048'],
             // Social media links ([{platform, value}, ...]) are added to $rules below (SocialLinks::rules()).
 
-            'awards'               => ['nullable', 'array', 'max:'.self::MAX_AWARDS],
+            'awards'               => ['nullable', 'array', 'max:'.config('portal.profile.max_awards')],
             'awards.*.ref'         => ['nullable', 'string', 'max:10'],
             // An active award of Data Management > Artist Awards, or one already on the profile.
             'awards.*.name'        => ['required', 'string', 'max:255', Rule::in([
@@ -632,6 +634,9 @@ class ArtistProfileService
                 'institutional_affiliation' => ['nullable', 'string', 'max:255'],
                 // Required: a new upload, unless a photograph is already on record.
                 'profile_photo'   => [empty($base['files']['profile_photo']) ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+                // DPDP: Privacy Policy consent, separate from the accuracy declaration. Required while
+                // none is on record (registration records it; older mobile app builds do not send it).
+                'privacy'         => [$user->privacy_accepted_at ? 'nullable' : 'accepted'],
             ];
         } elseif ($type === 'group') {
             $groupType = DB::table('art_group_types')->where('id', $request->integer('group_type_id'))->value('name');
@@ -829,8 +834,11 @@ class ArtistProfileService
             'portfolio_links' => $links,
             'social_links'    => $socialLinks,
             'id_proof_type'   => (string) ($detail->id_proof_type ?? ''),
-            'public_profile'  => (bool) ($detail->public_profile ?? false),
+            // No profile yet: the choice made at registration (DPDP consent log).
+            'public_profile'  => $detail ? (bool) $detail->public_profile
+                : (bool) (app(ConsentService::class)->current($user->id)['public_directory'] ?? false),
             'declaration'     => (bool) ($detail->declaration_accepted_at ?? false),
+            'privacy'         => (bool) $user->privacy_accepted_at,
         ];
 
         if ($type === 'individual') {
@@ -851,7 +859,7 @@ class ArtistProfileService
             ];
         }
 
-        $common += ['designation' => (string) $user->designation, 'address' => (string) $user->address, 'privacy' => (bool) $user->privacy_accepted_at];
+        $common += ['designation' => (string) $user->designation, 'address' => (string) $user->address];
 
         if ($type === 'group') {
             $artForms = $ids($detail->art_form_id ?? null);
@@ -928,10 +936,11 @@ class ArtistProfileService
             if ($type === 'organisation') {
                 $row['organisation_type'] = $v['category'];
             }
-            if (! $user->privacy_accepted_at && ! empty($v['privacy'])) {
-                $row['privacy_accepted_at'] = now();
-                $row['policy_version'] = config('app.policy_version');
-            }
+        }
+        // Privacy Policy consent (every artist type; individuals since the DPDP consent split).
+        if (! $user->privacy_accepted_at && ! empty($v['privacy'])) {
+            $row['privacy_accepted_at'] = now();
+            $row['policy_version'] = config('app.policy_version');
         }
 
         return $row;
@@ -1065,7 +1074,7 @@ class ArtistProfileService
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
             // The same awards with their category, for a grouped list: [{name, category}, ...].
             'awards'    => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('category')->orderBy('name')->get(['name', 'category'])->unique('name')->values(),
-            'limits'    => ['links' => self::MAX_LINKS, 'awards' => self::MAX_AWARDS, 'documents' => self::MAX_DOCUMENTS],
+            'limits'    => ['links' => config('portal.profile.max_links'), 'awards' => config('portal.profile.max_awards'), 'documents' => self::MAX_DOCUMENTS],
             'id_proof_types' => self::ID_PROOF_TYPES,
             // Verifying organisations other than the ZCC (artist's choice, sent as zcc_id).
             'institutions' => \App\Support\ZccScope::institutions()->map(fn ($z) => ['id' => $z['id'], 'name' => "{$z['name']} ({$z['code']})"])->values(),

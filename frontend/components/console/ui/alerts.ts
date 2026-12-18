@@ -38,6 +38,13 @@ export async function confirmDelete(what = "this record"): Promise<boolean> {
   return r.isConfirmed;
 }
 
+/** Taking a person out of a list (e.g. a group member): nothing is deleted. */
+export async function confirmRemove(title: string, text: string): Promise<boolean> {
+  const Swal = await swal("warning");
+  const r = await Swal.fire({ title, text, icon: "warning", iconHtml: icon("bi-person-dash"), showCancelButton: true, confirmButtonText: "Yes, remove", cancelButtonText: "Cancel" });
+  return r.isConfirmed;
+}
+
 /** Result of a request. Pass a tone when the outcome is not simply "done" (sent for review, rejected...). */
 export async function success(message: string, title = "Updated!", tone: Tone = "success") {
   const Swal = await swal(tone);

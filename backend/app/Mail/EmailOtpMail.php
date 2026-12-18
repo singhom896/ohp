@@ -21,12 +21,12 @@ class EmailOtpMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = match ($this->purposeName()) {
-            'registration' => 'Opportunity Hub - Email Verification OTP',
-            'login' => 'Opportunity Hub - Login OTP',
-            'forgot_password' => 'Opportunity Hub - Password Reset OTP',
-            'email_change' => 'Opportunity Hub - Email Change Verification OTP',
-            'opportunity_verification' => 'Opportunity Hub - Verify Contact Email for Your Opportunity',
-            'two_step_login' => 'Opportunity Hub - Login Verification Code',            default => 'Opportunity Hub - Email Verification',
+            'registration' => config('portal.name').' - Email Verification OTP',
+            'login' => config('portal.name').' - Login OTP',
+            'forgot_password' => config('portal.name').' - Password Reset OTP',
+            'email_change' => config('portal.name').' - Email Change Verification OTP',
+            'opportunity_verification' => config('portal.name').' - Verify Contact Email for Your Opportunity',
+            'two_step_login' => config('portal.name').' - Login Verification Code',            default => config('portal.name').' - Email Verification',
         };
 
         return new Envelope(subject: $subject);

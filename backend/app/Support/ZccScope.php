@@ -31,6 +31,12 @@ final class ZccScope
 {
     public const ROLE = 8;
 
+    /** Cultural Centre accounts (CCRT, Kalakshetra, NSD, SNA): own role, same working as ZCC accounts. */
+    public const CC_ROLE = 12;
+
+    /** Every role that works as a ZCC account (zone / institution scoped review). */
+    public const ROLES = [self::ROLE, self::CC_ROLE];
+
     /** @var array<int, array{states: int[], regions: int[]}> */
     private static array $coverage = [];
 
@@ -57,7 +63,7 @@ final class ZccScope
     {
         $user ??= Auth::user();
 
-        return $user && (int) $user->role_id === self::ROLE;
+        return $user && in_array((int) $user->role_id, self::ROLES, true);
     }
 
     public static function zccId(?User $user = null): ?int
@@ -257,7 +263,7 @@ final class ZccScope
         $ids = self::zccIdsFor($artist);
 
         return $ids
-            ? User::query()->where('role_id', self::ROLE)->where('active', 1)->whereIn('zcc_id', $ids)->get()
+            ? User::query()->whereIn('role_id', self::ROLES)->where('active', 1)->whereIn('zcc_id', $ids)->get()
             : collect();
     }
 

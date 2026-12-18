@@ -7,6 +7,7 @@ import PageHero from "@/components/site/pages/PageHero";
 import ArtFormFilter from "@/components/site/pages/ArtFormFilter";
 import Pager, { one } from "@/components/site/pages/Pager";
 import { getWorkshops } from "@/lib/api/pages";
+import { MINISTRY_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Workshops" };
 
@@ -17,7 +18,7 @@ const STATE_LABEL = { upcoming: "Upcoming", ongoing: "Ongoing", completed: "Comp
 export default function WorkshopsPage({ searchParams }: Props) {
   return (
     <main id="main-content" className="op-page">
-      <PageHero title="Workshops" intro="Workshops for artists organised by the Ministry of Culture and the Zonal Cultural Centres." />
+      <PageHero title="Workshops" intro={`Workshops for artists organised by the ${MINISTRY_NAME} and the Zonal Cultural Centres.`} />
       <div className="container">
         <Suspense fallback={<div className="op-loading">Loading workshops…</div>}>
           <WorkshopList searchParams={searchParams} />

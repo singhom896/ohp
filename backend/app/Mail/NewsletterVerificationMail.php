@@ -20,7 +20,7 @@ class NewsletterVerificationMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - Confirm your newsletter subscription');
+        return new Envelope(subject: config('portal.name').' - Confirm your newsletter subscription');
     }
 
     public function content(): Content

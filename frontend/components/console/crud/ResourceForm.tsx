@@ -25,6 +25,10 @@ export default function ResourceForm({ config, id }: Props) {
   const editing = id !== null;
   const item = useApiData<{ item: Values }>(editing ? `${config.endpoint}/${id}` : null);
 
+  // A child item (its saved parent, whatever is chosen in the form now) goes back to its parent's list.
+  const parentId = config.childLists ? item.data?.item?.parent : null;
+  const listHref = parentId ? `${config.listHref}?parent_id=${parentId}` : config.listHref;
+
   const usesCountry = config.fields.some((f) => f.name === "country_id");
   const [lockedCountryId, setLockedCountryId] = useState<number | null>(null);
   useEffect(() => {
@@ -105,7 +109,7 @@ export default function ResourceForm({ config, id }: Props) {
       }
       const res = await http.post(editing ? `${config.endpoint}/${id}` : config.endpoint, body);
       await success(res.message, editing ? "Updated!" : "Added!");
-      router.push(config.listHref);
+      router.push(listHref);
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.errors);
@@ -127,7 +131,7 @@ export default function ResourceForm({ config, id }: Props) {
   if (editing && item.error) {
     return (
       <div className="container-fluid">
-        <FormCard title={title} icon={icon} backHref={config.listHref}>
+        <FormCard title={title} icon={icon} backHref={listHref}>
           <div className="p-4"><ErrorBox message={item.error} /></div>
         </FormCard>
       </div>
@@ -138,7 +142,7 @@ export default function ResourceForm({ config, id }: Props) {
     <div className="container-fluid">
       <ErrorList errors={errors} message={message} />
 
-      <FormCard title={title} icon={icon} backHref={config.listHref}>
+      <FormCard title={title} icon={icon} backHref={listHref}>
           <form onSubmit={submit} className="form-box pf-form" noValidate {...liveCheck(setErrors)}>
             <FormSection title={`${config.entity} Details`} icon="bi-card-text">
             <div className="row">

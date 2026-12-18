@@ -24,7 +24,7 @@ class BookingStatusMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $title = $this->details['Requirement'] ?? 'Opportunity Hub';
+        $title = $this->details['Requirement'] ?? config('portal.name');
 
         return new Envelope(subject: $this->status === 'confirmed' ? "Booking Confirmed: {$title}" : "Booking Cancelled: {$title}");
     }

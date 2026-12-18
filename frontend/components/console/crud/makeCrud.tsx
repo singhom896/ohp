@@ -7,7 +7,7 @@
 //             with cacheComponents a dynamic segment would suspend the shared
 //             layout's usePathname; pages wrap Edit in <Suspense>)
 // Export each component separately - server pages cannot "dot into" a client module.
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ResourceList from "./ResourceList";
 import ResourceForm from "./ResourceForm";
@@ -26,13 +26,26 @@ function useVisitKey(): number {
   return visit;
 }
 
+/**
+ * Create form opened from a child list (/menus?parent_id=52): Back and save return
+ * to that list, and the new item starts with that parent (form field "parent").
+ * Edit forms use the item's own parent instead (FormConfig.childLists).
+ */
+function useParentForm(form: FormConfig, parentId?: string | null): FormConfig {
+  return useMemo(
+    () => (parentId ? { ...form, listHref: `${form.listHref}?parent_id=${parentId}`, defaults: { ...form.defaults, parent: parentId } } : form),
+    [form, parentId]
+  );
+}
+
 export function makeCrud<T extends Row>(list: ListConfig<T>, form?: FormConfig) {
   function List() {
     return <ResourceList<T> {...list} />;
   }
-  function Create() {
+  function Create({ parentId }: { parentId?: string | null }) {
     const visit = useVisitKey();
-    return <ResourceForm key={visit} config={form!} id={null} />;
+    const config = useParentForm(form!, parentId);
+    return <ResourceForm key={visit} config={config} id={null} />;
   }
   function Edit() {
     const visit = useVisitKey();

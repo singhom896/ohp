@@ -26,7 +26,7 @@ class ArtistProfileUpdateSubmittedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - Submission Received: '.$this->actionLabel);
+        return new Envelope(subject: config('portal.name').' - Submission Received: '.$this->actionLabel);
     }
 
     public function content(): Content

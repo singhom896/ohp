@@ -16,7 +16,7 @@ class SetArtistPasswordMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Set your Opportunity Hub password');
+        return new Envelope(subject: 'Set your '.config('portal.name').' password');
     }
 
     public function content(): Content

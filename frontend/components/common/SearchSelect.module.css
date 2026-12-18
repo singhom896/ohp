@@ -27,6 +27,7 @@
 /* Option icon (SearchOption.icon), in the list and in the closed box. */
 .icon { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 8px; background: #f6e6ea; color: #7a1b3c; font-size: 15px; line-height: 1; }
 .selected .icon { background: #7a1b3c; color: #fff; }
+.group { padding: 8px 10px 4px; font-size: 12.5px; font-weight: 700; color: #6c757d; }
 .active { background: #fdf3e3; }
 .selected { font-weight: 700; color: #7a1b3c; }
 .empty { color: #6c757d; }

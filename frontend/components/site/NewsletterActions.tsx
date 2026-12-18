@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
+import { SITE_NAME } from "@/lib/site";
 
 type State = { kind: "loading" | "ok" | "error" | "ready"; text: string };
 
@@ -80,7 +81,7 @@ export function NewsletterUnsubscribe() {
         setEmail(res.data.email);
         setState(res.data.unsubscribed
           ? { kind: "ok", text: "This email address is already unsubscribed. You will not receive newsletter emails." }
-          : { kind: "ready", text: "Do you want to stop receiving Opportunity Hub newsletter emails?" });
+          : { kind: "ready", text: `Do you want to stop receiving ${SITE_NAME} newsletter emails?` });
       } catch (e) {
         setState({ kind: "error", text: errorText(e, "This unsubscribe link is invalid.") });
       }

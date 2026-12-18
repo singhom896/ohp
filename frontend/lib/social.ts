@@ -4,6 +4,8 @@
 // (@name, where the platform has handles) or a full URL on that platform.
 // "other" takes any http(s) link.
 
+import { envNumber } from "@/lib/site";
+
 export type SocialPlatform = {
   key: string;
   label: string;
@@ -31,8 +33,8 @@ export const SOCIAL_PLATFORMS: SocialPlatform[] = [
   { key: "other", label: "Other", icon: "bi-link-45deg", color: "#7c1d3e", placeholder: "https://", hosts: [], handle: null },
 ];
 
-/** Maximum number of social media links per partner. */
-export const SOCIAL_MAX = 15;
+/** Maximum number of social media links per profile: the same as PROFILE_MAX_SOCIAL_LINKS in backend/.env. */
+export const SOCIAL_MAX = envNumber(process.env.NEXT_PUBLIC_MAX_SOCIAL_LINKS, 15);
 
 export type SocialLink = { platform: string; value: string };
 

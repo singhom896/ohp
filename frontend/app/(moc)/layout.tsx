@@ -10,9 +10,10 @@ import BootstrapClient from "@/components/BootstrapClient";
 import AuthProvider from "@/components/auth/AuthProvider";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardFooter from "@/components/dashboard/DashboardFooter";
+import { BHASHINI_SCRIPT_URL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Opportunity Hub", template: "%s — Opportunity Hub" },
+  title: { default: SITE_NAME, template: `%s — ${SITE_NAME}` },
 };
 
 export default function MocRootLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,7 @@ export default function MocRootLayout({ children }: { children: React.ReactNode 
         <BootstrapClient />
         {/* BHASHINI Translation Plugin (see app/(site)/layout.tsx): fills the
             .bhashini-plugin-container in DashboardHeader with the language picker. */}
-        <Script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js" strategy="lazyOnload" />
+        <Script src={BHASHINI_SCRIPT_URL} strategy="lazyOnload" />
       </body>
     </html>
   );

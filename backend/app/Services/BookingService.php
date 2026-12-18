@@ -82,7 +82,7 @@ class BookingService
     public function validate(Request $request, bool $publishing, bool $firstPublish = false): array
     {
         $inviteOnly = $request->input('visibility') === 'invite_only';
-        $maxPicked = Requirement::MAX_SELECTED_ARTISTS;
+        $maxPicked = config('portal.booking.max_selected_artists');
         $eligibleArtist = function ($attr, $value, $fail) {
             if (! $this->eligibleArtists()->where('u.id', (int) $value)->exists()) {
                 $fail('This artist account is not active or not verified.');
@@ -136,7 +136,7 @@ class BookingService
         return $request->validate([
             'title'                   => ['required', 'string', 'max:200'],
             'programme_type'          => ['required', Rule::in(ArtistProfileService::PROGRAMME_TYPES)],
-            'slots'                   => ['required', 'array', 'min:1', 'max:'.self::MAX_SLOTS],
+            'slots'                   => ['required', 'array', 'min:1', 'max:'.config('portal.booking.max_slots')],
             'slots.*.art_form_ids'    => ['required', 'array', 'min:1', 'max:1'],
             'slots.*.art_form_ids.*'  => ['integer', 'distinct', $topArtForm],
             'slots.*.artist_type'     => ['nullable', Rule::in(array_map('strval', array_keys(self::ARTIST_TYPES)))],
@@ -182,7 +182,7 @@ class BookingService
         ], [
             'event_date.after_or_equal'  => 'The event start date cannot be in the past.',
             'slots.required'             => 'Add at least one artist / group requirement.',
-            'slots.max'                  => 'You can add up to '.self::MAX_SLOTS.' artist / group requirements.',
+            'slots.max'                  => 'You can add up to '.config('portal.booking.max_slots').' artist / group requirements.',
             'slots.*.art_form_ids.required' => 'Select the art form.',
             'slots.*.art_form_ids.min'   => 'Select the art form.',
             'slots.*.art_form_ids.max'   => 'Select one art form per artist / group; use "+ Add Artist / Group" for more.',
@@ -206,9 +206,6 @@ class BookingService
             'venue_map_url' => 'venue Google location',
         ]);
     }
-
-    /** Artist / group rows per opportunity ("+ Add Artist / Group"). */
-    public const MAX_SLOTS = 10;
 
     /** Google Maps share / place links (maps.app.goo.gl, goo.gl/maps, google.*\/maps, maps.google.*). */
     public static function isGoogleMapsUrl(string $url): bool
@@ -296,7 +293,8 @@ class BookingService
     public function eligibleArtists(): Builder
     {
         return DB::table('users as u')->whereIn('u.role_id', array_keys(self::ARTIST_TYPES))
-            ->where('u.active', 1)->where('u.verified_status', 1);
+            ->where('u.active', 1)->where('u.verified_status', 1)
+            ->where(fn ($q) => \App\Support\AccountStatus::visible($q, 'u'));
     }
 
     /**
@@ -417,7 +415,7 @@ class BookingService
             return ['sent' => 0, 'failed' => 0];
         }
         $details = $this->mailDetails($r);
-        $url = $this->frontendUrl('/artist/opportunities/view?id='.$r->id);
+        $url = \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id);
         $sent = $failed = 0;
 
         BookingMatch::query()->where('requirement_id', $r->id)->where('email_status', 'pending')->with('artist:id,full_name,email,role_id')
@@ -550,9 +548,9 @@ class BookingService
         if (! $r || ! $r->isLive() || ! $artistIds || ! SmsService::enabled()) {
             return 0;
         }
-        $text = sprintf('%s has sent you an engagement request for "%s" on %s. Please accept or decline: %s - Opportunity Hub, Ministry of Culture',
+        $text = sprintf('%s has sent you an engagement request for "%s" on %s. Please accept or decline: %s - '.config('portal.name').', '.config('portal.ministry'),
             $this->organisationName($r->organisation_id), Str::limit($r->title, 60), $this->dateRange($r),
-            $this->frontendUrl('/artist/opportunities/view?id='.$r->id));
+            \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id));
         $sent = 0;
         foreach (DB::table('users')->whereIn('id', $artistIds)->pluck('mobile') as $mobile) {
             $mobile = preg_replace('/\D/', '', (string) $mobile);
@@ -702,7 +700,7 @@ class BookingService
     {
         $last = self::lastDay($r);
 
-        return $last ? \Illuminate\Support\Carbon::parse($last)->addDays(BookingMatch::FEEDBACK_DAYS)->toDateString() : null;
+        return $last ? \Illuminate\Support\Carbon::parse($last)->addDays(config('portal.booking.feedback_days'))->toDateString() : null;
     }
 
     /** Feedback can be given once the event is over, on a booking that was confirmed. */
@@ -789,7 +787,7 @@ class BookingService
             $name = $this->artistNames([$m->artist_id])[$m->artist_id] ?? 'The artist';
             $this->notifications->notify($r->organisation_id, 'Artist feedback: '.$r->title,
                 $name.($performed ? ' confirmed the performance'.($m->artist_rating ? ' and rated the event '.$m->artist_rating.'/5' : '') : ' reported that the performance did not take place').'.',
-                '/partner/requirements/view?id='.$r->id);
+                '/requirements/view?id='.$r->id);
 
             return $m;
         });
@@ -805,7 +803,7 @@ class BookingService
         if (! $force && ! \Illuminate\Support\Facades\Cache::add('bookings:auto-complete', 1, 600)) {
             return 0;
         }
-        $cutoff = now()->subDays(BookingMatch::FEEDBACK_DAYS)->toDateString();
+        $cutoff = now()->subDays(config('portal.booking.feedback_days'))->toDateString();
         $due = BookingMatch::query()->where('booking_status', 'confirmed')
             ->whereIn('requirement_id', Requirement::query()->whereRaw('COALESCE(event_end_date, event_date) < ?', [$cutoff])->select('id'))
             ->with('requirement:id,title,organisation_id')->limit(500)->get();
@@ -814,7 +812,7 @@ class BookingService
                 ->update(['booking_status' => 'completed', 'completed_by' => 'auto', 'completed_at' => now(), 'updated_at' => now()]);
             if ($ok && $m->requirement) {
                 $this->notifications->notify($m->artist_id, 'Performance completed: '.$m->requirement->title,
-                    'No feedback was given within '.BookingMatch::FEEDBACK_DAYS.' days of the event, so the performance was marked completed.', '/engagement-history');
+                    'No feedback was given within '.config('portal.booking.feedback_days').' days of the event, so the performance was marked completed.', '/engagement-history');
             }
         }
 
@@ -938,6 +936,7 @@ class BookingService
             'artist_rating' => $m->artist_rating, 'artist_feedback' => $m->artist_feedback,
             'artist_feedback_at' => optional($m->artist_feedback_at)->toIso8601String(),
             'completed_by' => $m->completed_by,
+            'feedback_days' => config('portal.booking.feedback_days'),
             'feedback_open' => $m->requirement ? self::feedbackOpen($m, $m->requirement) : false,
             'feedback_due' => $m->requirement ? self::feedbackDue($m->requirement) : null,
         ];
@@ -1029,7 +1028,7 @@ class BookingService
             $this->email->send($email, BookingInterestMail::class, [
                 $r->contact_name, $a['name'], $a['type'], $a['email'], $a['mobile'], $m->interest_note,
                 ['Opportunity' => $r->title, 'Reference' => $r->reference, 'Event date' => $this->dateRange($r), 'Response' => $m->interestLabel()],
-                $this->frontendUrl('/partner/requirements/view?id='.$r->id),
+                \App\Support\ConsoleUrl::to('/requirements/view?id='.$r->id),
             ], (bool) config('mail_notifications.booking_interest', true));
         }
     }
@@ -1051,7 +1050,7 @@ class BookingService
         }
         $this->email->send($artist->email, BookingStatusMail::class, [
             $this->artistNames([$artist->id])[$artist->id] ?? $artist->full_name, $status, $details, $m->booking_remarks,
-            $this->frontendUrl('/artist/opportunities/view?id='.$r->id),
+            \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id),
         ], (bool) config('mail_notifications.booking_status', true));
     }
 

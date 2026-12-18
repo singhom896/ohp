@@ -13,6 +13,7 @@ import { useApiData } from "../crud/useApi";
 import PageBand from "../ui/PageBand";
 import { ErrorBox, Loader } from "../ui/PageHeader";
 import { SelectInput, TextInput, toOptions } from "../ui/fields";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -45,8 +46,8 @@ export const { List: ArtCentresList, Create: ArtCentresCreate, Edit: ArtCentresE
     module: "/art-centres",
     title: "Performance Centres",
     entity: "Centre",
-    createHref: "/admin/art-centres/create",
-    editHref: (r) => `/admin/art-centres/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/art-centres/create`,
+    editHref: (r) => `${CONSOLE_BASE}/art-centres/edit?id=${r.id}`,
     deletable: true,
     statusLabel: "Visible to Artists",
     columns: [
@@ -72,7 +73,7 @@ export const { List: ArtCentresList, Create: ArtCentresCreate, Edit: ArtCentresE
   },
   {
     endpoint: "/art-centres",
-    listHref: "/admin/art-centres",
+    listHref: `${CONSOLE_BASE}/art-centres`,
     entity: "Centre",
     multipart: true,
     defaults: {

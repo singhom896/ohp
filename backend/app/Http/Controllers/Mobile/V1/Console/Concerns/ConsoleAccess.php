@@ -29,7 +29,7 @@ trait ConsoleAccess
     protected function scopedCountry(): ?int
     {
         $user = $this->viewer();
-        if (! in_array((int) $user->role_id, [4, 8], true)) {
+        if (! in_array((int) $user->role_id, [4, 8, 12], true)) {
             return null;
         }
         abort_unless($user->country_id, 403, 'Your account is not linked to a country.');

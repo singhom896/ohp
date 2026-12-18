@@ -27,9 +27,6 @@ class BookingRequirement extends Model
     /** public: matching artists are notified and it is listed publicly; invite_only: only invited artists see it. */
     public const VISIBILITY = ['public' => 'Public – notify matching artists', 'invite_only' => 'Invite only – artists I send requests to'];
 
-    /** Invite only: preferred artists picked in the form (sent the request on publish). */
-    public const MAX_SELECTED_ARTISTS = 5;
-
     /** @return int[] */
     public function selectedArtistIds(): array
     {

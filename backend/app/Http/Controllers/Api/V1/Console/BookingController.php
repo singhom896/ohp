@@ -91,7 +91,7 @@ class BookingController extends Controller
                 'id' => $org->id, 'is_partner' => (int) $org->role_id === 11,
                 'name' => $org->organisation_name ?: ($org->institution_name ?: $org->full_name), 'regno' => $org->regno,
                 'category' => $org->partner_type ?: $org->institution_type,
-                'contact_person' => $org->contact_person ?: $org->full_name, 'email' => $org->email, 'mobile' => $org->mobile,
+                'contact_person' => $org->contact_person ?: $org->full_name, 'email' => \App\Support\Pii::email($org->email), 'mobile' => \App\Support\Pii::mobile($org->mobile),
             ] : null,
             'matches'      => $this->bookings->matchRows($r),
             'media'        => app(\App\Http\Controllers\Api\V1\Partner\RequirementController::class)->media($r),

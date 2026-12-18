@@ -28,7 +28,7 @@ class ArtistPerformanceCallMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - '.match ($this->event) {
+        return new Envelope(subject: config('portal.name').' - '.match ($this->event) {
             'rescheduled' => 'Performance Rescheduled',
             'cancelled' => 'Performance Cancelled',
             default => 'Invitation for Performance',

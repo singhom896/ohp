@@ -291,7 +291,8 @@ body { background: var(--oh-page); }
 
 /* ------------------------------------------------------------ Content box */
 .content-box { background: var(--oh-page); padding: clamp(10px, 1vw, 18px) !important; }
-.data-box { border-radius: 16px !important; height: calc(100vh - var(--oh-header-h) - 2 * clamp(10px, 1vw, 18px)); }
+/* relative: keeps hidden labels (.visually-hidden) inside the box; otherwise they make the whole page longer. */
+.data-box { position: relative; border-radius: 16px !important; height: calc(100vh - var(--oh-header-h) - 2 * clamp(10px, 1vw, 18px)); }
 .data-box.oh-plain {
     background: transparent;
     box-shadow: none !important;

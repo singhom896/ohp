@@ -13,6 +13,7 @@ import PageBand from "../ui/PageBand";
 import Chips from "../ui/Chips";
 import { ErrorBox, Loader } from "../ui/PageHeader";
 import { SelectInput, toOptions, type Option } from "../ui/fields";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -46,8 +47,8 @@ export const { List: WorkshopsList, Create: WorkshopsCreate, Edit: WorkshopsEdit
     module: "/workshops",
     title: "Workshops",
     entity: "Workshop",
-    createHref: "/admin/workshops/create",
-    editHref: (r) => `/admin/workshops/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/workshops/create`,
+    editHref: (r) => `${CONSOLE_BASE}/workshops/edit?id=${r.id}`,
     deletable: true,
     statusLabel: "Visible to Artists",
     columns: [
@@ -78,7 +79,7 @@ export const { List: WorkshopsList, Create: WorkshopsCreate, Edit: WorkshopsEdit
   },
   {
     endpoint: "/workshops",
-    listHref: "/admin/workshops",
+    listHref: `${CONSOLE_BASE}/workshops`,
     entity: "Workshop",
     multipart: true,
     defaults: {

@@ -3,11 +3,13 @@
 // Single select with a search box; options are listed A-Z. A visually hidden native
 // <select> carries name / value / required, so GET filter forms submit it and
 // lib/form-check validates it like any other select.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import s from "./SearchSelect.module.css";
 
-/** icon: optional Bootstrap Icons class (e.g. "bi-images") shown before the label; also searchable. */
-export type SearchOption = { value: string | number; label: string; icon?: string };
+/** icon: optional Bootstrap Icons class (e.g. "bi-images") shown before the label; also searchable.
+ *  group: optional heading the option is listed under; also searchable. Grouped lists keep the order given
+ *  (options of a group must be together) instead of A-Z. */
+export type SearchOption = { value: string | number; label: string; icon?: string; group?: string };
 
 type Props = {
   name: string;
@@ -28,11 +30,13 @@ type Props = {
   /** Classes of the visible box, e.g. "form-select" inside the console. */
   className?: string;
   ariaLabel?: string;
+  /** Key of its error when that is not the name (lib/form-check.ts). */
+  errorKey?: string;
 };
 
 const byLabel = (a: SearchOption, b: SearchOption) => a.label.localeCompare(b.label, "en", { sensitivity: "base", numeric: true });
 
-export default function SearchSelect({ name, id, options, trailing = [], value, defaultValue = "", onChange, placeholder, disabled, required, invalid, className = "", ariaLabel }: Props) {
+export default function SearchSelect({ name, id, options, trailing = [], value, defaultValue = "", onChange, placeholder, disabled, required, invalid, className = "", ariaLabel, errorKey }: Props) {
   const [own, setOwn] = useState(defaultValue);
   const current = value === undefined ? own : value == null ? "" : String(value);
   const [open, setOpen] = useState(false);
@@ -42,10 +46,10 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
-  const all = useMemo(() => [...[...options].sort(byLabel), ...trailing], [options, trailing]);
+  const all = useMemo(() => [...(options.some((o) => o.group) ? options : [...options].sort(byLabel)), ...trailing], [options, trailing]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const hits = q ? all.filter((o) => o.label.toLowerCase().includes(q) || (o.icon ?? "").toLowerCase().includes(q)) : all;
+    const hits = q ? all.filter((o) => o.label.toLowerCase().includes(q) || (o.icon ?? "").toLowerCase().includes(q) || (o.group ?? "").toLowerCase().includes(q)) : all;
     return placeholder !== undefined && !q ? [{ value: "", label: placeholder }, ...hits] : hits;
   }, [all, query, placeholder]);
   const selected = all.find((o) => String(o.value) === current);
@@ -92,6 +96,7 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
         className={s.native}
         id={id ?? name}
         name={name}
+        data-error-key={errorKey}
         value={current}
         onChange={(e) => choose(e.target.value)}
         onFocus={() => toggleRef.current?.focus()}
@@ -135,19 +140,21 @@ export default function SearchSelect({ name, id, options, trailing = [], value, 
           </div>
           <ul className={s.list} id={listId} role="listbox" aria-label={ariaLabel ?? name}>
             {shown.length ? shown.map((o, i) => (
-              <li
-                key={String(o.value) || "__empty"}
-                id={`${listId}-${i}`}
-                data-index={i}
-                role="option"
-                aria-selected={String(o.value) === current}
-                className={`${s.option}${i === active ? ` ${s.active}` : ""}${String(o.value) === current ? ` ${s.selected}` : ""}${o.value === "" ? ` ${s.empty}` : ""}`}
-                onPointerEnter={() => setActive(i)}
-                onClick={() => choose(String(o.value))}
-              >
-                {o.icon && <i className={`bi ${o.icon} ${s.icon}`} aria-hidden="true" />}
-                {o.label}
-              </li>
+              <Fragment key={String(o.value) || "__empty"}>
+                {o.group && o.group !== shown[i - 1]?.group && <li className={s.group} role="presentation">{o.group}</li>}
+                <li
+                  id={`${listId}-${i}`}
+                  data-index={i}
+                  role="option"
+                  aria-selected={String(o.value) === current}
+                  className={`${s.option}${i === active ? ` ${s.active}` : ""}${String(o.value) === current ? ` ${s.selected}` : ""}${o.value === "" ? ` ${s.empty}` : ""}`}
+                  onPointerEnter={() => setActive(i)}
+                  onClick={() => choose(String(o.value))}
+                >
+                  {o.icon && <i className={`bi ${o.icon} ${s.icon}`} aria-hidden="true" />}
+                  {o.label}
+                </li>
+              </Fragment>
             )) : <li className={s.none}>No match found</li>}
           </ul>
         </div>

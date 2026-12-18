@@ -600,7 +600,10 @@ class PublicPagesController extends Controller
             ->leftJoin('art_regions as r', 'r.id', '=', 'u.region_id')
             ->whereIn('u.role_id', [5, 6, 7])
             ->where('u.verified_status', 1)
+            ->where(fn ($q) => \App\Support\AccountStatus::visible($q, 'u'))
             ->where(fn ($q) => $q->whereNotNull('ar.id')->orWhereNotNull('ag.id')->orWhereNotNull('ai.id'))
+            // DPDP: only artists who consented to the public directory (Privacy & Data Settings / My Profile).
+            ->when(config('dpdp.directory_requires_consent', true), fn ($q) => $q->whereRaw('COALESCE(ar.public_profile::int, ag.public_profile::int, ai.public_profile::int, 0) = 1'))
             ->select([
                 'u.id', 'u.role_id', 'u.full_name', 'u.city', 'u.state', 'u.regno', 'r.name as region_name',
                 'ar.stage_name', 'ar.art_form_id as ar_art_form', 'ar.subgenre_id', 'ar.other_art_form as ar_other', 'ar.profile_photo as ar_photo',

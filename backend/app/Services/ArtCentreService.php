@@ -263,7 +263,7 @@ class ArtCentreService
             'map_url'        => $c->map_url,
             'photo_url'      => PublicUrl::upload($c->photo),
             'status'         => (int) $c->status,
-            'added_by'       => $c->zcc_name ? "{$c->zcc_name} ({$c->zcc_code})" : 'Ministry of Culture',
+            'added_by'       => $c->zcc_name ? "{$c->zcc_name} ({$c->zcc_code})" : config('portal.ministry'),
             'created_by'     => $c->created_by_name ?? null,
         ];
     }

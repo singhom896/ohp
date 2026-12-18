@@ -1,11 +1,11 @@
 @extends('emails.layout')
 
-@section('title', 'Opportunity Hub - Set your password')
-@section('preheader', 'Set your password to activate your Opportunity Hub account.')
+@section('title', config('portal.name').' - Set your password')
+@section('preheader', 'Set your password to activate your '.config('portal.name').' account.')
 @section('heading', 'Set Your Password')
 
 @section('content')
-    <p style="margin:0 0 12px;">Welcome to Opportunity Hub.</p>
+    <p style="margin:0 0 12px;">Welcome to {{ config('portal.name') }}.</p>
 
     <p style="margin:0;">An account has been created for you. Use the secure link below to set your password and activate your account.</p>
 

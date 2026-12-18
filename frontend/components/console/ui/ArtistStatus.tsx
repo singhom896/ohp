@@ -52,7 +52,7 @@ export function CompleteProfileNotice({ zccName, href }: { zccName?: string | nu
   );
 }
 
-export type Attempts = { max: number; rejections: number; submission: number; left: number; locked: boolean; resubmit_after: string | null; blocked: boolean };
+export type Attempts = { max: number; lock_months: number; rejections: number; submission: number; left: number; locked: boolean; resubmit_after: string | null; blocked: boolean };
 
 const ddmmyyyy = (iso: string | null) => (iso ? iso.split("-").reverse().join("-") : "");
 
@@ -71,7 +71,7 @@ export function AttemptsNotice({ a }: { a: Attempts | null | undefined }) {
       <b><i className="bi bi-lock me-2" aria-hidden="true" />Rejected {a.rejections} of {a.max} allowed times.</b>
       <div className="small mt-1">
         {a.locked
-          ? <>You can send your corrected profile to the ZCC again from <b>{ddmmyyyy(a.resubmit_after)}</b> (6 months after the rejection). </>
+          ? <>You can send your corrected profile to the ZCC again from <b>{ddmmyyyy(a.resubmit_after)}</b> ({a.lock_months} months after the rejection). </>
           : <>You can now correct your profile and send it to the ZCC again. </>}
         After {a.max} rejections the account is blocked permanently.
       </div>

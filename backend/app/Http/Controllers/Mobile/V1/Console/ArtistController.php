@@ -78,7 +78,7 @@ class ArtistController extends MobileController
         $page = (clone $base)->when(isset($f['status']), fn ($q) => $q->where('u.verified_status', (int) $f['status']))
             ->orderByDesc('u.created_at')->orderByDesc('u.id')
             ->paginate($this->perPage($request), [
-                'u.id', 'u.regno', 'u.role_id', 'u.full_name', 'u.email', 'u.mobile', 'u.city', 'u.verified_status', 'u.created_at',
+                'u.id', 'u.regno', 'u.role_id', 'u.full_name', 'u.email', 'u.mobile', 'u.city', 'u.verified_status', 'u.created_at', 'u.account_status', 'u.account_status_until',
                 'ar.stage_name', 'ag.group_name', 'ai.institution_name', 's.StateName as state_name',
                 'ar.profile_photo as ar_photo', 'ag.profile_photo as ag_photo', 'ai.institution_logo as ai_logo',
                 // Latest profile update waiting for review (opens it from the list, as the web).
@@ -97,8 +97,9 @@ class ArtistController extends MobileController
                 'name' => $a->group_name ?: ($a->institution_name ?: ($a->stage_name ?: $a->full_name)),
                 'applicant' => $a->full_name,
                 'type' => self::TYPE_LABELS[(int) $a->role_id] ?? '—',
-                'email' => $a->email,
-                'mobile' => $a->mobile,
+                'account_status' => \App\Support\AccountStatus::effective($a),
+                'email' => \App\Support\Pii::email($a->email),
+                'mobile' => \App\Support\Pii::mobile($a->mobile),
                 'location' => collect([$a->city, $a->state_name])->filter()->implode(', '),
                 'photo' => $this->uploadUrl($a->ar_photo ?? $a->ag_photo ?? $a->ai_logo ?? null),
                 'verified_status' => (int) $a->verified_status,
@@ -149,8 +150,8 @@ class ArtistController extends MobileController
                 'type' => self::TYPE_LABELS[(int) $artist->role_id],
                 'name' => $artist->account_name ?: $artist->full_name,
                 'applicant' => $artist->full_name,
-                'email' => $artist->email,
-                'mobile' => $artist->mobile,
+                'email' => \App\Support\Pii::email($artist->email),
+                'mobile' => \App\Support\Pii::mobile($artist->mobile),
                 'photo' => $this->uploadUrl($snap['files']['profile_photo'] ?? $snap['files']['institution_logo'] ?? null),
                 'state' => $artist->state ? DB::table('states')->where('id', $artist->state)->value('StateName') : null,
                 'district' => $artist->district ? DB::table('districts')->where('id', $artist->district)->value('DistrictName') : null,
@@ -251,7 +252,7 @@ class ArtistController extends MobileController
         });
 
         [$title, $body] = match ($data['status']) {
-            'approved' => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on Opportunity Hub.'],
+            'approved' => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on '.config('portal.name').'.'],
             'returned' => ['Changes requested on your registration', $remarks],
             default => ['Your registration was not verified', $remarks],
         };

@@ -32,15 +32,13 @@ class SocialLinks
         'other'      => ['Other', [], false, null],
     ];
 
-    public const MAX = 15;
-
     private const HANDLE = '/^@?[A-Za-z0-9._-]{1,100}$/';
 
     /** Validation rules for a social_links field ([{platform, value}, ...]). */
     public static function rules(string $field = 'social_links'): array
     {
         return [
-            $field                => ['nullable', 'array', 'max:'.self::MAX],
+            $field                => ['nullable', 'array', 'max:'.config('portal.profile.max_social_links')],
             "$field.*"            => ['array'],
             "$field.*.platform"   => ['nullable', 'string'],
             "$field.*.value"      => ['nullable', 'string', 'max:255', self::rule($field)],
@@ -49,7 +47,7 @@ class SocialLinks
 
     public static function messages(string $field = 'social_links'): array
     {
-        return ["$field.max" => 'You can add up to '.self::MAX.' social media links.'];
+        return ["$field.max" => 'You can add up to '.config('portal.profile.max_social_links').' social media links.'];
     }
 
     /**

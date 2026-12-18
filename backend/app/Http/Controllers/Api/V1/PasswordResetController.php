@@ -45,7 +45,7 @@ class PasswordResetController extends Controller
             'email.email'    => 'Please enter a valid email address.',
         ] + CaptchaController::messages());
 
-        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['email']))])->first();
+        $user = User::query()->where('email', mb_strtolower(trim($data['email'])))->first(); // DPDP: via users.email_hash
         if (! $user) {
             return $this->success(null, self::GENERIC_SENT);
         }

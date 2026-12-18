@@ -86,6 +86,8 @@ protected function artistList(array $filters, int $perPage = 15)
         ->select([
             'u.id as user_id',
             'u.regno',
+            'u.account_status',
+            'u.account_status_until',
             'u.role_id',
             'u.full_name as applicant_name',
             'u.email',
@@ -377,7 +379,10 @@ protected function artistList(array $filters, int $perPage = 15)
         try {
             foreach ($this->fileInputs($type) as $input => $directory) {
                 if ($request->hasFile($input)) {
-                    $storedPaths[$input] = $this->storeUpload($request->file($input), $directory);
+                    // DPDP: the copy of the identity proof goes to private storage.
+                    $storedPaths[$input] = $input === 'id_document'
+                        ? \App\Support\KycStorage::store($request->file($input), 'identity')
+                        : $this->storeUpload($request->file($input), $directory);
                 }
             }
             foreach ($request->file('supporting_documents', []) as $documentIndex => $document) {
@@ -486,7 +491,7 @@ protected function artistList(array $filters, int $perPage = 15)
         } catch (Throwable $exception) {
             foreach ($storedPaths as $pathOrPaths) {
                 foreach ((array) $pathOrPaths as $path) {
-                    Storage::disk('public_uploads')->delete($path);
+                    \App\Support\KycStorage::delete($path); // private KYC disk or public_uploads
                 }
             }
 

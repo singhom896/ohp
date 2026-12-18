@@ -166,7 +166,7 @@ class AnnouncementService
             'attachment'  => PublicUrl::upload($a->attachment),
             'date'        => $date,
             'until'       => $a->publish_to ? substr((string) $a->publish_to, 0, 10) : null,
-            'posted_by'   => $a->zcc_name ? "{$a->zcc_name}, {$a->zcc_hq}" : 'Ministry of Culture',
+            'posted_by'   => $a->zcc_name ? "{$a->zcc_name}, {$a->zcc_hq}" : config('portal.ministry'),
             'posted_code' => $a->zcc_code,
             'is_new'      => now()->subDays(7)->toDateString() <= $date,
         ];
@@ -193,7 +193,7 @@ class AnnouncementService
             'publish_from'   => substr((string) $a->publish_from, 0, 10),
             'publish_to'     => $a->publish_to ? substr((string) $a->publish_to, 0, 10) : null,
             'status'         => (int) $a->status,
-            'posted_by'      => $a->zcc_name ? "{$a->zcc_name} ({$a->zcc_code})" : 'Ministry of Culture',
+            'posted_by'      => $a->zcc_name ? "{$a->zcc_name} ({$a->zcc_code})" : config('portal.ministry'),
             'created_by'     => $a->created_by_name,
         ];
     }

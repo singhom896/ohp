@@ -1,13 +1,13 @@
 @extends('emails.layout')
 
-@section('title', 'Reset your Opportunity Hub password')
+@section('title', 'Reset your '.config('portal.name').' password')
 @section('preheader', 'Use this link to choose a new password. It expires in '.$minutes.' minutes.')
 @section('heading', 'Reset Your Password')
 
 @section('content')
     <p style="margin:0 0 12px;">Dear {{ $name }},</p>
 
-    <p style="margin:0;">We received a request to reset the password of your Opportunity Hub account. Click the button below to choose a new password.</p>
+    <p style="margin:0;">We received a request to reset the password of your {{ config('portal.name') }} account. Click the button below to choose a new password.</p>
 
     @include('emails.partials.button', ['url' => $url, 'label' => 'Reset Password'])
 

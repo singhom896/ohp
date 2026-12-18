@@ -136,7 +136,7 @@ class ConsoleController extends Controller
 
         // Artist and Engagement Partner accounts see only their own workspace,
         // never registry-wide figures (only staff roles get the statistics).
-        if (! in_array($this->roleId(), [1, 2, 3, 4, 8], true)) {
+        if (! in_array($this->roleId(), [1, 2, 3, 4, 8, 12], true)) {
             return $this->success($base + ['stats' => null] + ($isArtistRole ? ['artist_summary' => $this->artistSummary($user)] : []));
         }
 

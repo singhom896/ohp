@@ -1,4 +1,4 @@
-// Root layout for every after-login page (/admin/*, /artist/*): the Laravel
+// Root layout for every after-login page (/{CONSOLE_BASE}/*, see lib/console-base.ts): the Laravel
 // /cp panel (backend/resources/views/backend/layouts/app.blade.php) in React.
 //
 // Its own root layout, separate from app/(site) and app/(moc), so the panel's
@@ -12,13 +12,16 @@ import "@/styles/console/responsive.css";
 import "@/styles/console/console.css";
 import "@/styles/console/theme.css";
 import "@/styles/console/otp.css";
+import "@/styles/loader.css";
 import BootstrapClient from "@/components/BootstrapClient";
 import { AuthProvider } from "@/context/AuthContext";
 import { ConsoleProvider } from "@/context/ConsoleContext";
 import ConsoleShell from "@/components/console/ConsoleShell";
+import SiteLoader from "@/components/common/SiteLoader";
+import { BHASHINI_SCRIPT_URL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Opportunity Hub", template: "%s — Opportunity Hub" },
+  title: { default: SITE_NAME, template: `%s — ${SITE_NAME}` },
   robots: { index: false, follow: false },
 };
 
@@ -38,6 +41,7 @@ export default function ConsoleRootLayout({ children }: { children: React.ReactN
         />
       </head>
       <body suppressHydrationWarning>
+        <SiteLoader />
         <AuthProvider>
           <ConsoleProvider>
             <ConsoleShell>{children}</ConsoleShell>
@@ -50,7 +54,7 @@ export default function ConsoleRootLayout({ children }: { children: React.ReactN
             picked before login stays active on every dashboard (Artist, Engagement
             Partner, ZCC, Admin, Super Admin). "lazyOnload" = after hydration, to
             avoid React hydration mismatches when it rewrites the page text. */}
-        <Script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js" strategy="lazyOnload" />
+        <Script src={BHASHINI_SCRIPT_URL} strategy="lazyOnload" />
       </body>
     </html>
   );

@@ -18,6 +18,7 @@ import { Pagination } from "../ui/DataTable";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import FormDialog from "../ui/FormDialog";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 export type TransferStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
@@ -327,7 +328,7 @@ export function ZccTransferList() {
                       <td>
                         <div className="d-flex flex-column gap-2 align-items-start">
                           {canOpen(t) && (
-                            <Link href={`/admin/artist/preview?id=${t.artist_id}`} className="btn btn-sm btn-outline-info" title="View artist profile">
+                            <Link href={`${CONSOLE_BASE}/artist/preview?id=${t.artist_id}`} className="btn btn-sm btn-outline-info" title="View artist profile">
                               <i className="bi bi-eye me-1" aria-hidden="true" />View
                             </Link>
                           )}

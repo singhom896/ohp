@@ -32,6 +32,11 @@ final class PublicUrl
     /** URL for a path stored on the `public_uploads` disk (public/uploads). */
     public static function upload(?string $path): ?string
     {
+        // DPDP: KYC documents are private: a signed link for a verifier / the owner, else null.
+        if (KycStorage::isKyc($path)) {
+            return KycStorage::url($path);
+        }
+
         return $path ? self::file('uploads/'.ltrim($path, '/')) : null;
     }
 }

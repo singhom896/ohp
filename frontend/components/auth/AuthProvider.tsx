@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { api, ApiError, SESSION_EXPIRED_EVENT } from "@/lib/api/client";
 import type { AuthUser, TwoFactorChallenge } from "@/lib/api/types";
 import { VERIFY_INTERVAL_MS } from "@/lib/auth/config";
-import { canAccess, homePathFor, isProtectedPath, safeRedirectPath } from "@/lib/auth/roles";
+import { canAccess, consoleFolderFor, homePathFor, isProtectedPath, safeRedirectPath } from "@/lib/auth/roles";
 type Status = "loading" | "authenticated" | "unauthenticated";
 
 /** Code typed by the user + the key from GET /api/captcha. */
@@ -54,6 +54,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     pathRef.current = pathname;
   }, [pathname]);
   const lastVerify = useRef(0);
+  /** Console of the last known user: every console has the same URLs, so the path cannot tell. */
+  const lastConsole = useRef<string | null>(null);
   const channel = useRef<BroadcastChannel | null>(null);
 
   const sendToLogin = useCallback(
@@ -93,6 +95,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const u: AuthUser = json.data.user;
       setUser(u);
       setStatus("authenticated");
+      // Another tab signed in to another kind of account: this page belongs to the old one.
+      const folder = consoleFolderFor(u.role.id);
+      const changed = lastConsole.current !== null && lastConsole.current !== folder;
+      lastConsole.current = folder;
+      if (changed && isProtectedPath(pathRef.current)) {
+        window.location.assign(homePathFor(u.role.id));
+        return u;
+      }
       // Role changed server-side and this page is no longer allowed.
       if (!canAccess(pathRef.current, u.role.id)) router.replace(homePathFor(u.role.id));
       return u;
@@ -141,6 +151,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     (u: AuthUser) => {
       setUser(u);
       setStatus("authenticated");
+      lastConsole.current = consoleFolderFor(u.role.id);
       lastVerify.current = Date.now();
       channel.current?.postMessage("login");
       const next = new URLSearchParams(window.location.search).get("next");

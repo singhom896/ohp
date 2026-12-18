@@ -1,0 +1,9 @@
+# DPDP: storage/ holds private KYC documents, logs and caches. It must never
+# be served directly; KYC documents are opened only through signed API links.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

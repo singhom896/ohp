@@ -41,6 +41,6 @@ return [
         'driver'      => env('SMS_DRIVER', 'log'),     // log | http
         'http_url'    => env('SMS_HTTP_URL', ''),      // {mobile} and {message} are replaced
         'http_method' => env('SMS_HTTP_METHOD', 'GET'),
-        'template'    => env('SMS_OTP_TEMPLATE', 'Your Opportunity Hub verification OTP is {otp}. It is valid for {minutes} minutes. Do not share it with anyone.'),
+        'template'    => env('SMS_OTP_TEMPLATE', 'Your '.env('PORTAL_NAME', 'Opportunity Hub').' verification OTP is {otp}. It is valid for {minutes} minutes. Do not share it with anyone.'),
     ],
 ];

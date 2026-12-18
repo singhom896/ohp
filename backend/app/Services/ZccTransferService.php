@@ -47,7 +47,7 @@ class ZccTransferService
             ->when($isZcc, fn ($q) => $q->where($direction === 'incoming' ? 't.to_zcc_id' : 't.from_zcc_id', $own))
             ->when(filled($data['search'] ?? null), function ($q) use ($data) {
                 $s = '%'.mb_strtolower(trim($data['search'])).'%';
-                $q->where(fn ($w) => $w->whereRaw('LOWER(u.full_name) LIKE ?', [$s])->orWhereRaw('LOWER(u.regno) LIKE ?', [$s])->orWhereRaw('LOWER(u.email) LIKE ?', [$s]));
+                $q->where(fn ($w) => $w->whereRaw('LOWER(u.full_name) LIKE ?', [$s])->orWhereRaw('LOWER(u.regno) LIKE ?', [$s])->orWhere('u.email', trim($data['search']))); // DPDP: exact email (users.email_hash)
             });
 
         $counts = (clone $base)->select('t.status', DB::raw('COUNT(*) as n'))->groupBy('t.status')->pluck('n', 't.status');
@@ -277,7 +277,7 @@ class ZccTransferService
     /** @return int[] active officials of a ZCC */
     private function officials(int $zccId): array
     {
-        return DB::table('users')->where('role_id', ZccScope::ROLE)->where('active', 1)->where('zcc_id', $zccId)->pluck('id')->map(fn ($v) => (int) $v)->all();
+        return DB::table('users')->whereIn('role_id', ZccScope::ROLES)->where('active', 1)->where('zcc_id', $zccId)->pluck('id')->map(fn ($v) => (int) $v)->all();
     }
 
     /** @return int[] the official who asked, and the other officials of the sending ZCC */

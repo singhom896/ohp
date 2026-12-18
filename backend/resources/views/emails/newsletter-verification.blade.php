@@ -1,13 +1,13 @@
 @extends('emails.layout')
 
-@section('title', 'Opportunity Hub - Confirm your subscription')
-@section('preheader', 'Please confirm your email address to receive Opportunity Hub updates.')
+@section('title', config('portal.name').' - Confirm your subscription')
+@section('preheader', 'Please confirm your email address to receive '.config('portal.name').' updates.')
 @section('heading', 'Confirm your subscription')
 
 @section('content')
     <p style="margin:0 0 12px;">Hello,</p>
 
-    <p style="margin:0;">Thank you for subscribing to Opportunity Hub updates and cultural event news. Please confirm your email address by clicking the button below.</p>
+    <p style="margin:0;">Thank you for subscribing to {{ config('portal.name') }} updates and cultural event news. Please confirm your email address by clicking the button below.</p>
 
     @include('emails.partials.button', ['url' => $verifyUrl, 'label' => 'Confirm Subscription'])
 

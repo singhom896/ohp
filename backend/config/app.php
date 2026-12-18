@@ -57,6 +57,10 @@ return [
     // Public Next.js website (links in emails, e.g. password reset).
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
+    // URL prefix of its pages after login, the same for every role (App\Support\ConsoleUrl).
+    // Must match NEXT_PUBLIC_CONSOLE_BASE in frontend/.env.local.
+    'console_base' => env('CONSOLE_BASE', 'admin'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

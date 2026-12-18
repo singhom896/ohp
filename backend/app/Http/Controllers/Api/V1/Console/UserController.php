@@ -23,9 +23,6 @@ class UserController extends Controller
 
     private const HIDDEN_ROLES = [1, 5, 6, 7];
 
-    /** Default password for accounts created here (same as the Blade panel). */
-    private const DEFAULT_PASSWORD = 'Brics@26$P!';
-
     public function index(Request $request): JsonResponse
     {
         $roleId = $request->integer('role_id') ?: null;
@@ -173,8 +170,8 @@ class UserController extends Controller
 
         if ($user) {
             // Role changed to Zonal Cultural Centre: OH-ZCC-<user id, 5 digits>.
-            if ((int) $values['role_id'] === \App\Support\RegistrationNumber::ZCC_ROLE) {
-                $values['regno'] = \App\Support\RegistrationNumber::formatZcc((int) $user->id);
+            if (in_array((int) $values['role_id'], \App\Support\RegistrationNumber::CENTRE_ROLES, true)) {
+                $values['regno'] = \App\Support\RegistrationNumber::formatZcc((int) $user->id, (int) $values['role_id']);
             }
             $user->forceFill($values + ['updated_by' => Auth::id()])->save();
 
@@ -190,13 +187,14 @@ class UserController extends Controller
             $user = new User();
             $user->forceFill($values + [
                 'regno'           => strtoupper(trim($country->alpha_3)) . '-N-' . str_pad((string) ($last + 1), 5, '0', STR_PAD_LEFT),
-                'password'        => bcrypt(self::DEFAULT_PASSWORD),
+                // DEFAULT_USER_PASSWORD in .env; a random one when it is empty.
+                'password'        => bcrypt(config('portal.default_user_password') ?: \Illuminate\Support\Str::password(20)),
                 'created_by'      => Auth::id(),
             ])->save();
 
             // Zonal Cultural Centre accounts: OH-ZCC-<user id, 5 digits> (needs the saved id).
-            if ((int) $values['role_id'] === \App\Support\RegistrationNumber::ZCC_ROLE) {
-                $user->forceFill(['regno' => \App\Support\RegistrationNumber::formatZcc((int) $user->id)])->save();
+            if (in_array((int) $values['role_id'], \App\Support\RegistrationNumber::CENTRE_ROLES, true)) {
+                $user->forceFill(['regno' => \App\Support\RegistrationNumber::formatZcc((int) $user->id, (int) $values['role_id'])])->save();
             }
 
             return $user;

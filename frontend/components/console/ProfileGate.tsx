@@ -8,12 +8,14 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useConsole } from "@/context/ConsoleContext";
 import { PROFILE_PATH, isAllowedWhileLocked, isProfileLocked } from "@/lib/auth/profileGate";
 import { Loader } from "./ui/PageHeader";
 import { notice } from "./ui/alerts";
 
 export default function ProfileGate({ children }: { children: React.ReactNode }) {
   const { user, status } = useAuth();
+  const { console: folder } = useConsole();
   const pathname = usePathname();
   const router = useRouter();
   const [popup, setPopup] = useState(false);
@@ -21,7 +23,7 @@ export default function ProfileGate({ children }: { children: React.ReactNode })
   const locked = isProfileLocked(user);
   const blocked = locked && !isAllowedWhileLocked(pathname);
   // Artist pages wait for /auth/me, so a locked page never flashes or loads its data.
-  const waiting = status === "loading" && (pathname === "/artist" || pathname.startsWith("/artist/"));
+  const waiting = status === "loading" && folder === "artist";
 
   useEffect(() => {
     if (!blocked) return;

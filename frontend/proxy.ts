@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIp } from "@/lib/api/client-ip";
 import { AUTH_PAGES } from "@/lib/auth/config";
 import { decodeJwt, needsRefresh, type JwtClaims } from "@/lib/auth/jwt";
-import { canAccess, findProtectedRoute, homePathFor } from "@/lib/auth/roles";
+import { canAccess, consoleFolderFor, findProtectedRoute, homePathFor, isConsoleFolderPath } from "@/lib/auth/roles";
+import { CONSOLE_BASE } from "@/lib/console-base";
 import { clearSessionCookie, readSession, refreshAccessToken, setSessionCookie } from "@/lib/auth/session";
 
 /**
@@ -12,12 +13,17 @@ import { clearSessionCookie, readSession, refreshAccessToken, setSessionCookie }
  *  - Protected page, wrong role              -> that role's home page
  *  - Token about to expire                   -> refreshed here, cookie updated
  *  - /login or /register while signed in     -> role's home page
+ *  - Page after login (CONSOLE_BASE/...)     -> the same page in the role's own
+ *    folder, app/(dashboard)/admin, /artist or /partner; the URL does not change
+ *  - One of those folders typed as the URL   -> 404
  *
  * This is the optimistic first line. The JWT signature is verified by Laravel
  * on every API call, and AuthProvider re-verifies in the browser.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (isConsoleFolderPath(pathname)) return NextResponse.rewrite(new URL("/_not-found", request.url));
+
   const route = findProtectedRoute(pathname);
   const isAuthPage = AUTH_PAGES.includes(pathname);
 
@@ -60,7 +66,13 @@ export async function proxy(request: NextRequest) {
     return finish(NextResponse.redirect(new URL(homePathFor(claims.role), request.url)));
   }
 
-  const res = NextResponse.next();
+  let res = NextResponse.next();
+  const folder = consoleFolderFor(claims?.role);
+  if (route?.prefix === CONSOLE_BASE && folder) {
+    const target = request.nextUrl.clone();
+    target.pathname = `/${folder}${pathname.slice(CONSOLE_BASE.length)}`;
+    if (target.pathname !== pathname) res = NextResponse.rewrite(target);
+  }
   // Logged-in pages must never come from a shared cache.
   if (route) res.headers.set("Cache-Control", "private, no-store");
   return finish(res);

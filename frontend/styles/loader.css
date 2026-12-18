@@ -1,0 +1,26 @@
+/* Loaders of the public website and the pages after login (both root layouts import this).
+     .site-loader     whole page, first load and page change (components/common/SiteLoader.tsx)
+     .console-loader  inside a page or table after login (Loader in console/ui/PageHeader.tsx)
+     .op-loading      lists of the public website */
+.site-loader,.console-loader{--ld-ring:108px;--ld-logo:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:16px;font-weight:700;color:#7c1d3e}
+.site-loader{position:fixed;inset:0;z-index:3000;background:#fbf3e7;transition:opacity .25s,visibility .25s}
+.site-loader[data-state="busy"]{background:rgba(251,243,231,.82)}
+.site-loader[data-state="soon"],.site-loader[data-state="done"]{opacity:0;visibility:hidden;pointer-events:none}
+/* Safety: if the scripts never start, the page still opens after 6 seconds. */
+.site-loader[data-state="boot"]{animation:site-loader-out .3s 6s forwards}
+/* One loader at a time: the inner ones stay hidden while the full-page one is in charge. */
+.site-loader:not([data-state="boot"],[data-state="done"]) ~ * .console-loader{visibility:hidden}
+.console-loader{--ld-ring:76px;--ld-logo:38px;gap:12px;min-height:220px;font-size:15px}
+
+/* "Loading menu…" on the dark sidebar. */
+.side-navigation .menu-link .spinner-border{color:#fda10a !important}
+
+.loader-ring{position:relative;display:grid;place-items:center;width:var(--ld-ring);height:var(--ld-ring);background:#fffaf1;border-radius:50%}
+.loader-ring::before{content:"";position:absolute;inset:0;border:4px solid #ead9bd;border-top-color:#7c1d3e;border-right-color:#cfae63;border-radius:50%;animation:loader-turn .9s linear infinite}
+.loader-ring img{width:var(--ld-logo);height:auto;border-radius:50%}
+.op-loading::before{content:"";display:block;width:34px;height:34px;margin:0 auto 12px;border:3px solid #ead9bd;border-top-color:#7c1d3e;border-radius:50%;animation:loader-turn .9s linear infinite}
+
+@keyframes loader-turn{to{transform:rotate(360deg)}}
+@keyframes site-loader-out{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.loader-ring::before,.op-loading::before{animation-duration:3s}}
+@media print{.site-loader{display:none}}

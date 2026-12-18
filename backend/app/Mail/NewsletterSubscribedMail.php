@@ -20,7 +20,7 @@ class NewsletterSubscribedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - Newsletter subscription confirmed');
+        return new Envelope(subject: config('portal.name').' - Newsletter subscription confirmed');
     }
 
     public function content(): Content

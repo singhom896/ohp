@@ -153,7 +153,7 @@ class OpportunityController extends MobileController
         ], [
             'dates.required' => 'Please select at least one date.',
             'dates.*.after_or_equal' => 'Past dates cannot be changed.',
-            'dates.*.before_or_equal' => 'Availability can be set up to '.ArtistCalendarService::MONTHS_AHEAD.' months ahead.',
+            'dates.*.before_or_equal' => 'Availability can be set up to '.config('portal.booking.calendar_months').' months ahead.',
         ]);
 
         $booked = $this->calendar->bookedDates($artist->id, min($data['dates']), max($data['dates']));

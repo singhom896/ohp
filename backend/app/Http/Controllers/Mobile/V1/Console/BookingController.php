@@ -7,6 +7,7 @@ use App\Models\BookingRequirement as Requirement;
 use App\Models\EngagementPartnerProfile as Profile;
 use App\Services\BookingService;
 use App\Services\NotificationService;
+use App\Support\AccountStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -138,36 +139,41 @@ class BookingController extends MobileController
     {
         $f = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['active', 'suspended', 'verified', 'unverified', 'incomplete'])],
+            'status' => ['nullable', Rule::in(['active', 'suspended', 'revoked', 'verified', 'unverified', 'incomplete'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $base = DB::table('users as u')->join('engagement_partner_profiles as p', 'p.user_id', '=', 'u.id')
             ->where('u.role_id', Profile::ROLE)
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('p.organisation_name', 'ilike', "%{$s}%")
                 ->orWhere('p.contact_person', 'ilike', "%{$s}%")->orWhere('u.email', 'ilike', "%{$s}%")->orWhere('u.regno', 'ilike', "%{$s}%")));
+        $isActive = fn ($q) => AccountStatus::visible($q->where('u.active', 1), 'u');
+        $isSuspended = fn ($q) => $q->where(fn ($w) => $w->where(fn ($a) => $a->where('u.active', '!=', 1)->where(fn ($r) => $r->whereNull('u.account_status')->orWhere('u.account_status', '!=', AccountStatus::REVOKED)))
+            ->orWhere(fn ($s) => AccountStatus::suspended($s, 'u')));
         $counts = [
             'all' => (clone $base)->count(),
-            'active' => (clone $base)->where('u.active', 1)->count(),
-            'suspended' => (clone $base)->where('u.active', '!=', 1)->count(),
+            'active' => $isActive(clone $base)->count(),
+            'suspended' => $isSuspended(clone $base)->count(),
+            'revoked' => (clone $base)->where('u.account_status', AccountStatus::REVOKED)->count(),
             'verified' => (clone $base)->whereNotNull('p.verified_at')->count(),
             'incomplete' => (clone $base)->whereNull('p.completed_at')->count(),
         ];
         $page = (clone $base)->when($f['status'] ?? null, fn ($q, $s) => match ($s) {
-            'active' => $q->where('u.active', 1),
-            'suspended' => $q->where('u.active', '!=', 1),
+            'active' => $isActive($q),
+            'suspended' => $isSuspended($q),
+            'revoked' => $q->where('u.account_status', AccountStatus::REVOKED),
             'verified' => $q->whereNotNull('p.verified_at'),
             'unverified' => $q->whereNull('p.verified_at'),
             'incomplete' => $q->whereNull('p.completed_at'),
         })->leftJoin('states as s', 's.id', '=', 'p.state_id')->orderByDesc('u.id')
-            ->paginate($this->perPage($request), ['u.id', 'u.regno', 'u.email', 'u.mobile', 'u.active', 'u.created_at', 'p.organisation_name', 'p.partner_type',
+            ->paginate($this->perPage($request), ['u.id', 'u.regno', 'u.email', 'u.mobile', 'u.active', 'u.account_status', 'u.account_status_until', 'u.created_at', 'p.organisation_name', 'p.partner_type',
                 'p.contact_person', 'p.city', 's.StateName as state', 'p.completed_at', 'p.verified_at', 'p.logo_path'], 'page', (int) ($f['page'] ?? 1));
 
         return $this->ok([
             'items' => collect($page->items())->map(fn ($p) => [
                 'id' => (int) $p->id, 'regno' => $p->regno, 'organisation' => $p->organisation_name, 'type' => $p->partner_type,
-                'contact_person' => $p->contact_person, 'email' => $p->email, 'mobile' => $p->mobile,
+                'contact_person' => $p->contact_person, 'email' => \App\Support\Pii::email($p->email), 'mobile' => \App\Support\Pii::mobile($p->mobile),
                 'location' => collect([$p->city, $p->state])->filter()->implode(', '), 'logo' => $this->uploadUrl($p->logo_path),
-                'active' => (int) $p->active === 1, 'complete' => $p->completed_at !== null, 'verified' => $p->verified_at !== null,
+                'active' => (int) $p->active === 1, 'account_status' => AccountStatus::effective($p), 'complete' => $p->completed_at !== null, 'verified' => $p->verified_at !== null,
                 'registered_at' => $this->iso($p->created_at),
             ])->values(),
             'meta' => $this->meta($page),
@@ -185,16 +191,16 @@ class BookingController extends MobileController
             ->where('r.organisation_id', $id)->where('r.status', '!=', 'draft');
 
         return $this->ok([
-            'account' => ['id' => $u->id, 'regno' => $u->regno, 'email' => $u->email, 'mobile' => $u->mobile,
-                'active' => (int) $u->active === 1, 'registered_at' => $this->iso($u->created_at), 'last_login_at' => $this->iso($u->last_login_at)],
+            'account' => ['id' => $u->id, 'regno' => $u->regno, 'email' => \App\Support\Pii::email($u->email), 'mobile' => \App\Support\Pii::mobile($u->mobile),
+                'active' => (int) $u->active === 1, 'registered_at' => $this->iso($u->created_at), 'last_login_at' => $this->iso($u->last_login_at), 'account_status' => AccountStatus::effective($u)],
             'profile' => [
                 'organisation_name' => $p->organisation_name, 'partner_type' => $p->partner_type, 'contact_person' => $p->contact_person,
-                'designation' => $p->designation, 'description' => $p->description, 'address' => $p->address,
+                'designation' => $p->designation, 'description' => $p->description, 'address' => \App\Support\Pii::text($p->address),
                 'state' => DB::table('states')->where('id', $p->state_id)->value('StateName'),
                 'district' => DB::table('districts')->where('id', $p->district_id)->value('DistrictName'),
-                'city' => $p->city, 'pincode' => $p->pincode, 'official_email' => $p->official_email, 'contact_number' => $p->contact_number,
+                'city' => $p->city, 'pincode' => $p->pincode, 'official_email' => \App\Support\Pii::email($p->official_email), 'contact_number' => \App\Support\Pii::mobile($p->contact_number),
                 'website' => $p->website, 'logo' => $this->uploadUrl($p->logo_path), 'document' => $this->uploadUrl($p->document_path),
-                'document_name' => $p->document_name, 'document_no' => $p->document_no, 'completion' => $p->completion(), 'complete' => $p->completed_at !== null,
+                'document_name' => $p->document_name, 'document_no' => \App\Support\Pii::idNumber($p->document_no), 'completion' => $p->completion(), 'complete' => $p->completed_at !== null,
                 'verified' => $p->verified_at !== null,
             ],
             'stats' => [

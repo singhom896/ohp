@@ -79,6 +79,14 @@ Route::middleware(['jwt', 'throttle:240,1'])->group(function () use ($perm) {
     Route::get('account', [AccountController::class, 'show']);
     Route::put('account', [AccountController::class, 'update'])->middleware('throttle:20,1');
 
+    // DPDP: Privacy & Data Settings (same API as the web: App\Http\Controllers\Api\V1\PrivacyController).
+    Route::prefix('privacy')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\V1\PrivacyController::class, 'show']);
+        Route::post('directory', [\App\Http\Controllers\Api\V1\PrivacyController::class, 'directory']);
+        Route::post('requests', [\App\Http\Controllers\Api\V1\PrivacyController::class, 'storeRequest']);
+        Route::post('requests/{id}/withdraw', [\App\Http\Controllers\Api\V1\PrivacyController::class, 'withdraw'])->whereNumber('id');
+    });
+
     Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('count', 'count');
@@ -179,6 +187,18 @@ Route::middleware(['jwt', 'throttle:240,1'])->group(function () use ($perm) {
             Route::post('{id}/decision', 'decide')->whereNumber('id')->middleware($perm('/profile-updates', 'edit'));
         });
 
+        // DPDP Data Requests (same API as the web console).
+        Route::prefix('data-requests')->group(function () use ($perm) {
+            $c = \App\Http\Controllers\Api\V1\Console\DataRequestController::class;
+            Route::get('/', [$c, 'index'])->middleware($perm('/data-requests'));
+            Route::get('{id}', [$c, 'show'])->whereNumber('id')->middleware($perm('/data-requests'));
+            Route::post('{id}', [$c, 'update'])->whereNumber('id')->middleware($perm('/data-requests', 'edit'));
+        });
+
+        // Account Suspend / Revoke (same API as the web console; authorised in AccountStatusService).
+        Route::get('account-status/{id}', [\App\Http\Controllers\Api\V1\Console\AccountStatusController::class, 'show'])->whereNumber('id');
+        Route::post('account-status/{id}', [\App\Http\Controllers\Api\V1\Console\AccountStatusController::class, 'update'])->whereNumber('id');
+
         Route::controller(Console\BookingController::class)->group(function () use ($perm) {
             Route::get('bookings', 'index')->middleware($perm('/bookings'));
             Route::get('bookings/confirmed', 'confirmed')->middleware($perm('/bookings'));
@@ -263,6 +283,7 @@ Route::middleware(['jwt', 'throttle:240,1'])->group(function () use ($perm) {
                 Route::post('newsletter/events/{id}/send', 'send')->whereNumber('id')->middleware([$perm('/newsletter', 'edit'), 'throttle:20,1']);
             });
             Route::get('logs', 'logs')->middleware($perm('/logs'));
+            Route::get('activity-logs', [\App\Http\Controllers\Api\V1\Console\ActivityLogController::class, 'index'])->middleware($perm('/activity-logs'));
             // Each content type checks its own module inside the controller.
             Route::get('cms', 'cmsResources');
             Route::controller(Console\CmsEditController::class)->group(function () {

@@ -91,7 +91,7 @@ class PartnerController extends MobileController
             'options' => [
                 'partner_types' => Profile::TYPES,
                 'social_platforms' => $this->socialPlatforms(),
-                'social_max' => \App\Support\SocialLinks::MAX,
+                'social_max' => config('portal.profile.max_social_links'),
                 'genders' => collect(genderOptions())->map(fn ($l, $v) => ['value' => (string) $v, 'label' => $l])->values(),
                 'states' => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
                 'districts' => DB::table('districts as d')->join('states as s', 's.StateCode', '=', 'd.StateCode')
@@ -134,6 +134,9 @@ class PartnerController extends MobileController
             'pincode' => [$req, 'regex:/^[1-9][0-9]{5}$/'],
             'remove_logo' => ['nullable', 'boolean'],
             'remove_document' => ['nullable', 'boolean'],
+            // DPDP Declaration & Consent (optional here so older app builds keep working; the web requires them).
+            'declaration' => ['nullable', 'boolean'],
+            'privacy' => ['nullable', 'boolean'],
         ] + Profile::organisationRules($final)
           + Profile::documentRules($final, (bool) $profile->document_path && ! $request->boolean('remove_document')), Profile::MESSAGES + [
             'first_name.regex' => 'First name can only contain letters, spaces, dots, hyphens and apostrophes.',
@@ -170,7 +173,7 @@ class PartnerController extends MobileController
                 foreach (['logo' => 'logo_path', 'document' => 'document_path'] as $field => $column) {
                     if ($request->hasFile($field) || $request->boolean("remove_{$field}")) {
                         $old[] = $profile->{$column};
-                        $values[$column] = $request->hasFile($field) ? ($stored[] = Profile::storeUpload($request->file($field))) : null;
+                        $values[$column] = $request->hasFile($field) ? ($stored[] = Profile::storeUpload($request->file($field), $field === 'document')) : null;
                     }
                 }
                 $profile->fill($values);
@@ -192,10 +195,19 @@ class PartnerController extends MobileController
                 ])->save();
             });
         } catch (\Throwable $e) {
-            collect($stored)->each(fn ($p) => Storage::disk('public_uploads')->delete($p));
+            collect($stored)->each(fn ($p) => \App\Support\KycStorage::delete($p));
             throw $e;
         }
-        collect($old)->filter()->each(fn ($p) => Storage::disk('public_uploads')->delete($p));
+        collect($old)->filter()->each(fn ($p) => \App\Support\KycStorage::delete($p));
+
+        // DPDP: log the declaration / Privacy Policy consent when the app sends them.
+        app(\App\Services\ConsentService::class)->record($partner, array_filter([
+            'accuracy' => $request->boolean('declaration') ? true : null,
+            'privacy_notice' => $request->boolean('privacy') ? true : null,
+        ]), \App\Services\ConsentService::SOURCE_PROFILE, $request);
+        if ($request->boolean('privacy') && ! $partner->privacy_accepted_at) {
+            $partner->forceFill(['privacy_accepted_at' => now(), 'policy_version' => config('app.policy_version')])->save();
+        }
         $profile->refresh();
 
         return $this->ok($this->profilePayload($profile, $partner->refresh()->loadMissing('role')), $profile->completed_at
@@ -235,6 +247,12 @@ class PartnerController extends MobileController
                 'mobile_verified' => (bool) ($u->mobile_verified_at && $u->mobile),
             ],
             'social_links' => \App\Support\SocialLinks::normalize($p->social_links ?? []),
+            // DPDP Declaration & Consent as last given (consent log).
+            'consents' => (function () use ($u) {
+                $c = app(\App\Services\ConsentService::class)->current($u->id);
+
+                return ['declaration' => $c['accuracy'] ?? false, 'privacy' => $c['privacy_notice'] ?? (bool) $u->privacy_accepted_at];
+            })(),
             // Read-only fields: State / UT and District given at registration.
             'location_locked' => array_keys(RegisteredLocation::locked($u)),
             'completion' => $p->completion(),
@@ -265,7 +283,7 @@ class PartnerController extends MobileController
             ->leftJoin('artist_registrations as ar', fn ($j) => $j->on('ar.user_id', '=', 'u.id')->where('u.role_id', 5))
             ->leftJoin('artist_group_details as ag', fn ($j) => $j->on('ag.user_id', '=', 'u.id')->where('u.role_id', 6))
             ->leftJoin('artist_institution_details as ai', fn ($j) => $j->on('ai.user_id', '=', 'u.id')->where('u.role_id', 7))
-            ->whereIn('u.role_id', array_values(self::TYPES))->where('u.active', 1)
+            ->whereIn('u.role_id', array_values(self::TYPES))->where('u.active', 1)->where(fn ($q) => \App\Support\AccountStatus::visible($q, 'u'))
             ->when(($f['accreditation'] ?? 'accredited') === 'accredited',
                 fn ($w) => $w->where('u.verified_status', 1), fn ($w) => $w->whereIn('u.verified_status', [0, 1]))
             ->where(fn ($w) => $w->whereNotNull('ar.id')->orWhereNotNull('ag.id')->orWhereNotNull('ai.id'))
@@ -302,7 +320,7 @@ class PartnerController extends MobileController
         $info = $this->bookings->artistInfo([$id])[$id] ?? null;
         abort_unless($info && in_array($info['role_id'], self::TYPES, true), 404, 'Artist not found.');
         $user = User::query()->where('id', $id)->where('active', 1)->first();
-        abort_unless($user, 404, 'Artist not found.');
+        abort_unless($user && \App\Support\AccountStatus::effective($user) === 'active', 404, 'Artist not found.');
 
         $engagements = BookingMatch::query()->join('booking_requirements as r', 'r.id', '=', 'booking_matches.requirement_id')
             ->where('r.organisation_id', $partner->id)->where('booking_matches.artist_id', $id)

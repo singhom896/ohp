@@ -1,3 +1,5 @@
+import { CONSOLE_BASE } from "@/lib/console-base";
+
 /** roles.role_id values in the Laravel database. */
 export const ROLES = {
   SUPER_ADMIN: 1,
@@ -11,6 +13,8 @@ export const ROLES = {
   ARTIST_INSTITUTION: 7,
   /** ZCC / Akademi Nodal Officer. */
   NODAL_AGENCY: 8,
+  /** Cultural Centre approver (CCRT, Kalakshetra, NSD, SNA): works as a ZCC account. */
+  CULTURAL_CENTRE: 12,
   /** Hotels, wedding / event / festival organisers, corporates, cultural institutions, government departments. */
   ENGAGEMENT_PARTNER: 11,
 } as const;
@@ -23,7 +27,7 @@ type ProtectedRoute = {
 };
 
 /** Staff roles that use the admin console (Laravel /cp panel). */
-export const CONSOLE_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MINISTRY, ROLES.DEPARTMENT, ROLES.NODAL_AGENCY] as const;
+export const CONSOLE_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MINISTRY, ROLES.DEPARTMENT, ROLES.NODAL_AGENCY, ROLES.CULTURAL_CENTRE] as const;
 
 /** Artist / Group accounts: Individual Artist, Artist Group, Organisation / Institute. */
 export const ARTIST_ROLES = [ROLES.ARTIST, ROLES.ARTIST_GROUP, ROLES.ARTIST_INSTITUTION] as const;
@@ -37,32 +41,34 @@ export const PARTNER_ROLES = [ROLES.ENGAGEMENT_PARTNER] as const;
  * Laravel API checks the role and module permission again on every call.
  */
 export const PROTECTED_ROUTES: readonly ProtectedRoute[] = [
-  { prefix: "/admin", roles: CONSOLE_ROLES },
-  { prefix: "/artist", roles: ARTIST_ROLES },
-  { prefix: "/partner", roles: PARTNER_ROLES },
+  // Every page after login, whatever the role; proxy.ts opens the role's own folder.
+  { prefix: CONSOLE_BASE, roles: [...CONSOLE_ROLES, ...ARTIST_ROLES, ...PARTNER_ROLES] },
   // Ministry of Culture design console (static mock-up screens).
   { prefix: "/ministry", roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MINISTRY, ROLES.DEPARTMENT] },
 ];
 
 /** Where each role lands after login. Roles without a dashboard yet go to the home page. */
-const ROLE_HOME: Partial<Record<number, string>> = {
-  ...Object.fromEntries(CONSOLE_ROLES.map((r) => [r, "/admin/dashboard"])),
-  ...Object.fromEntries(ARTIST_ROLES.map((r) => [r, "/artist/dashboard"])),
-  ...Object.fromEntries(PARTNER_ROLES.map((r) => [r, "/partner/dashboard"])),
-};
+const ROLE_HOME: Partial<Record<number, string>> = Object.fromEntries(
+  [...CONSOLE_ROLES, ...ARTIST_ROLES, ...PARTNER_ROLES].map((r) => [r, `${CONSOLE_BASE}/dashboard`])
+);
 
-export type ConsoleBase = "/admin" | "/artist" | "/partner";
+/** Folders under app/(dashboard), one per console. Never part of a link: the URL prefix is CONSOLE_BASE. */
+export const CONSOLE_FOLDERS = ["admin", "artist", "partner"] as const;
+export type ConsoleFolder = (typeof CONSOLE_FOLDERS)[number];
 
-/**
- * URL prefix of the console a role uses. Sidebar links are the Laravel module
- * page_urls ("/art-forms") under this prefix ("/admin/art-forms").
- */
-export function consoleBaseFor(roleId: number | undefined): ConsoleBase | null {
+/** The folder whose pages a role sees under CONSOLE_BASE. */
+export function consoleFolderFor(roleId: number | undefined): ConsoleFolder | null {
   if (roleId === undefined) return null;
-  if ((CONSOLE_ROLES as readonly number[]).includes(roleId)) return "/admin";
-  if ((ARTIST_ROLES as readonly number[]).includes(roleId)) return "/artist";
-  if ((PARTNER_ROLES as readonly number[]).includes(roleId)) return "/partner";
+  if ((CONSOLE_ROLES as readonly number[]).includes(roleId)) return "admin";
+  if ((ARTIST_ROLES as readonly number[]).includes(roleId)) return "artist";
+  if ((PARTNER_ROLES as readonly number[]).includes(roleId)) return "partner";
   return null;
+}
+
+/** A console folder typed as the URL ("/artist/dashboard"): not a page, unless it is CONSOLE_BASE itself. */
+export function isConsoleFolderPath(pathname: string): boolean {
+  const first = `/${pathname.split("/")[1]}`;
+  return first !== CONSOLE_BASE && CONSOLE_FOLDERS.some((f) => first === `/${f}`);
 }
 
 export function findProtectedRoute(pathname: string): ProtectedRoute | undefined {

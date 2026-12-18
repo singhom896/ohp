@@ -71,7 +71,7 @@ class AuthController extends Controller
         // reached only through the owner's login (POST auth/switch-account).
         $query = User::with('role')->whereNull('owner_user_id');
         $isEmail
-            ? $query->whereRaw('LOWER(email) = ?', [mb_strtolower($login)])
+            ? $query->where('email', mb_strtolower($login)) // DPDP: matched through users.email_hash
             : $query->where('mobile', $login);
 
         // mobile is not unique in the users table; refuse to guess.
@@ -188,6 +188,9 @@ class AuthController extends Controller
             'password'        => ['required', 'string', 'max:72', 'confirmed', PasswordRules::min(8)->letters()->numbers()],
             'terms'           => ['accepted'],
             'privacy'         => ['accepted'],
+            // DPDP: accuracy declaration (separate checkbox) and the optional public directory consent (artists).
+            'declaration'     => ['accepted'],
+            'public_profile'  => ['nullable', 'boolean'],
             // Location, same rules as the My Profile / Organisation Profile forms, so the
             // account is mapped to its Zonal Cultural Centre from day one.
             'state_id'        => ['required', 'integer', Rule::exists('states', 'id')],
@@ -242,7 +245,8 @@ class AuthController extends Controller
             'mobile_otp_token.required'  => 'Please verify your mobile number with the OTP.',
             'password.confirmed'         => 'Password and Confirm Password must match.',
             'terms.accepted'             => 'Please accept the Terms & Conditions and the Privacy Policy.',
-            'privacy.accepted'           => 'Please accept the Terms & Conditions and the Privacy Policy.',
+            'privacy.accepted'           => 'Please consent to the processing of your personal data as described in the Privacy Policy.',
+            'declaration.accepted'       => 'Please confirm that the information you have provided is accurate.',
             'state_id.required'          => 'Please select the State / UT.',
             'state_id.exists'            => 'Please select a valid State / UT.',
             'district_id.required'       => 'Please select the district.',
@@ -303,9 +307,14 @@ class AuthController extends Controller
             throw $e;
         }
 
+        // DPDP: consent given on the registration form (always logged).
+        app(\App\Services\ConsentService::class)->record($user, ['terms' => true, 'privacy_notice' => true, 'accuracy' => true]
+            + ($type === 'partner' ? [] : ['public_directory' => $request->boolean('public_profile')]),
+            \App\Services\ConsentService::SOURCE_REGISTRATION, $request, force: true);
+
         return $this->success(
             ['user' => $this->userPayload($user->load('role'))],
-            'Your Opportunity Hub account has been created successfully.',
+            'Your '.config('portal.name').' account has been created successfully.',
             201
         );
     }

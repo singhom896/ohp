@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ArtistProfileService;
+use App\Services\ConsentService;
 use App\Services\ArtistRevisionService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
@@ -76,9 +77,14 @@ class ArtistProfileController extends Controller
             }
         } catch (Throwable $e) {
             foreach ($stored as $path) {
-                Storage::disk('public_uploads')->delete($path);
+                \App\Support\KycStorage::delete($path); // private KYC disk or public_uploads
             }
             throw $e;
+        }
+
+        // DPDP: log the declaration / consents the artist gave with this save (not for drafts).
+        if ($action !== 'draft') {
+            app(ConsentService::class)->record($user, ConsentService::fromProfileValues($snapshot['values'], $snapshot['type']), ConsentService::SOURCE_PROFILE, $request);
         }
 
         $message = match (true) {

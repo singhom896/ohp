@@ -17,11 +17,13 @@ import { Pagination } from "../ui/DataTable";
 import { ErrorBox, Loader } from "../ui/PageHeader";
 import PageBand from "../ui/PageBand";
 import Chips from "../ui/Chips";
-import { confirmAction, confirmDelete, failure, deleted, success } from "../ui/alerts";
+import { confirmAction, confirmRemove, failure, success } from "../ui/alerts";
 import { switchAccount } from "@/lib/auth/switch-account";
 import { TextInput } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import type { Meta } from "./bookings";
+import { CONSOLE_BASE } from "@/lib/console-base";
+import { MINISTRY_NAME, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 // ================================================================ notifications
 
@@ -29,7 +31,7 @@ type Notice = { id: number; title: string; body: string | null; url: string | nu
 
 /** /artist/notifications and /partner/notifications */
 export function Notifications() {
-  const { base } = useConsole();
+  const { base, console: folder } = useConsole();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
   const { data, error, loading, setData } = useApiData<{ items: Notice[]; meta: Meta; unread: number }>(`/notifications?page=${page}${unreadOnly ? "&unread=1" : ""}`);
@@ -58,7 +60,7 @@ export function Notifications() {
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
       <PageBand title="Notifications" icon="bi-bell"
-        subtitle={base === "/partner" ? "Artist responses, bookings and messages about your account." : "Booking requests, opportunities and messages about your account."} />
+        subtitle={folder === "partner" ? "Artist responses, bookings and messages about your account." : "Booking requests, opportunities and messages about your account."} />
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div className="form-check form-switch">
           <input className="form-check-input" type="checkbox" role="switch" id="nt-unread" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} />
@@ -224,10 +226,10 @@ export function GroupMembers() {
   const { data, error, loading, reload } = useApiData<MemberData>("/artist/group-members");
 
   async function remove(m: Member) {
-    if (!(await confirmDelete(`${m.name} from the group`))) return;
+    if (!(await confirmRemove("Remove this member?", `${m.name} will be removed from your group. You can add this artist again later.`))) return;
     try {
       const res = await http.delete(`/artist/group-members/${m.id}`);
-      await deleted(res.message);
+      await success(res.message, "Removed!");
       reload();
     } catch (e) {
       await failure(e);
@@ -288,7 +290,7 @@ export function MyGroups() {
   const [opening, setOpening] = useState<number | null>(null);
   const canCreate = can("/my-groups", "create") && (data ? data.items.length < data.max : true);
 
-  async function open(id: number, landing = "/artist/dashboard") {
+  async function open(id: number, landing = `${CONSOLE_BASE}/dashboard`) {
     setOpening(id);
     try {
       await switchAccount(id, landing);
@@ -308,7 +310,7 @@ export function MyGroups() {
       setName("");
       reload();
       const go = await confirmAction("Group created!", `${res.message} Open "${res.data.group.name}" now?`, "Yes, open group", "success");
-      if (go) await open(res.data.group.id, "/artist/profile");
+      if (go) await open(res.data.group.id, `${CONSOLE_BASE}/profile`);
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) setErrors(ex.errors);
       else await failure(ex);
@@ -356,7 +358,7 @@ export function MyGroups() {
                       <td><span className={`badge ${cls}`}>{label}</span></td>
                       <td className="small">{g.created_at ? formatDate(g.created_at) : "—"}</td>
                       <td>
-                        <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" disabled={opening !== null} onClick={() => open(g.id, g.profile_completed ? "/artist/dashboard" : "/artist/profile")}>
+                        <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" disabled={opening !== null} onClick={() => open(g.id, g.profile_completed ? `${CONSOLE_BASE}/dashboard` : `${CONSOLE_BASE}/profile`)}>
                           <i className="bi bi-box-arrow-in-right me-1" />{opening === g.id ? "Opening…" : "Open Group"}
                         </button>
                       </td>
@@ -389,7 +391,7 @@ export function RegistrationCard() {
   const flip = () => setBack((b) => !b);
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
-      <PageBand title="Digital Registration Card" icon="bi-person-vcard" subtitle="Your Opportunity Hub identity card. Print it or save it as a PDF." />
+      <PageBand title="Digital Registration Card" icon="bi-person-vcard" subtitle={`Your ${SITE_NAME} identity card. Print it or save it as a PDF.`} />
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : data && (
         <>
@@ -407,8 +409,8 @@ export function RegistrationCard() {
               <header className="rc-head">
                 <img className="rc-logo" src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
                 <div>
-                  <b className="rc-brand">Opportunity Hub</b>
-                  <small className="rc-tag">For Indian Artists</small>
+                  <b className="rc-brand">{SITE_NAME}</b>
+                  <small className="rc-tag">{SITE_TAGLINE}</small>
                 </div>
                 <div className="rc-side">
                   <span className="rc-type">{data.type}</span>
@@ -428,17 +430,17 @@ export function RegistrationCard() {
                 </dl>
               </div>
               <footer className="rc-foot">
-                <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}{data.valid ? ", Ministry of Culture" : ""}</span>
+                <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}{data.valid ? `, ${MINISTRY_NAME}` : ""}</span>
               </footer>
             </article>
             <article className={`rc-card rc-back rc-kind-${data.type_key ?? "individual"}${data.valid ? "" : " pending"}`} aria-hidden={!back}>
               <header className="rc-back-head">
                 <span className="rc-back-logo"><img src="/assets/console/oh-mark.png" alt="" width={46} height={50} /></span>
-                <b>Opportunity Hub</b>
-                <small>For Indian Artists</small>
+                <b>{SITE_NAME}</b>
+                <small>{SITE_TAGLINE}</small>
               </header>
               <ul>
-                <li>This card is issued digitally to <b>{data.name}</b> on registration with Opportunity Hub.</li>
+                <li>This card is issued digitally to <b>{data.name}</b> on registration with {SITE_NAME}.</li>
                 <li>It is valid only while the registration is active and verified.</li>
                 <li>It is personal to the registered account and cannot be transferred.</li>
                 <li>Check the registration on the public profile before relying on this card.</li>

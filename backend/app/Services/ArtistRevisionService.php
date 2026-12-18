@@ -245,7 +245,7 @@ class ArtistRevisionService
             $name = $this->artistName($user, $revision->snapshot);
             $status = 'Pending ZCC Review';
             $this->email->send((string) $user->email, ArtistProfileUpdateSubmittedMail::class,
-                [$name, $user->regno, (int) $revision->revision_number, $label, $status, $this->frontend('/artist/application'), $revision->submitted_at],
+                [$name, $user->regno, (int) $revision->revision_number, $label, $status, \App\Support\ConsoleUrl::to('/application'), $revision->submitted_at],
                 (bool) config('mail_notifications.artist_profile_submission', true));
 
             // Only the ZCC(s) whose member States / UTs include the artist's State.
@@ -258,7 +258,7 @@ class ArtistRevisionService
                 $this->email->send((string) $officer->email, ZccArtistProfileActionMail::class, [
                     $officer->full_name ?: 'Nodal Officer', $user->regno, $name, $typeLabel, $label, $status,
                     (int) $revision->revision_number, \App\Support\MailDate::format($revision->submitted_at) ?? '',
-                    $this->frontend('/admin/profile-updates/review?id='.$revision->id),
+                    \App\Support\ConsoleUrl::to('/profile-updates/review?id='.$revision->id),
                 ], (bool) config('mail_notifications.zcc_profile_action', true));
             }
         } catch (Throwable $e) {

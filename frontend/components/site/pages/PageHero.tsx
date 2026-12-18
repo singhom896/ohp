@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE_NAME } from "@/lib/site";
 
 /**
  * Page header of the public website (menu pages and CMS content pages):
@@ -33,7 +34,7 @@ export default function PageHero({
           ))}
           <span aria-hidden="true">/</span>
           <span aria-current="page">{title}</span>
-          <span className="site-hero-tag">Opportunity Hub</span>
+          <span className="site-hero-tag">{SITE_NAME}</span>
         </nav>
         <h1>{title}</h1>
         <span className="site-hero-bar" aria-hidden="true" />

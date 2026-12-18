@@ -20,7 +20,7 @@ class NewsletterEventMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Upcoming Event: '.$this->details['title'].' - Opportunity Hub');
+        return new Envelope(subject: 'Upcoming Event: '.$this->details['title'].' - '.config('portal.name'));
     }
 
     public function content(): Content

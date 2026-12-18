@@ -228,9 +228,14 @@ class ArtistController extends MobileController
             }
         } catch (Throwable $e) {
             foreach ($stored as $path) {
-                Storage::disk('public_uploads')->delete($path);
+                \App\Support\KycStorage::delete($path); // private KYC disk or public_uploads
             }
             throw $e;
+        }
+
+        // DPDP: log the declaration / consents given with this save (not for drafts).
+        if ($action !== 'draft') {
+            app(\App\Services\ConsentService::class)->record($user, \App\Services\ConsentService::fromProfileValues($snapshot['values'], $snapshot['type']), \App\Services\ConsentService::SOURCE_PROFILE, $request);
         }
 
         $message = match (true) {
@@ -297,7 +302,7 @@ class ArtistController extends MobileController
             'attempts' => \App\Support\RegistrationAttempts::state($user),
             'zcc_name' => ZccScope::nameFor($user),
             'social_platforms' => $this->socialPlatforms(),
-            'social_max' => \App\Support\SocialLinks::MAX,
+            'social_max' => config('portal.profile.max_social_links'),
             'labels' => collect($this->profiles->fieldLabels($type))->map(fn ($l, $k) => ['field' => $k, 'label' => $l[0], 'section' => $l[1]])->values(),
             'file_labels' => $this->profiles->fileLabels($type),
         ] + $this->profiles->formPayload($snapshot, fn (?string $p) => $this->uploadUrl($p));
@@ -316,7 +321,7 @@ class ArtistController extends MobileController
         $zcc = null;
         if ($status === 1) {
             $zccId = ! empty($approval?->created_by)
-                ? DB::table('users')->where('id', $approval->created_by)->where('role_id', ZccScope::ROLE)->value('zcc_id') : null;
+                ? DB::table('users')->where('id', $approval->created_by)->whereIn('role_id', ZccScope::ROLES)->value('zcc_id') : null;
             $zcc = ($zccId ? ZonalCulturalCentre::query()->whereKey($zccId)->value('name') : null)
                 ?? ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($user))->orderBy('position')->value('name');
         }

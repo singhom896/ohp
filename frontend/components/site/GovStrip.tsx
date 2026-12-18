@@ -1,6 +1,7 @@
 import Image from "next/image";
 import emblem from "@/assets/images/emblem.jpg";
 import GovTools from "./GovTools";
+import { GOVERNMENT_NAME, GOVERNMENT_NAME_HI, MINISTRY_NAME, MINISTRY_NAME_HI } from "@/lib/site";
 
 export default function GovStrip() {
   return (
@@ -9,8 +10,8 @@ export default function GovStrip() {
         <div className="gov-identity">
           <Image src={emblem} alt="Govt. of India" className="emblem" width={40} height={40} priority />
           <div>
-            <strong>Government of India | Ministry of Culture</strong>
-            <small>भारत सरकार | संस्कृति मंत्रालय</small>
+            <strong>{GOVERNMENT_NAME} | {MINISTRY_NAME}</strong>
+            <small>{GOVERNMENT_NAME_HI} | {MINISTRY_NAME_HI}</small>
           </div>
         </div>
         <GovTools />

@@ -27,7 +27,7 @@ trait ConsoleScope
 
     protected function isNodal(): bool
     {
-        return $this->roleId() === 8;
+        return in_array($this->roleId(), \App\Support\ZccScope::ROLES, true);
     }
 
     /** Nodal users must be linked to a country; returns that country id. */
@@ -74,6 +74,11 @@ trait ConsoleScope
     /** URL for a path stored on the `public_uploads` disk (public/uploads). */
     protected function uploadUrl(?string $path): ?string
     {
+        // DPDP: KYC documents are private: a signed link for a verifier / the owner, else null.
+        if (\App\Support\KycStorage::isKyc($path)) {
+            return \App\Support\KycStorage::url($path);
+        }
+
         return $path ? $this->fileUrl('uploads/' . ltrim($path, '/')) : null;
     }
 }

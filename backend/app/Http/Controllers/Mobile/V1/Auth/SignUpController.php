@@ -67,15 +67,15 @@ class SignUpController extends MobileController
             'organisation_types' => self::ORGANISATION_TYPES,
             'partner_types' => EngagementPartnerProfile::TYPES,
             'social_platforms' => $this->socialPlatforms(),
-            'social_max' => \App\Support\SocialLinks::MAX,
+            'social_max' => config('portal.profile.max_social_links'),
             'states' => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
             'districts' => DB::table('districts as d')->join('states as s', 's.StateCode', '=', 'd.StateCode')
                 ->orderBy('d.DistrictName')->get(['d.id', 's.id as state_id', 'd.DistrictName as name']),
             'policy_version' => (string) config('app.policy_version'),
             'email_otp_enabled' => OtpService::enabled('email'),
             'mobile_otp_enabled' => OtpService::enabled('mobile'),
-            'otp_minutes' => OtpService::OTP_MINUTES,
-            'resend_seconds' => OtpService::RESEND_SECONDS,
+            'otp_minutes' => config('portal.otp.minutes'),
+            'resend_seconds' => config('portal.otp.resend_seconds'),
         ]);
     }
 
@@ -233,8 +233,12 @@ class SignUpController extends MobileController
             throw $e;
         }
 
+        // DPDP: consent given on the registration form (always logged).
+        app(\App\Services\ConsentService::class)->record($user, ['terms' => true, 'privacy_notice' => true],
+            \App\Services\ConsentService::SOURCE_REGISTRATION, $request, force: true);
+
         return $this->ok(['user' => AuthController::userPayload($user->load('role'))],
-            'Your Opportunity Hub account has been created successfully. Please sign in.', 201);
+            'Your '.config('portal.name').' account has been created successfully. Please sign in.', 201);
     }
 
     public function forgotPassword(Request $request): JsonResponse
@@ -244,7 +248,7 @@ class SignUpController extends MobileController
             'email.email' => 'Please enter a valid email address.',
         ] + MobileCaptcha::messages());
 
-        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['email']))])->first();
+        $user = User::query()->where('email', mb_strtolower(trim($data['email'])))->first(); // DPDP: via users.email_hash
         if (! $user) {
             return $this->ok(null, self::GENERIC_SENT);
         }

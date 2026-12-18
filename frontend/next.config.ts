@@ -1,4 +1,15 @@
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
+
+// URL prefix of the pages after login (lib/console-base.ts). Stop here if it is
+// not one plain word or would hide a page of the public site.
+const consoleBase = (process.env.NEXT_PUBLIC_CONSOLE_BASE || "admin").trim().replace(/^\/+|\/+$/g, "");
+const siteDir = path.join(process.cwd(), "app", "(site)");
+const taken = ["api", "ministry", "assets", "about-us", "contact-us", "help-centre", "faq", ...(existsSync(siteDir) ? readdirSync(siteDir) : [])];
+if (!/^[a-z0-9][a-z0-9-]*$/.test(consoleBase) || taken.includes(consoleBase)) {
+  throw new Error(`NEXT_PUBLIC_CONSOLE_BASE="${consoleBase}" cannot be used: use small letters, digits or "-", and not the address of an existing page (${taken.filter((t) => !t.includes(".")).join(", ")}).`);
+}
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -6,7 +17,8 @@ const nextConfig: NextConfig = {
   // default. Without this, opening the site via the LAN IP renders the HTML but
   // never hydrates, so onClick handlers (e.g. the /register cards) do nothing.
   // Dev-only; ignored by `next build` / `next start`.
-  allowedDevOrigins: ["192.168.56.1", "192.168.*.*", "10.*.*.*"],
+  // OHP_DEV_ORIGINS in .env.local: hosts or patterns, separated by commas.
+  allowedDevOrigins: (process.env.OHP_DEV_ORIGINS || "192.168.*.*,10.*.*.*").split(",").map((h) => h.trim()).filter(Boolean),
   experimental: {
     agentFeedback: true,
   },

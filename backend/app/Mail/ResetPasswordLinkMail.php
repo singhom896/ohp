@@ -21,7 +21,7 @@ class ResetPasswordLinkMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - Reset your password');
+        return new Envelope(subject: config('portal.name').' - Reset your password');
     }
 
     public function content(): Content

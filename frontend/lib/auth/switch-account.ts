@@ -3,8 +3,9 @@
 // replaced by /api/auth/switch-account; the page is then fully reloaded so the
 // console menu, permissions and auth state all come from the new account.
 import { ApiError } from "@/lib/api/client";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
-export async function switchAccount(accountId: number, landing = "/artist/dashboard"): Promise<void> {
+export async function switchAccount(accountId: number, landing = `${CONSOLE_BASE}/dashboard`): Promise<void> {
   const res = await fetch("/api/auth/switch-account", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },

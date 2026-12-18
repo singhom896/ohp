@@ -31,7 +31,7 @@ abstract class MobileController extends Controller
         return match (true) {
             in_array($roleId, self::ARTIST_ROLES, true) => 'artist',
             $roleId === self::PARTNER_ROLE => 'partner',
-            $roleId === self::ZCC_ROLE => 'zcc',
+            in_array($roleId, \App\Support\ZccScope::ROLES, true) => 'zcc', // ZCC and Cultural Centre
             in_array($roleId, self::STAFF_ROLES, true) => 'admin',
             default => 'unsupported',
         };
@@ -119,6 +119,11 @@ abstract class MobileController extends Controller
     /** URL for a path on the public_uploads disk. */
     protected function uploadUrl(?string $path): ?string
     {
+        // DPDP: KYC documents are private: a signed link for a verifier / the owner, else null.
+        if (\App\Support\KycStorage::isKyc($path)) {
+            return \App\Support\KycStorage::url($path);
+        }
+
         return $path ? $this->fileUrl('uploads/'.ltrim($path, '/')) : null;
     }
 

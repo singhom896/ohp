@@ -4,10 +4,12 @@
 // (backend/views/backend/users/profile.blade.php) and Change Password
 // (users/changePassword.blade.php). Available to every role.
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
+import { CONSOLE_BASE } from "@/lib/console-base";
 import { useApiData } from "../crud/useApi";
 import { GENDER_OPTIONS } from "../crud/common";
 import { Loader } from "../ui/PageHeader";
@@ -116,6 +118,7 @@ const PROFILE_FIELDS = ["firstname", "lastname", "gender", "email", "mobile", "d
 
 export function ProfilePage() {
   const { data, loading, reload } = useApiData<ProfileData>("/console/profile");
+  const router = useRouter();
   const { verify } = useAuth();
   const [values, setValues] = useState<Record<string, string> | null>(null);
   const s = useSubmit();
@@ -148,8 +151,9 @@ export function ProfilePage() {
             const ok = await s.run(() => http.put("/console/profile", { ...v, region_id: v.region_id || null }));
             if (!ok) return;
             verify(); // refresh the name shown in the top bar
-            await reload(); // "unsaved changes" compares with the saved values
+            await reload(); // the form shows the saved values when it is opened again
             setValues(null);
+            router.push(`${CONSOLE_BASE}/dashboard`);
           }}
         >
           <FormSection

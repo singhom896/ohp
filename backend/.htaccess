@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Security / DPDP: never serve dotfiles (.env, .git ...) or storage/
+    # (private KYC documents, logs) when this folder is the web root.
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule ^storage(/|$) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

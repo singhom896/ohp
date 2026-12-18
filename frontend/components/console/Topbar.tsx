@@ -12,8 +12,9 @@ import { useConsole } from "@/context/ConsoleContext";
 import { http } from "@/lib/api/http";
 import { switchAccount } from "@/lib/auth/switch-account";
 import { failure } from "./ui/alerts";
+import { MINISTRY_NAME, MINISTRY_NAME_HI, NOTIFICATION_POLL_MS, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
-/** Unread in-app notifications; refreshed on navigation and every 2 minutes. */
+/** Unread in-app notifications; refreshed on navigation and every NOTIFICATION_POLL_MS. */
 function useUnreadCount(enabled: boolean): number {
   const pathname = usePathname();
   const [count, setCount] = useState(0);
@@ -22,7 +23,7 @@ function useUnreadCount(enabled: boolean): number {
     let off = false;
     const load = () => http.get<{ unread: number }>("/notifications/count").then((r) => !off && setCount(r.data.unread)).catch(() => {});
     const first = window.setTimeout(load, 0);
-    const timer = window.setInterval(load, 120_000);
+    const timer = window.setInterval(load, NOTIFICATION_POLL_MS);
     return () => { off = true; window.clearTimeout(first); window.clearInterval(timer); };
   }, [enabled, pathname]);
   return enabled ? count : 0;
@@ -77,8 +78,8 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
         <img className="oh-emblem" src="/assets/console/emblem-white.png" alt="State Emblem of India" width={62} height={76} />
         <span className="oh-gov-text">
           {/* <small>Government of India</small> */}
-          <strong>Ministry of Culture</strong>
-          <span lang="hi">संस्कृति मंत्रालय</span>
+          <strong>{MINISTRY_NAME}</strong>
+          <span lang="hi">{MINISTRY_NAME_HI}</span>
         </span>
       </div>
 
@@ -97,12 +98,12 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
           <i className="bi bi-list" aria-hidden="true" />
         </button>
 
-        <Link className="oh-brand" href="/" target="_blank" aria-label="Opportunity Hub home (opens in a new tab)">
+        <Link className="oh-brand" href="/" target="_blank" aria-label={`${SITE_NAME} home (opens in a new tab)`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small static mark */}
           <img src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
           <span>
-            <strong className="oh-brand-name">Opportunity Hub</strong>
-            <span className="oh-brand-tag">FOR INDIAN ARTISTS</span>
+            <strong className="oh-brand-name">{SITE_NAME}</strong>
+            <span className="oh-brand-tag">{SITE_TAGLINE.toUpperCase()}</span>
           </span>
         </Link>
 

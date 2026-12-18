@@ -9,6 +9,7 @@ use App\Models\BookingMatch;
 use App\Models\BookingRequirement as Requirement;
 use App\Models\User;
 use App\Services\BookingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,7 @@ use Illuminate\Validation\Rule;
  *   tab history   Engagement History       completed / cancelled bookings and past events
  *
  *   GET  /artist/opportunities?tab=…            (+ counts of every tab)
+ *        tab open also takes search, state_id, art_form_id, date_from, date_to and returns the filter options
  *   GET  /artist/opportunities/{id}             opportunity (by id) + my response / booking / feedback
  *   POST /artist/opportunities/{id}/interest    { interest: interested|not_available, note }  (accept / decline)
  *   POST /artist/opportunities/{id}/save        { saved: bool }
@@ -48,7 +50,15 @@ class OpportunityController extends Controller
     {
         $artist = $this->artist($request);
         $this->bookings->autoComplete();
-        $f = $request->validate(['tab' => ['nullable', Rule::in(array_keys(self::TAB_MODULES))], 'page' => ['nullable', 'integer', 'min:1']]);
+        $f = $request->validate([
+            'tab'         => ['nullable', Rule::in(array_keys(self::TAB_MODULES))],
+            'page'        => ['nullable', 'integer', 'min:1'],
+            'search'      => ['nullable', 'string', 'max:100'],
+            'state_id'    => ['nullable', 'integer'],
+            'art_form_id' => ['nullable', 'integer'],
+            'date_from'   => ['nullable', 'date'],
+            'date_to'     => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
         $tab = $f['tab'] ?? 'open';
         $today = now()->toDateString();
 
@@ -69,7 +79,11 @@ class OpportunityController extends Controller
 
         $counts = collect($tabs)->map(fn ($fn) => $fn(clone $base)->count())->all();
         $order = in_array($tab, ['open', 'requests', 'bookings', 'saved'], true) ? 'asc' : 'desc';
-        $page = $tabs[$tab](clone $base)->select('booking_matches.*')->orderBy('r.event_date', $order)
+        $list = $tabs[$tab](clone $base);
+        if ($tab === 'open') {
+            $this->filter($list, $f);
+        }
+        $page = $list->select('booking_matches.*')->orderBy('r.event_date', $order)
             ->paginate(12, ['*'], 'page', (int) ($f['page'] ?? 1));
         $reqs = Requirement::query()->whereIn('id', collect($page->items())->pluck('requirement_id'))->get()->keyBy('id');
 
@@ -80,7 +94,7 @@ class OpportunityController extends Controller
             ])->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
             'counts' => $counts,
-        ]);
+        ] + ($tab === 'open' ? ['options' => collect($this->bookings->options())->only(['states', 'art_forms'])] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -135,6 +149,25 @@ class OpportunityController extends Controller
         $m->update(['saved_at' => $saved ? now() : null]);
 
         return $this->success($this->bookings->matchState($m->fresh()), $saved ? 'Opportunity saved.' : 'Removed from saved opportunities.');
+    }
+
+    /** Find Opportunities filters (search covers title, reference, organiser, venue and city). */
+    private function filter(Builder $q, array $f): void
+    {
+        $q->when($f['state_id'] ?? null, fn ($w, $s) => $w->where('r.state_id', $s))
+            // Any artist / group row of the opportunity asks for this art form.
+            ->when($f['art_form_id'] ?? null, fn ($w, $a) => $w->whereExists(fn ($s) => $s->from('booking_requirement_slots as bs')
+                ->whereColumn('bs.requirement_id', 'r.id')->whereRaw('bs.art_form_ids @> ?::jsonb', [json_encode([(int) $a])])))
+            ->when($f['date_from'] ?? null, fn ($w, $d) => $w->whereDate('r.event_date', '>=', $d))
+            ->when($f['date_to'] ?? null, fn ($w, $d) => $w->whereDate('r.event_date', '<=', $d))
+            ->when($f['search'] ?? null, fn ($w, $s) => $w
+                ->leftJoin('artist_institution_details as ai', 'ai.user_id', '=', 'r.organisation_id')
+                ->leftJoin('engagement_partner_profiles as ep', 'ep.user_id', '=', 'r.organisation_id')
+                ->where(function ($x) use ($s) {
+                    foreach (['r.title', 'r.reference', 'r.venue', 'r.city', 'ai.institution_name', 'ep.organisation_name'] as $column) {
+                        $x->orWhere($column, 'ilike', "%{$s}%");
+                    }
+                }));
     }
 
     private function artist(Request $request): User

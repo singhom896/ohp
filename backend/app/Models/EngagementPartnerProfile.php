@@ -98,13 +98,18 @@ class EngagementPartnerProfile extends Model
         'document.required'       => 'Please upload the supporting document.',
         'document.mimes'          => 'The document must be a PDF, JPG or PNG file.',
         'document.max'            => 'The document may not be larger than 5 MB.',
-        'social_links.max'        => 'You can add up to ' . SocialLinks::MAX . ' social media links.',
+        'social_links.max'        => 'You can add up to :max social media links.',
     ];
 
-    /** Stores an organisation logo / document upload (public_uploads/partners). */
-    public static function storeUpload(UploadedFile $file): string
+    /**
+     * Stores an organisation logo (public_uploads/partners) or, with $private,
+     * the supporting (KYC) document on the private disk (DPDP).
+     */
+    public static function storeUpload(UploadedFile $file, bool $private = false): string
     {
-        return $file->store('partners', 'public_uploads');
+        return $private
+            ? \App\Support\KycStorage::store($file, 'partner-documents')
+            : $file->store('partners', 'public_uploads');
     }
 
     protected $fillable = [

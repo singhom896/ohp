@@ -32,9 +32,8 @@ import { FileInput, FormErrorNote, MultiSelect, SelectInput, TextArea, TextInput
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import SearchSelect from "@/components/common/SearchSelect";
 import ArtistPickerDialog, { type PickedArtist } from "./artist-picker";
-
-/** Invite only: preferred artists picked in the form (BookingRequirement::MAX_SELECTED_ARTISTS). */
-const MAX_PICKED = 5;
+import { CONSOLE_BASE } from "@/lib/console-base";
+import { SITE_NAME } from "@/lib/site";
 
 // ------------------------------------------------------------------ types
 
@@ -81,6 +80,8 @@ export type MatchState = {
   artist_feedback_at?: string | null; completed_by?: "partner" | "artist" | "auto" | null;
   /** The event is over and the booking was confirmed: both sides can answer. */
   feedback_open?: boolean;
+  /** Days both sides have to answer after the event. */
+  feedback_days?: number;
   /** Last day to answer; a booking still confirmed after it is completed automatically. */
   feedback_due?: string | null;
 };
@@ -315,7 +316,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                     <div className="d-flex align-items-center gap-2">
                       <span className="bk-avatar">{m.photo ? <img src={m.photo} alt="" /> : <i className="bi bi-person" aria-hidden="true" />}</span>
                       <div className="min-w-0">
-                        <b className="d-block">{mode === "partner" ? <Link href={`/partner/find-artists/view?id=${m.id}`}>{m.name}</Link> : m.name}</b>
+                        <b className="d-block">{mode === "partner" ? <Link href={`${CONSOLE_BASE}/find-artists/view?id=${m.id}`}>{m.name}</Link> : m.name}</b>
                         <small className="text-muted">{m.type}{m.regno ? ` · ${m.regno}` : ""}</small>
                         <small className="d-block">{m.invited ? <span className="badge bg-info text-dark">Request sent {formatDate(m.invited_at)}</span> : <span className="badge bg-light text-muted border">Matched</span>}</small>
                       </div>
@@ -339,7 +340,7 @@ function MatchTable({ rows, mode, live, onBook, onUpdate, onFeedback }: {
                         {m.confirmed_via_label && <span className="d-block mt-1">via {m.confirmed_via_label} on {formatDate(m.confirmed_on)}</span>}
                         {m.agreed_fee && <span className="d-block">Agreed: {m.agreed_fee}</span>}
                         {m.booking_remarks && <span className="d-block text-muted">{m.booking_remarks}</span>}
-                        {m.completed_by === "auto" && <span className="d-block text-muted">Completed automatically (no feedback in 3 days)</span>}
+                        {m.completed_by === "auto" && <span className="d-block text-muted">Completed automatically (no feedback in {m.feedback_days ?? 3} days)</span>}
                         {mode === "admin" && <GivenFeedback m={m} label="Partner feedback" />}
                         {m.artist_feedback_at && (
                           <span className="d-block mt-1 bk-artist-fb">
@@ -464,7 +465,7 @@ function BookingDialog({ match, requirementId, onClose, onSaved }: { match: Matc
         </div>
         <div className="col-md-6">
           <TextInput name="agreed_fee" label="Agreed Honorarium (note)" placeholder="e.g. Rs 25,000 + travel" maxLength={100} value={f.agreed_fee} onChange={(v) => setF({ ...f, agreed_fee: v })}
-            error={errors.agreed_fee?.[0]} help="For your records only. No payment is made through Opportunity Hub." />
+            error={errors.agreed_fee?.[0]} help={`For your records only. No payment is made through ${SITE_NAME}.`} />
         </div>
         <div className="col-12">
           <TextArea name="remarks" label="Remarks" rows={2} maxLength={2000} value={f.remarks} onChange={(v) => setF({ ...f, remarks: v })} error={errors.remarks?.[0]} />
@@ -700,7 +701,7 @@ function ProfileNeeded() {
     <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
       <i className="bi bi-info-circle" aria-hidden="true" />
       <span className="flex-grow-1">Complete your organisation details in Update Profile to post opportunities and send engagement requests.</span>
-      <Link href="/partner/profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
+      <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
     </div>
   );
 }
@@ -736,7 +737,7 @@ export function RequirementList() {
         subtitle="Public opportunities are emailed to verified artists, groups and institutes whose art form and location fit; invite-only ones reach only the artists you send engagement requests to.">
         {/* Shown at once (not after the list loads); hidden only when the profile is incomplete. */}
         {data?.can_post !== false && (
-          <Link href="/partner/requirements/create" className="pt-band-btn"><i className="bi bi-plus-lg" aria-hidden="true" />Post Opportunity</Link>
+          <Link href={`${CONSOLE_BASE}/requirements/create`} className="pt-band-btn"><i className="bi bi-plus-lg" aria-hidden="true" />Post Opportunity</Link>
         )}
       </PageBand>
       {data && !data.can_post && <ProfileNeeded />}
@@ -770,7 +771,7 @@ export function RequirementList() {
                 {data.items.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      <Link href={`/partner/requirements/view?id=${r.id}`} className="pt-title">{r.title}</Link>
+                      <Link href={`${CONSOLE_BASE}/requirements/view?id=${r.id}`} className="pt-title">{r.title}</Link>
                       <small className="d-block text-muted">{r.reference} · {place(r)}</small>
                       {r.visibility === "invite_only" && <span className="badge bg-info text-dark mt-1">Invite only</span>}
                     </td>
@@ -792,7 +793,7 @@ export function RequirementList() {
                     <td className="text-nowrap">
                       <button type="button" className="btn btn-sm btn-outline-info me-1" title="View" aria-label="View opportunity" onClick={() => setViewId(r.id)}><i className="bi bi-eye" /></button>
                       {(r.status === "draft" || r.live) && (
-                        <Link href={`/partner/requirements/edit?id=${r.id}`} className="btn btn-sm btn-outline-primary me-1" title="Edit" aria-label="Edit opportunity"><i className="bi bi-pencil-square" /></Link>
+                        <Link href={`${CONSOLE_BASE}/requirements/edit?id=${r.id}`} className="btn btn-sm btn-outline-primary me-1" title="Edit" aria-label="Edit opportunity"><i className="bi bi-pencil-square" /></Link>
                       )}
                       {r.status === "draft" && (
                         <button type="button" className="btn btn-sm btn-outline-danger" title="Delete draft" aria-label="Delete draft" onClick={() => remove(r)}><i className="bi bi-trash" /></button>
@@ -818,7 +819,9 @@ type Options = {
   art_forms: IdName[]; sub_art_forms: (IdName & { parent_id: number })[]; states: IdName[]; districts: (IdName & { state_id: number })[];
   languages: IdName[]; programme_types: string[]; audience_sizes: string[]; artist_types: Option[]; scopes: Option[]; visibility: Option[];
 };
-type OptionsData = { options: Options; defaults: Record<string, string>; can_post: boolean; otp?: { email: boolean; mobile: boolean } };
+/** Set in backend/.env (BOOKING_MAX_ARTIST_ROWS, BOOKING_MAX_SELECTED_ARTISTS). */
+type Limits = { slots: number; selected_artists: number };
+type OptionsData = { options: Options; defaults: Record<string, string>; can_post: boolean; limits: Limits; otp?: { email: boolean; mobile: boolean } };
 
 const EMPTY_FORM = {
   title: "", programme_type: "",
@@ -837,7 +840,6 @@ const dateTimeValue = (date: string, time: string, fallback: string) =>
   date ? `${date.slice(0, 10)}T${/^\d{2}:\d{2}/.test(time) ? time.slice(0, 5) : fallback}` : "";
 
 type SlotForm = { key: number; art_form_ids: string[]; sub_art_form_ids: string[]; artist_type: string; language_id: string; performers_needed: string };
-const MAX_SLOTS = 10;
 let slotKey = 0;
 const newSlot = (): SlotForm => ({ key: ++slotKey, art_form_ids: [], sub_art_form_ids: [], artist_type: "", language_id: "", performers_needed: "" });
 
@@ -886,21 +888,21 @@ export function RequirementForm() {
   if (opts.loading || (id && existing.loading)) return <Loader />;
   const err = opts.error ?? existing.error;
   if (err || !opts.data || (id && !existing.data)) {
-    return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ErrorBox message={err ?? "Unable to load the form."} /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref={`${CONSOLE_BASE}/requirements`} /><ErrorBox message={err ?? "Unable to load the form."} /></div>;
   }
   if (id && existing.data && !existing.data.editable) {
-    return <div className="container-fluid ar-page pt-page"><PageBand title="Edit Opportunity" icon="bi-pencil-square" backHref="/partner/requirements" /><ErrorBox message="This opportunity is closed, cancelled or its event date has passed, so it can no longer be edited." /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Edit Opportunity" icon="bi-pencil-square" backHref={`${CONSOLE_BASE}/requirements`} /><ErrorBox message="This opportunity is closed, cancelled or its event date has passed, so it can no longer be edited." /></div>;
   }
   if (!id && !opts.data.can_post) {
-    return <div className="container-fluid ar-page pt-page"><PageBand title="Post Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ProfileNeeded /></div>;
+    return <div className="container-fluid ar-page pt-page"><PageBand title="Post Opportunity" icon="bi-megaphone" backHref={`${CONSOLE_BASE}/requirements`} /><ProfileNeeded /></div>;
   }
-  return <RequirementFormBody options={opts.data.options} defaults={opts.data.defaults} existing={existing.data?.requirement ?? null} otpOn={opts.data.otp ?? { email: false, mobile: false }} />;
+  return <RequirementFormBody options={opts.data.options} defaults={opts.data.defaults} limits={opts.data.limits} existing={existing.data?.requirement ?? null} otpOn={opts.data.otp ?? { email: false, mobile: false }} />;
 }
 
 /** Token placeholder: the saved contact of a published opportunity (verified when it was posted). */
 const VERIFIED_BEFORE = "verified-before";
 
-function RequirementFormBody({ options: o, defaults, existing, otpOn }: { options: Options; defaults: Record<string, string>; existing: Requirement | null; otpOn: { email: boolean; mobile: boolean } }) {
+function RequirementFormBody({ options: o, defaults, limits, existing, otpOn }: { options: Options; defaults: Record<string, string>; limits: Limits; existing: Requirement | null; otpOn: { email: boolean; mobile: boolean } }) {
   const router = useRouter();
   const initial = useMemo<FormState>(() => (existing ? fromRequirement(existing) : { ...EMPTY_FORM, ...defaults }), [existing, defaults]);
   const [f, setF] = useState<FormState>(initial);
@@ -991,7 +993,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
         ? await http.put<Requirement>(`/partner/requirements/${existing.id}`, body)
         : await http.post<Requirement>("/partner/requirements", body);
       await success(res.message, action === "draft" ? "Saved" : "Published!");
-      router.push(`/partner/requirements/view?id=${res.data.id}`);
+      router.push(`${CONSOLE_BASE}/requirements/view?id=${res.data.id}`);
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) {
         setErrors(ex.errors);
@@ -1009,7 +1011,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
       {existing && !isDraft && (
         <div className="alert alert-light border"><i className="bi bi-info-circle me-2" />This opportunity is published. {isPublic ? "Saving re-checks the matching; artists who newly match are emailed." : "Invited artists stay on the list."}</div>
       )}
-      <FormCard title={existing ? `Edit Opportunity ${existing.reference}` : "Post an Opportunity"} icon={existing ? "bi-pencil-square" : "bi-megaphone"} backHref={existing ? `/partner/requirements/view?id=${existing.id}` : "/partner/requirements"}>
+      <FormCard title={existing ? `Edit Opportunity ${existing.reference}` : "Post an Opportunity"} icon={existing ? "bi-pencil-square" : "bi-megaphone"} backHref={existing ? `${CONSOLE_BASE}/requirements/view?id=${existing.id}` : `${CONSOLE_BASE}/requirements`}>
       <form className="form-box pf-form ap-form bk-form" noValidate onSubmit={save} {...liveCheck(setErrors)}>
         <FormErrorNote errors={errors} />
         <section className="ap-section">
@@ -1102,10 +1104,10 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
             );
           })}
           <div className="mb-3">
-            <button type="button" className="border-btn rounded-2" onClick={() => setSlots((cur) => [...cur, newSlot()])} disabled={slots.length >= MAX_SLOTS}>
+            <button type="button" className="border-btn rounded-2" onClick={() => setSlots((cur) => [...cur, newSlot()])} disabled={slots.length >= limits.slots}>
               <i className="bi bi-plus-circle me-2" aria-hidden="true" />Add Artist / Group
             </button>
-            {slots.length >= MAX_SLOTS && <small className="text-muted ms-2">Up to {MAX_SLOTS} per event.</small>}
+            {slots.length >= limits.slots && <small className="text-muted ms-2">Up to {limits.slots} per event.</small>}
           </div>
           <div className="row g-3">
             <div className="col-12"><TextArea name="artist_requirements" label="Any Specific Instructions" rows={3} maxLength={3000} placeholder="Experience, team size, costumes, instruments…" value={f.artist_requirements} onChange={set("artist_requirements")} error={err("artist_requirements")} /></div>
@@ -1166,7 +1168,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
                 {err("artist_ids") && <small className="text-danger d-block">{err("artist_ids")}</small>}
                 <small className="text-muted d-block mt-1">
                   <i className="bi bi-send-check me-1" aria-hidden="true" />
-                  Select your preferred artist or up to {MAX_PICKED} artists. On publishing, they are sent the engagement request by email and SMS.
+                  Select your preferred artist or up to {limits.selected_artists} artists. On publishing, they are sent the engagement request by email and SMS.
                   You can invite more later from <b>Search Artists</b> or <b>Shortlisted Artists</b>.
                 </small>
               </div>
@@ -1224,7 +1226,7 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
       </form>
       </FormCard>
       {picking && (
-        <ArtistPickerDialog selected={picked} max={MAX_PICKED} artForm={slots[0]?.art_form_ids[0] ?? ""} onClose={() => setPicking(false)}
+        <ArtistPickerDialog selected={picked} max={limits.selected_artists} artForm={slots[0]?.art_form_ids[0] ?? ""} onClose={() => setPicking(false)}
           onDone={(list) => { setPicked(list); setPicking(false); setErrors((c) => { if (!c.artist_ids) return c; const n = { ...c }; delete n.artist_ids; return n; }); }} />
       )}
     </div>
@@ -1234,10 +1236,10 @@ function RequirementFormBody({ options: o, defaults, existing, otpOn }: { option
 /** /partner/requirements/view?id= */
 export function RequirementView() {
   const id = useSearchParams().get("id");
-  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/partner/requirements" /><ErrorBox message="No opportunity selected." /></div>;
+  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref={`${CONSOLE_BASE}/requirements`} /><ErrorBox message="No opportunity selected." /></div>;
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
-      <PageBand title="Opportunity" icon="bi-megaphone" subtitle="Event details, artist responses, bookings and event media." backHref="/partner/requirements" />
+      <PageBand title="Opportunity" icon="bi-megaphone" subtitle="Event details, artist responses, bookings and event media." backHref={`${CONSOLE_BASE}/requirements`} />
       <RequirementViewBody id={id} />
     </div>
   );
@@ -1320,8 +1322,8 @@ function RequirementViewBody({ id, onChanged }: { id: string; onChanged?: () => 
               {r.close_reason && <div className="small mt-1 text-muted">Note: {r.close_reason}</div>}
             </div>
             <div className="d-flex flex-wrap gap-2">
-              {r.live && <Link href={`/partner/find-artists?requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
-              {data.editable && <Link href={`/partner/requirements/edit?id=${r.id}`} className="border-btn rounded-2 py-2 px-3"><i className="bi bi-pencil-square me-1" />Edit</Link>}
+              {r.live && <Link href={`${CONSOLE_BASE}/find-artists?requirement=${r.id}`} className="cms-btn rounded-2 py-2 px-3"><i className="bi bi-send-plus me-1" />Invite Artists</Link>}
+              {data.editable && <Link href={`${CONSOLE_BASE}/requirements/edit?id=${r.id}`} className="border-btn rounded-2 py-2 px-3"><i className="bi bi-pencil-square me-1" />Edit</Link>}
               {r.live && <button type="button" className="btn btn-outline-secondary rounded-2" onClick={() => status("close")}><i className="bi bi-lock me-1" />Close</button>}
               {r.status === "closed" && <button type="button" className="btn btn-outline-success rounded-2" onClick={() => status("reopen")}><i className="bi bi-unlock me-1" />Reopen</button>}
               {(r.live || r.status === "closed") && <button type="button" className="btn btn-outline-danger rounded-2" onClick={() => status("cancel")}><i className="bi bi-x-circle me-1" />Cancel Event</button>}
@@ -1331,7 +1333,7 @@ function RequirementViewBody({ id, onChanged }: { id: string; onChanged?: () => 
           {r.status === "draft" ? (
             <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
               <i className="bi bi-pencil-square" /> <span className="flex-grow-1">This is a draft. {r.visibility === "public" ? "Artists are matched and emailed when you publish it." : "Publish it, then send engagement requests."}</span>
-              <Link href={`/partner/requirements/edit?id=${r.id}`} className="cms-btn rounded-2 py-1 px-3">Edit &amp; Publish</Link>
+              <Link href={`${CONSOLE_BASE}/requirements/edit?id=${r.id}`} className="cms-btn rounded-2 py-1 px-3">Edit &amp; Publish</Link>
             </div>
           ) : r.stats && (
             <div className="ar-kpis">
@@ -1367,7 +1369,11 @@ type OppItem = {
   mine: MatchState;
 };
 export type OppTab = "open" | "requests" | "bookings" | "saved" | "history";
-type OppList = { items: OppItem[]; meta: Meta; counts: Record<OppTab | "all", number> };
+type OppList = {
+  items: OppItem[]; meta: Meta; counts: Record<OppTab | "all", number>;
+  /** Filter lists (tab "open" only). */
+  options?: { states: IdName[]; art_forms: IdName[] };
+};
 
 const OPP_PAGES: Record<OppTab, { title: string; icon: string; intro: string; empty: string }> = {
   open: {
@@ -1396,27 +1402,31 @@ const OPP_PAGES: Record<OppTab, { title: string; icon: string; intro: string; em
 /** /artist/opportunities, /artist/booking-requests, /artist/performances, /artist/saved-opportunities, /artist/engagement-history */
 export function OpportunityList({ tab = "open" }: { tab?: OppTab }) {
   const [page, setPage] = useState(1);
-  const { data, error, loading } = useApiData<OppList>(`/artist/opportunities?tab=${tab}&page=${page}`);
+  const [filters, setFilters] = useState<OppFilters>(NO_FILTERS);
+  const filtered = Object.values(filters).some(Boolean);
+  const qs = new URLSearchParams(Object.entries({ tab, page: String(page), ...filters }).filter(([, v]) => v));
+  const { data, error, loading } = useApiData<OppList>(`/artist/opportunities?${qs}`);
   const meta = OPP_PAGES[tab];
 
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
       <PageBand title={meta.title} icon={meta.icon} subtitle={meta.intro}>
-        {data && tab !== "requests" && <Link href="/artist/booking-requests" className="pf-shell-back">Requests <b className="pt-band-count">{data.counts.requests}</b></Link>}
-        {data && tab !== "bookings" && <Link href="/artist/performances" className="pf-shell-back">Confirmed <b className="pt-band-count">{data.counts.bookings}</b></Link>}
+        {data && tab !== "requests" && <Link href={`${CONSOLE_BASE}/booking-requests`} className="pf-shell-back">Requests <b className="pt-band-count">{data.counts.requests}</b></Link>}
+        {data && tab !== "bookings" && <Link href={`${CONSOLE_BASE}/performances`} className="pf-shell-back">Confirmed <b className="pt-band-count">{data.counts.bookings}</b></Link>}
       </PageBand>
+      {tab === "open" && <OpportunityFilterBar options={data?.options} placeholder="Title, partner, venue or city" onApply={(f) => { setFilters(f); setPage(1); }} />}
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : !data?.items.length ? (
         <div className="ar-empty">
           <i className="bi bi-inbox" aria-hidden="true" />
-          <p>{meta.empty}</p>
-          {tab === "open" && <Link href="/artist/profile" className="cms-btn rounded-2 py-2 px-3">Update My Profile</Link>}
+          <p>{filtered ? "No opportunities match your search. Change or reset the filters and try again." : meta.empty}</p>
+          {tab === "open" && !filtered && <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-2 px-3">Update My Profile</Link>}
         </div>
       ) : (
         <>
           <div className="bk-cards">
             {data.items.map(({ requirement: r, mine: m }) => (
-              <Link key={r.id} href={`/artist/opportunities/view?id=${r.id}`} className="bk-card">
+              <Link key={r.id} href={`${CONSOLE_BASE}/opportunities/view?id=${r.id}`} className="bk-card">
                 <div className="d-flex justify-content-between gap-2 align-items-start">
                   <h3>{r.title}</h3>
                   {m.booking_status ? <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span>
@@ -1482,13 +1492,13 @@ export function OpportunityView() {
     }
   }
 
-  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref="/artist/opportunities" /><ErrorBox message="No opportunity selected." /></div>;
+  if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Opportunity" icon="bi-megaphone" backHref={`${CONSOLE_BASE}/opportunities`} /><ErrorBox message="No opportunity selected." /></div>;
   const r = data?.requirement;
   const m = data?.mine;
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
       <PageBand title={m?.invited ? "Engagement Request" : "Opportunity"} icon={m?.invited ? "bi-envelope-open" : "bi-megaphone"}
-        subtitle="Event details, the partner's contact and your response." backHref={m?.invited && !m.booking_status ? "/artist/booking-requests" : "/artist/opportunities"} />
+        subtitle="Event details, the partner's contact and your response." backHref={m?.invited && !m.booking_status ? `${CONSOLE_BASE}/booking-requests` : `${CONSOLE_BASE}/opportunities`} />
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : r && m && data && (
         <>
@@ -1528,7 +1538,7 @@ export function OpportunityView() {
                   {m.confirmed_via_label && <p className="mb-1 small">Confirmed via {m.confirmed_via_label} on {formatDate(m.confirmed_on)}</p>}
                   {m.agreed_fee && <p className="mb-1 small">Agreed honorarium: <b>{m.agreed_fee}</b></p>}
                   {m.booking_remarks && <p className="mb-0 small text-muted">{m.booking_remarks}</p>}
-                  {m.completed_by === "auto" && <p className="mb-0 small text-muted">Marked completed automatically (no feedback within 3 days of the event).</p>}
+                  {m.completed_by === "auto" && <p className="mb-0 small text-muted">Marked completed automatically (no feedback within {m.feedback_days ?? 3} days of the event).</p>}
                 </section>
               )}
               {/* After the event: both sides answer "did the performance take place?" and rate each other. */}
@@ -1574,7 +1584,7 @@ export function OpportunityView() {
               </Panel>
               <Panel icon="bi-telephone" title="Partner Contact">
                 <ContactCard name={r.contact_name} mobile={r.contact_mobile} email={r.contact_email} />
-                <p className="small text-muted mt-2 mb-0">The partner confirms bookings by phone or email. Opportunity Hub does not take any fee.</p>
+                <p className="small text-muted mt-2 mb-0">The partner confirms bookings by phone or email. {SITE_NAME} does not take any fee.</p>
               </Panel>
             </div>
           </div>
@@ -1591,8 +1601,8 @@ type AdminList = {
   totals: { requirements: number; artists_matched: number; interested: number; booked: number };
   options: { states: IdName[]; art_forms: IdName[] }; can_edit: boolean;
 };
-type AdminFilters = { search: string; state_id: string; art_form_id: string; date_from: string; date_to: string };
-const NO_FILTERS: AdminFilters = { search: "", state_id: "", art_form_id: "", date_from: "", date_to: "" };
+type OppFilters = { search: string; state_id: string; art_form_id: string; date_from: string; date_to: string };
+const NO_FILTERS: OppFilters = { search: "", state_id: "", art_form_id: "", date_from: "", date_to: "" };
 
 function AdminTabs({ active }: { active: "requirements" | "bookings" }) {
   const { href } = useConsole();
@@ -1604,14 +1614,15 @@ function AdminTabs({ active }: { active: "requirements" | "bookings" }) {
   );
 }
 
-function AdminFilterBar({ options, onApply }: { options?: { states: IdName[]; art_forms: IdName[] }; onApply: (f: AdminFilters) => void }) {
-  const [f, setF] = useState<AdminFilters>(NO_FILTERS);
+/** Shared by Booking Management and the artist's Find Opportunities. */
+function OpportunityFilterBar({ options, onApply, placeholder = "Title, reference or partner" }: { options?: { states: IdName[]; art_forms: IdName[] }; onApply: (f: OppFilters) => void; placeholder?: string }) {
+  const [f, setF] = useState<OppFilters>(NO_FILTERS);
   return (
     <div className="bg-light border rounded-3 shadow-sm p-3 mb-3">
       <form className="row align-items-end g-3" onSubmit={(e) => { e.preventDefault(); onApply(f); }}>
         <div className="col-lg-3 col-md-6">
           <label className="form-label fw-bold" htmlFor="bk-search">Search</label>
-          <input id="bk-search" type="search" className="form-control" maxLength={100} placeholder="Title, reference or partner" value={f.search} onChange={(e) => setF({ ...f, search: e.target.value })} />
+          <input id="bk-search" type="search" className="form-control" maxLength={100} placeholder={placeholder} value={f.search} onChange={(e) => setF({ ...f, search: e.target.value })} />
         </div>
         <div className="col-lg-2 col-md-6">
           <label className="form-label fw-bold" htmlFor="bk-state">State / UT</label>
@@ -1646,7 +1657,7 @@ function AdminFilterBar({ options, onApply }: { options?: { states: IdName[]; ar
 export function BookingRequirements() {
   const { href } = useConsole();
   const [status, setStatus] = useState("");
-  const [filters, setFilters] = useState<AdminFilters>(NO_FILTERS);
+  const [filters, setFilters] = useState<OppFilters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const qs = new URLSearchParams(Object.entries({ ...filters, status, page: String(page) }).filter(([, v]) => v));
   const { data, error, loading } = useApiData<AdminList>(`/bookings?${qs}`);
@@ -1664,7 +1675,7 @@ export function BookingRequirements() {
           <Kpi icon="bi-calendar2-check" label="Bookings" value={data.totals.booked} tone="warn" />
         </div>
       )}
-      <AdminFilterBar options={data?.options} onApply={(f) => { setFilters(f); setPage(1); }} />
+      <OpportunityFilterBar options={data?.options} onApply={(f) => { setFilters(f); setPage(1); }} />
       <div className="mb-3">
         <StatusTabs tabs={[["", "All"], ["open", "Open"], ["booked", "Booked"], ["closed", "Closed"], ["cancelled", "Cancelled"]]} active={status} counts={counts} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>
@@ -1725,7 +1736,7 @@ type ConfirmedRow = {
 export function BookingConfirmedList() {
   const { href } = useConsole();
   const [status, setStatus] = useState("");
-  const [filters, setFilters] = useState<AdminFilters>(NO_FILTERS);
+  const [filters, setFilters] = useState<OppFilters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const qs = new URLSearchParams(Object.entries({ ...filters, booking_status: status, page: String(page) }).filter(([, v]) => v));
   const { data, error, loading } = useApiData<{ items: ConfirmedRow[]; meta: Meta; options: { states: IdName[]; art_forms: IdName[] } }>(`/bookings/confirmed?${qs}`);
@@ -1734,7 +1745,7 @@ export function BookingConfirmedList() {
     <div className="container-fluid">
       <PageHeader title="Booking Management" />
       <AdminTabs active="bookings" />
-      <AdminFilterBar options={data?.options} onApply={(f) => { setFilters(f); setPage(1); }} />
+      <OpportunityFilterBar options={data?.options} onApply={(f) => { setFilters(f); setPage(1); }} />
       <div className="mb-3">
         <StatusTabs tabs={[["", "All"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["not_performed", "Not Performed"], ["cancelled", "Cancelled"]]} active={status} onChange={(k) => { setStatus(k); setPage(1); }} />
       </div>

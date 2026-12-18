@@ -10,6 +10,7 @@ import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, success } from "../ui/alerts";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 const FLAGS = ["can_view", "can_create", "can_edit", "can_delete"] as const;
 type Flag = (typeof FLAGS)[number];
@@ -69,7 +70,7 @@ export function PermissionsPage() {
               className="row align-items-end justify-content-center"
               onSubmit={(e) => {
                 e.preventDefault();
-                router.push(choice ? `/admin/permissions?role_id=${choice}` : "/admin/permissions");
+                router.push(choice ? `${CONSOLE_BASE}/permissions?role_id=${choice}` : `${CONSOLE_BASE}/permissions`);
               }}
             >
               <div className="col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
@@ -84,7 +85,7 @@ export function PermissionsPage() {
               <div className="col-lg-3 col-md-6 col-12 mb-3 mb-lg-0">
                 <div className="d-flex align-items-center gap-2">
                   <button type="submit" className="theme-btn rounded-2 d-inline-flex align-items-center py-2 px-4">Search</button>
-                  <button type="button" className="border-btn rounded-2 py-2 px-4" onClick={() => { setChoice(""); router.push("/admin/permissions"); }}>
+                  <button type="button" className="border-btn rounded-2 py-2 px-4" onClick={() => { setChoice(""); router.push(`${CONSOLE_BASE}/permissions`); }}>
                     Reset
                   </button>
                 </div>

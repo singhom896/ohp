@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoaderRing } from "@/components/common/SiteLoader";
 
 /**
  * Centered page title with the theme underline used on every panel page, and
@@ -29,8 +30,9 @@ export default function PageHeader({ title, backHref }: { title: string; backHre
 
 export function Loader({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="console-loader">
-      <span className="spinner-border" aria-hidden="true" /> {label}
+    <div className="console-loader" role="status">
+      <LoaderRing />
+      <span>{label}</span>
     </div>
   );
 }

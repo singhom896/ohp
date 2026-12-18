@@ -7,12 +7,13 @@ import { countryField, dash, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
 import { AWARD_CATEGORIES } from "@/lib/awards";
 import type { FormConfig, ListConfig } from "../crud/types";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type MasterRow = { id: number; status: number; name: string; country_name?: string; description?: string } & Record<string, unknown>;
 
 function master(slug: string, title: string, entity: string, columns: ListConfig<MasterRow>["columns"], form: Omit<FormConfig, "endpoint" | "listHref" | "entity">) {
   const endpoint = `/masters/${slug}`;
-  const listHref = `/admin/${slug}`;
+  const listHref = `${CONSOLE_BASE}/${slug}`;
   return makeCrud<MasterRow>(
     {
       endpoint,

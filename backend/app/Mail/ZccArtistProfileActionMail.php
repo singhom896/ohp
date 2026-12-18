@@ -27,7 +27,7 @@ class ZccArtistProfileActionMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Opportunity Hub - '.$this->actionLabel.' ('.($this->registrationId ?: $this->artistName).')');
+        return new Envelope(subject: config('portal.name').' - '.$this->actionLabel.' ('.($this->registrationId ?: $this->artistName).')');
     }
 
     public function content(): Content

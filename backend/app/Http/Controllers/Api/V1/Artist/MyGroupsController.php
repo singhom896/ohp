@@ -28,9 +28,6 @@ class MyGroupsController extends Controller
 {
     use ApiResponse;
 
-    /** Most groups one artist may create. */
-    private const MAX_GROUPS = 5;
-
     /** Group names: letters, digits and & , ( ) / . ' - (as on registration). */
     private const ORG_NAME = "regex:/^[\pL\pM\pN\s&.,'()\/-]+$/u";
 
@@ -49,7 +46,7 @@ class MyGroupsController extends Controller
                 'profile_completed' => (bool) $g->profile_completed,
                 'created_at'        => optional($g->created_at)->toIso8601String(),
             ])->values(),
-            'max' => self::MAX_GROUPS,
+            'max' => config('portal.profile.max_groups'),
         ]);
     }
 
@@ -64,9 +61,9 @@ class MyGroupsController extends Controller
             'group_name.regex'    => 'Group name contains characters that are not allowed.',
         ]);
 
-        if ($artist->ownedAccounts()->count() >= self::MAX_GROUPS) {
-            return $this->error('You can create up to '.self::MAX_GROUPS.' artist groups.', 422, 'validation_error', [
-                'group_name' => ['You can create up to '.self::MAX_GROUPS.' artist groups.'],
+        if ($artist->ownedAccounts()->count() >= config('portal.profile.max_groups')) {
+            return $this->error('You can create up to '.config('portal.profile.max_groups').' artist groups.', 422, 'validation_error', [
+                'group_name' => ['You can create up to '.config('portal.profile.max_groups').' artist groups.'],
             ]);
         }
 
@@ -117,6 +114,10 @@ class MyGroupsController extends Controller
 
             return $group;
         });
+
+        // DPDP: the owner's consent, given for the new group account they manage.
+        app(\App\Services\ConsentService::class)->record($group, ['terms' => true, 'privacy_notice' => true],
+            \App\Services\ConsentService::SOURCE_REGISTRATION, $request, force: true);
 
         return $this->success(
             ['group' => ['id' => $group->id, 'regno' => $group->regno, 'name' => $name]],

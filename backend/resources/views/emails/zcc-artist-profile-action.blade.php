@@ -1,6 +1,6 @@
 @extends('emails.layout')
 
-@section('title', 'Opportunity Hub - '.$actionLabel)
+@section('title', config('portal.name').' - '.$actionLabel)
 @section('preheader', $artistName.': '.$actionLabel.'.')
 @section('heading', 'Artist Profile Awaiting Review')
 

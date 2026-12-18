@@ -11,6 +11,7 @@ import { countryField, dash, formatDate, GENDER_OPTIONS, regionField, statusFiel
 import { toOptions } from "../ui/fields";
 import StatusSwitch from "../ui/StatusSwitch";
 import type { ListConfig, Values } from "../crud/types";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -21,8 +22,8 @@ export const { List: UsersList, Create: UsersCreate, Edit: UsersEdit } = makeCru
     module: "/users",
     title: "User Management",
     entity: "User",
-    createHref: "/admin/users/create",
-    editHref: (r) => `/admin/users/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/users/create`,
+    editHref: (r) => `${CONSOLE_BASE}/users/edit?id=${r.id}`,
     columns: [
       { key: "regno", header: "Reg. No.", render: (r) => dash(r.regno) },
       { key: "full_name", header: "Name" },
@@ -42,7 +43,7 @@ export const { List: UsersList, Create: UsersCreate, Edit: UsersEdit } = makeCru
   },
   {
     endpoint: "/users",
-    listHref: "/admin/users",
+    listHref: `${CONSOLE_BASE}/users`,
     entity: "User",
     defaults: {
       firstname: "", lastname: "", email: "", mobile: "", gender: "", role: "", country_id: "", region_id: "",
@@ -108,8 +109,8 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
     module: "/role",
     title: "Role Management",
     entity: "Role",
-    createHref: "/admin/role/create",
-    editHref: (r) => `/admin/role/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/role/create`,
+    editHref: (r) => `${CONSOLE_BASE}/role/edit?id=${r.id}`,
     columns: [
       { key: "role_id", header: "Role ID" },
       { key: "name", header: "Role Name" },
@@ -118,7 +119,7 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
         key: "permissions_count",
         header: "Permissions",
         render: (r) => (
-          <Link href={`/admin/permissions?role_id=${r.role_id}`} className="view">
+          <Link href={`${CONSOLE_BASE}/permissions?role_id=${r.role_id}`} className="view">
             {String(r.permissions_count)} <i className="bi bi-box-arrow-up-right ms-1" />
           </Link>
         ),
@@ -134,7 +135,7 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
   },
   {
     endpoint: "/roles",
-    listHref: "/admin/role",
+    listHref: `${CONSOLE_BASE}/role`,
     entity: "Role",
     defaults: { roleid: "", role: "", status: "1" },
     fields: [
@@ -145,10 +146,17 @@ export const { List: RolesList, Create: RolesCreate, Edit: RolesEdit } = makeCru
   }
 );
 
+/** ?parent_id= of a child list, or null. */
+function useParentId(): string | null {
+  const id = useSearchParams().get("parent_id");
+  return id && /^\d+$/.test(id) ? id : null;
+}
+
 // ---- Modules (sidebar entries) ------------------------------------------
 const moduleForm = {
   endpoint: "/modules",
-  listHref: "/admin/modules",
+  listHref: `${CONSOLE_BASE}/modules`,
+  childLists: true,
   entity: "Module",
   defaults: { moduleid: "", parent: "", name: "", url: "", position: "", icon: "", status: "1" },
   fields: [
@@ -175,12 +183,13 @@ const moduleForm = {
 const modulesList = (parentId: string | null): ListConfig<Row> => ({
   endpoint: "/modules",
   query: parentId ? `parent_id=${parentId}` : undefined,
-  backHref: parentId ? "/admin/modules" : undefined,
+  backHref: parentId ? `${CONSOLE_BASE}/modules` : undefined,
   module: "/modules",
   title: parentId ? "Child Modules" : "Module Management",
   entity: "Module",
-  createHref: "/admin/modules/create",
-  editHref: (r) => `/admin/modules/edit?id=${r.id}`,
+  // Create returns to the child list it was opened from.
+  createHref: `${CONSOLE_BASE}/modules/create${parentId ? `?parent_id=${parentId}` : ""}`,
+  editHref: (r) => `${CONSOLE_BASE}/modules/edit?id=${r.id}`,
   deletable: true,
   columns: [
     { key: "module_id", header: "Module ID" },
@@ -192,7 +201,7 @@ const modulesList = (parentId: string | null): ListConfig<Row> => ({
       header: "Child Modules",
       render: (r) =>
         Number(r.children_count) > 0 ? (
-          <Link href={`/admin/modules?parent_id=${r.module_id}`} className="view">
+          <Link href={`${CONSOLE_BASE}/modules?parent_id=${r.module_id}`} className="view">
             {String(r.children_count)} <i className="bi bi-arrow-right-short" />
           </Link>
         ) : (
@@ -203,12 +212,15 @@ const modulesList = (parentId: string | null): ListConfig<Row> => ({
 });
 
 const modulesCrud = makeCrud<Row>(modulesList(null), moduleForm);
-export const ModulesCreate = modulesCrud.Create;
+/** Reads ?parent_id=: wrap in <Suspense>. */
+export function ModulesCreate() {
+  return <modulesCrud.Create parentId={useParentId()} />;
+}
 export const ModulesEdit = modulesCrud.Edit;
 
 /** /admin/modules and /admin/modules?parent_id=2 (children). Wrap in <Suspense>. */
 export function ModulesList() {
-  const parent = useSearchParams().get("parent_id");
+  const parent = useParentId();
   return <ResourceList<Row> key={parent ?? "root"} {...modulesList(parent)} />;
 }
 
@@ -227,12 +239,13 @@ const MENU_TYPES = [
 const menusList = (parentId: string | null): ListConfig<Row> => ({
   endpoint: "/menus",
   query: parentId ? `parent_id=${parentId}` : undefined,
-  backHref: parentId ? "/admin/menus" : undefined,
+  backHref: parentId ? `${CONSOLE_BASE}/menus` : undefined,
   module: "/menus",
   title: parentId ? "Child Menus" : "Menu Management",
   entity: "Menu",
-  createHref: "/admin/menus/create",
-  editHref: (r) => `/admin/menus/edit?id=${r.id}`,
+  // Create returns to the child list it was opened from.
+  createHref: `${CONSOLE_BASE}/menus/create${parentId ? `?parent_id=${parentId}` : ""}`,
+  editHref: (r) => `${CONSOLE_BASE}/menus/edit?id=${r.id}`,
   deletable: true,
   columns: [
     { key: "title", header: "Title" },
@@ -246,7 +259,7 @@ const menusList = (parentId: string | null): ListConfig<Row> => ({
       header: "Child Menus",
       render: (r) =>
         Number(r.children_count) > 0 ? (
-          <Link href={`/admin/menus?parent_id=${r.id}`} className="view">
+          <Link href={`${CONSOLE_BASE}/menus?parent_id=${r.id}`} className="view">
             {String(r.children_count)} <i className="bi bi-arrow-right-short" />
           </Link>
         ) : (
@@ -316,7 +329,8 @@ const isContentPageUrl = (v: Values) => String(v.page_type) === "2" && (!v.url |
 
 const menusCrud = makeCrud<Row>(menusList(null), {
   endpoint: "/menus",
-  listHref: "/admin/menus",
+  listHref: `${CONSOLE_BASE}/menus`,
+  childLists: true,
   entity: "Menu Item",
   // Content page: URL = /content/{title-slug}; the server makes it unique if needed.
   // A content menu on a page of its own (e.g. /about-us) keeps its URL when edited.
@@ -383,11 +397,14 @@ const menusCrud = makeCrud<Row>(menusList(null), {
     statusField(),
   ],
 });
-export const MenusCreate = menusCrud.Create;
+/** Reads ?parent_id=: wrap in <Suspense>. */
+export function MenusCreate() {
+  return <menusCrud.Create parentId={useParentId()} />;
+}
 export const MenusEdit = menusCrud.Edit;
 
 export function MenusList() {
-  const parent = useSearchParams().get("parent_id");
+  const parent = useParentId();
   const { can } = useConsole();
   return (
     <ResourceList<Row>
@@ -396,7 +413,7 @@ export function MenusList() {
       // Drag-and-drop ordering of the public Main Menu / Footer Menu (/admin/menus/ordering).
       toolbarStart={
         !parent && can("/menus", "edit") ? (
-          <Link href="/admin/menus/ordering" className="border-btn rounded-2 d-inline-flex align-items-center">
+          <Link href={`${CONSOLE_BASE}/menus/ordering`} className="border-btn rounded-2 d-inline-flex align-items-center">
             <i className="bi bi-arrow-down-up me-2" aria-hidden="true" /> Manage Menu Ordering
           </Link>
         ) : undefined

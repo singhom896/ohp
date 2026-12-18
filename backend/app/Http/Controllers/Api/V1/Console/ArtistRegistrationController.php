@@ -58,10 +58,11 @@ class ArtistRegistrationController extends ArtistRegistrationBase
                 'applicant_name'      => $a->applicant_name,
                 'country_name'        => $a->country_name,
                 'region_name'         => $a->region_name,
-                'email'               => $a->email,
-                'mobile'              => $a->mobile,
+                'email'               => \App\Support\Pii::email($a->email),
+                'mobile'              => \App\Support\Pii::mobile($a->mobile),
                 'art_form_names'      => $a->art_form_names,
                 'verified_status'     => $a->verified_status === null ? null : (int) $a->verified_status,
+                'account_status'      => \App\Support\AccountStatus::effective($a),
                 'pending_update_id'   => $a->pending_update_id ? (int) $a->pending_update_id : null,
                 'registration_status' => $a->registration_status,
                 'submitted_at'        => $a->submitted_at,
@@ -202,7 +203,7 @@ class ArtistRegistrationController extends ArtistRegistrationBase
 
         // In-app notification to the artist (shown on their dashboard bell).
         [$title, $body] = match ($status) {
-            ArtistRegistration::STATUS_APPROVED => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on Opportunity Hub.'],
+            ArtistRegistration::STATUS_APPROVED => ['Your registration has been verified', $remarks ?? 'Your artist profile is now verified and listed on '.config('portal.name').'.'],
             ArtistRegistration::STATUS_RETURNED => ['Changes requested on your registration', $remarks],
             default => ['Your registration was not verified', $remarks],
         };

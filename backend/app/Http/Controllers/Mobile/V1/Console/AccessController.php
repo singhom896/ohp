@@ -289,8 +289,8 @@ class AccessController extends MobileController
         ];
 
         if ($user) {
-            if ($values['role_id'] === RegistrationNumber::ZCC_ROLE) {
-                $values['regno'] = RegistrationNumber::formatZcc((int) $user->id);
+            if (in_array((int) $values['role_id'], RegistrationNumber::CENTRE_ROLES, true)) {
+                $values['regno'] = RegistrationNumber::formatZcc((int) $user->id, (int) $values['role_id']);
             }
             $user->forceFill($values + ['updated_by' => $request->user()->id])->save();
 
@@ -313,8 +313,8 @@ class AccessController extends MobileController
                 'password' => Hash::make(Str::random(48)),
                 'created_by' => $request->user()->id,
             ])->save();
-            if ($values['role_id'] === RegistrationNumber::ZCC_ROLE) {
-                $user->forceFill(['regno' => RegistrationNumber::formatZcc((int) $user->id)])->save();
+            if (in_array((int) $values['role_id'], RegistrationNumber::CENTRE_ROLES, true)) {
+                $user->forceFill(['regno' => RegistrationNumber::formatZcc((int) $user->id, (int) $values['role_id'])])->save();
             }
 
             return $user;

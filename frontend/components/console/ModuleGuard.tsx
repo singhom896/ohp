@@ -1,7 +1,7 @@
 "use client";
 
 // Client-side twin of the `checkPermission:view` middleware. proxy.ts already
-// keeps each role inside its own console (/admin or /artist); this checks the
+// keeps each role inside its own console (its folder in app/(dashboard)); this checks the
 // module inside it, e.g. /admin/art-forms/edit -> module "/art-forms".
 // The API enforces the same rule on every call, so this only decides what to
 // render: the page, or the "no permission" screen (errors/permission.blade.php).

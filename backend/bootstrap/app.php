@@ -23,7 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule) {
-        // $schedule->command('fetch:proposal')->everyMinute();
         // Bookings with no feedback within 3 days of the event are completed automatically
         // (also run when booking pages load, in case the scheduler is not set up).
         $schedule->call(fn () => app(\App\Services\BookingService::class)->autoComplete(true))->hourly()->name('bookings:auto-complete')->withoutOverlapping();
@@ -35,6 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Module permission check for API routes (after `jwt`).
             'api.permission' => ApiPermission::class,
         ]);
+
+        // DPDP activity log (web + mobile API): changes and personal-data views after login.
+        $middleware->api(append: [\App\Http\Middleware\LogActivity::class]);
 
         // The Next.js server calls this API for every visitor and sends the
         // visitor's IP in X-Forwarded-For. Trust that header ONLY from the

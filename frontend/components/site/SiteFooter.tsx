@@ -5,74 +5,56 @@ import { getFooterMenu, type MenuEntry } from "@/lib/api/public";
 import NewsletterForm from "./NewsletterForm";
 import VisitorCounter from "./VisitorCounter";
 
-type FooterColumn = { heading: string; links: { label: string; href: string; external: boolean }[] };
+type FooterItem = { label: string; href: string; external: boolean };
 
 /**
- * Footer menus WITHOUT child menus: policy pages (terms, privacy, disclaimer,
- * copyright, hyperlinking ...) under "Policies", every other link under "Quick Links".
+ * Footer links from Administration -> Menus ("Footer Menu", in its saved order).
+ * A menu with child menus is followed by its children. URLs are the ones set in the admin.
  */
-const POLICY = /polic|terms|disclaimer|copyright|hyperlink|accessibility/i;
-
-/**
- * Footer columns from Administration -> Menus ("Footer Menu", by "Order"):
- * a footer menu WITH child menus is a column (its title = heading, children =
- * links); the other footer menus fill "Quick Links" and "Policies".
- * URLs are the ones set in the admin.
- */
-function toColumns(menu: MenuEntry[]): FooterColumn[] {
-  const link = (m: { title: string; url: string; target: string }) => {
-    const href = resolveMenuHref(m.url);
-    return href ? { label: m.title, href, external: m.target === "_blank" } : null;
-  };
-  const columns: FooterColumn[] = menu
-    .filter((m) => m.children.length)
-    .map((m) => ({ heading: m.title, links: m.children.map(link).filter((l) => l !== null) }));
-  const single = menu.filter((m) => !m.children.length);
-  const isPolicy = (m: MenuEntry) => POLICY.test(`${m.title} ${m.url}`);
-  const links = (ms: MenuEntry[]) => ms.map(link).filter((l) => l !== null);
-  columns.push({ heading: "Quick Links", links: links(single.filter((m) => !isPolicy(m))) });
-  columns.push({ heading: "Policies", links: links(single.filter(isPolicy)) });
-  return columns.filter((c) => c.links.length);
+function toLinks(menu: MenuEntry[]): FooterItem[] {
+  return menu
+    .flatMap((m) => [m, ...m.children])
+    .flatMap((m) => {
+      const href = resolveMenuHref(m.url);
+      return href ? [{ label: m.title, href, external: m.target === "_blank" }] : [];
+    });
 }
 
+/** Always in the footer, last; a footer menu with this URL in the admin replaces it. */
+const SITE_MAP: FooterItem = { label: "Site Map", href: "/site-map", external: false };
+
 /** Used while the CMS menu loads, or if Laravel is unreachable. */
-const FALLBACK_COLUMNS: FooterColumn[] = [
-  {
-    heading: "Quick Links",
-    links: [
-      { label: "About Us", href: "/about-us", external: false },
-      { label: "Contact Us", href: "/contact-us", external: false },
-      { label: "Help Centre", href: "/help-centre", external: false },
-    ],
-  },
+const FALLBACK_LINKS: FooterItem[] = [
+  { label: "About Us", href: "/about-us", external: false },
+  { label: "Contact Us", href: "/contact-us", external: false },
+  { label: "Help Centre", href: "/help-centre", external: false },
+  SITE_MAP,
 ];
 
-function FooterColumns({ columns }: { columns: FooterColumn[] }) {
+/** One heading, links split equally over two columns (the first gets the extra one when the number is odd). */
+function FooterMenu({ links }: { links: FooterItem[] }) {
   return (
-    <div className="footer-cols" style={{ "--cols": columns.length } as React.CSSProperties}>
-      {columns.map((column) => (
-        <div key={column.heading} className="footer-col">
-          <h4 className="footer-heading">{column.heading}</h4>
-          <ul className="footer-links">
-            {column.links.map((l) => (
-              <li key={`${l.label}-${l.href}`}>
-                {l.external || /^https?:\/\//i.test(l.href) ? (
-                  <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-                ) : (
-                  <Link href={l.href}>{l.label}</Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <nav className="footer-menu" aria-label="Footer">
+      <h4 className="footer-heading">Quick Links</h4>
+      <ul className="footer-links" style={{ "--rows": Math.ceil(links.length / 2) } as React.CSSProperties}>
+        {links.map((l) => (
+          <li key={`${l.label}-${l.href}`}>
+            {l.external || /^https?:\/\//i.test(l.href) ? (
+              <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ) : (
+              <Link href={l.href}>{l.label}</Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-async function LiveColumns() {
-  const columns = toColumns(await getFooterMenu());
-  return <FooterColumns columns={columns.length ? columns : FALLBACK_COLUMNS} />;
+async function LiveMenu() {
+  const links = toLinks(await getFooterMenu());
+  if (!links.length) return <FooterMenu links={FALLBACK_LINKS} />;
+  return <FooterMenu links={links.some((l) => l.href === SITE_MAP.href) ? links : [...links, SITE_MAP]} />;
 }
 
 /** Decorative waves: maroon top edge with a gold line. */
@@ -106,8 +88,8 @@ export default function SiteFooter() {
         <span className="footer-star footer-star-b" aria-hidden="true">✦</span>
 
         <div className="container footer-grid">
-          <Suspense fallback={<FooterColumns columns={FALLBACK_COLUMNS} />}>
-            <LiveColumns />
+          <Suspense fallback={<FooterMenu links={FALLBACK_LINKS} />}>
+            <LiveMenu />
           </Suspense>
 
           {/* Right half (6 of 12): divider + newsletter box. */}

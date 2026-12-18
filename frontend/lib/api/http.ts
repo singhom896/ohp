@@ -11,6 +11,7 @@
 // Every call resolves to Laravel's `ApiSuccess<T>` envelope; failures reject
 // with ApiError (same class as lib/api/client.ts) so forms can read field errors.
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
+import { API_TIMEOUT_MS } from "@/lib/site";
 import { ApiError, SESSION_EXPIRED_EVENT } from "./client";
 import type { ApiFailure, ApiSuccess } from "./types";
 
@@ -18,7 +19,7 @@ export const axiosInstance = axios.create({
   baseURL: "/api",
   withCredentials: true,
   headers: { Accept: "application/json" },
-  timeout: 60_000,
+  timeout: API_TIMEOUT_MS,
 });
 
 axiosInstance.interceptors.response.use(

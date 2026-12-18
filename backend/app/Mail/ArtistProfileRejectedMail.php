@@ -25,7 +25,7 @@ class ArtistProfileRejectedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Update Required – Opportunity Hub Profile');
+        return new Envelope(subject: 'Update Required – '.config('portal.name').' Profile');
     }
 
     public function content(): Content

@@ -4,11 +4,12 @@
 // redirects to My Profile (components/console/ProfilePrompt.tsx).
 import type { AuthUser } from "@/lib/api/types";
 import { ARTIST_ROLES } from "@/lib/auth/roles";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
-export const PROFILE_PATH = "/artist/profile";
+export const PROFILE_PATH = `${CONSOLE_BASE}/profile`;
 
 /** Pages an artist can still open while the profile is incomplete. */
-const ALLOWED = [PROFILE_PATH, "/artist/change-password"];
+const ALLOWED = [PROFILE_PATH, `${CONSOLE_BASE}/change-password`];
 
 export function isProfileLocked(u: AuthUser | null | undefined): boolean {
   return (

@@ -70,6 +70,8 @@ export type FormConfig = {
   entity: string;
   /** Console list page, e.g. "/admin/banners". */
   listHref: string;
+  /** Child items have a list of their own (listHref?parent_id=): editing one returns there. Form field "parent". */
+  childLists?: boolean;
   fields: FieldDef[];
   defaults: Values;
   /** Send multipart/form-data (forms with file inputs). */

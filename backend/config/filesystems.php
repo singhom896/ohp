@@ -66,6 +66,18 @@ return [
 			'throw' => false,
 		],
 
+		// DPDP: identity proofs and partner supporting documents. Never web
+		// accessible; served only through App\Support\KycStorage signed links.
+		// Stored paths start with "kyc/" (e.g. kyc/identity/abc.pdf).
+		'kyc' => [
+			'driver' => 'local',
+			'root' => storage_path('app/private'),
+			'visibility' => 'private',
+			'serve' => false,
+			'throw' => false,
+			'report' => false,
+		],
+
     ],
 
     /*

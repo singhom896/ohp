@@ -7,9 +7,11 @@
 // the verified login and is read-only; the password has its own page.
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
+import { isProfileLocked } from "@/lib/auth/profileGate";
 import { useApiData } from "../crud/useApi";
 import PageBand from "../ui/PageBand";
 import LinkPreview from "../ui/LinkPreview";
@@ -22,6 +24,7 @@ import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { socialErrors, socialPayload, toSocialLinks, type SocialLink } from "@/lib/social";
 import SocialLinksEditor from "@/components/common/SocialLinksEditor";
 import { ArtistStatusBadge, AttemptsNotice, type Attempts } from "../ui/ArtistStatus";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 // ------------------------------------------------------------------ types
 
@@ -156,7 +159,8 @@ function CheckChips({ name, label, required, options, value, onChange, error, he
   );
 }
 
-function Check({ name, checked, onChange, required, error, children }: {
+/** Bootstrap checkbox used by the Declaration & Consent cards (artist and partner profiles). */
+export function Check({ name, checked, onChange, required, error, children }: {
   name: string; checked: boolean; onChange: (v: boolean) => void; required?: boolean; error?: string; children: React.ReactNode;
 }) {
   return (
@@ -220,6 +224,7 @@ export function ArtistProfilePage() {
 }
 
 function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: Payload) => void; onReset: () => void }) {
+  const router = useRouter();
   const { verify } = useAuth();
   const { type, options: o } = data;
   const [v, setV] = useState<Values>(() => ({ ...data.values }));
@@ -294,6 +299,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
     for (const [k, m] of Object.entries(socialErrors(social))) e[k] = [m];
     awards.forEach((a, i) => { if (!a.name.trim()) e[`awards.${i}.name`] = ["Select the award."]; });
     if (!v.declaration) e.declaration = ["Please confirm that the information is accurate."];
+    if (!v.privacy) e.privacy = ["Please accept the Privacy Policy / data processing consent."];
     need("id_proof_type", "Identity proof");
     if (!files.identity_document && !fileUrl("identity_document")) e.identity_document = ["Please upload a copy of the selected identity proof."];
     if (type === "group" && !files.profile_photo && !fileUrl("profile_photo")) e.profile_photo = ["Please upload a photograph of the group."];
@@ -315,7 +321,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       need("primary_art_form_id", "Primary art form");
       need("group_description", "Group description");
       if (words(text("group_description")) > 500) e.group_description = ["Keep the description within 500 words."];
-      if (!v.privacy) e.privacy = ["Please accept the data processing consent."];
     } else {
       need("institution_name", "Organisation / institution name");
       need("category", "Organisation category");
@@ -326,7 +331,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       need("hosts_programmes", "This answer");
       if (text("hosts_programmes") && text("hosts_programmes") !== "no" && !list("programme_types").length) e.programme_types = ["Select the types of programmes you host."];
       if (!v.authorisation) e.authorisation = ["Please confirm that you are authorised to manage this account."];
-      if (!v.privacy) e.privacy = ["Please accept the Privacy Policy / data processing consent."];
     }
     return e;
   }
@@ -373,8 +377,10 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
       fd.append("action", action);
       const res = await http.post<Payload>("/artist/profile", fd);
       await success(res.message, action === "submit" ? "Submitted!" : "Saved!", action === "submit" ? "pending" : "success");
-      verify(); // refresh the name in the top bar
+      const me = await verify(); // refresh the name in the top bar and the profile lock (ProfileGate)
       onSaved(res.data);
+      // A draft stays open for editing; so does a profile that is still incomplete.
+      if (action !== "draft" && me && !isProfileLocked(me)) router.push(`${CONSOLE_BASE}/dashboard`);
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) {
         setErrors(ex.errors);
@@ -519,8 +525,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
               </div>
               <div className="row g-3">
                 <Col size="col-lg-4 col-md-6">
-                  <SelectInput name={`award_name_${i}`} errorKey={`awards.${i}.name`} label="Award" icon="bi-award" required value={a.name} placeholder="Select award"
-                    onChange={(name) => upd({ name })} options={options} error={err(`awards.${i}.name`)} />
+                  <SelectInput searchable name={`award_name_${i}`} errorKey={`awards.${i}.name`} label="Award" icon="bi-award" required value={a.name} placeholder="Select award"
+                    onChange={(name) => { upd({ name }); clearErr(`awards.${i}.name`); }} options={options} error={err(`awards.${i}.name`)} />
                 </Col>
                 <Col size="col-lg-4 col-md-6">
                   <TextInput name={`award_year_${i}`} data-error-key={`awards.${i}.year`} pattern="(19|20)[0-9]{2}" title="Enter a 4-digit year." label="Award Year" icon="bi-calendar" inputMode="numeric" placeholder="YYYY" value={a.year}
@@ -613,7 +619,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
           <span className="flex-grow-1">
             Update request #{data.pending.number} is waiting for review by the ZCC Nodal Officer / Admin. The form below shows your submitted changes and can be edited again after the decision.
           </span>
-          <Link href="/artist/application/preview" className="border-btn rounded-2 py-1 px-3">View request</Link>
+          <Link href={`${CONSOLE_BASE}/application/preview`} className="border-btn rounded-2 py-1 px-3">View request</Link>
         </div>
       ) : !data.profile_completed ? (
         <>
@@ -991,16 +997,13 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
             <Check name="declaration" required checked={!!v.declaration} onChange={set("declaration")} error={err("declaration")}>
               {type === "group"
                 ? "I confirm that the group information submitted is accurate and that I am authorised to submit it."
-                : type === "individual"
-                  ? "I confirm that the information submitted is accurate and consent to its use for registration and assessment."
-                  : "I confirm that the information submitted is accurate."}
+                : "I confirm that the information submitted is accurate."}
             </Check>
-            {type !== "individual" && (
-              <Check name="privacy" required checked={!!v.privacy} onChange={set("privacy")} error={err("privacy")}>
-                I agree to the processing of this data as described in the{" "}
-                <a href="/content/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
-              </Check>
-            )}
+            {/* DPDP: Privacy Policy consent is separate from the accuracy declaration (every type). */}
+            <Check name="privacy" required checked={!!v.privacy} onChange={set("privacy")} error={err("privacy")}>
+              I consent to the processing of {type === "individual" ? "my" : "this"} personal data for registration, verification and engagement as described in the{" "}
+              <a href="/content/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+            </Check>
             <Check name="public_profile" checked={!!v.public_profile} onChange={set("public_profile")}>
               {type === "individual" ? "Show my verified profile details in the public artist directory." : type === "group"
                 ? "Show the verified group details, photo and portfolio in the public directory."
@@ -1014,7 +1017,7 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
         {locked ? (
           <div className="ap-actions">
-            <Link href="/artist/application" className="cms-btn rounded-2">
+            <Link href={`${CONSOLE_BASE}/application`} className="cms-btn rounded-2">
               <i className="bi bi-clipboard-check me-2" aria-hidden="true" />My Application
             </Link>
           </div>

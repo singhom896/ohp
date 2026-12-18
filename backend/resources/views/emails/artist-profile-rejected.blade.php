@@ -1,6 +1,6 @@
 @extends('emails.layout')
 
-@section('title', 'Update Required – Opportunity Hub Profile')
+@section('title', 'Update Required – '.config('portal.name').' Profile')
 @section('preheader', 'Please review the remarks, correct your profile and resubmit it.')
 @section('heading', $initial ? 'Application Update Required' : 'Profile Update Required')
 

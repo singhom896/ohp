@@ -2,7 +2,7 @@
 
 @php($heading = ['rescheduled' => 'Performance Rescheduled', 'cancelled' => 'Performance Cancelled'][$event] ?? 'Invitation for Performance')
 
-@section('title', $heading.' – Opportunity Hub')
+@section('title', $heading.' – '.config('portal.name'))
 @section('preheader', $heading.': '.$scheduledAt)
 @section('heading', $heading)
 

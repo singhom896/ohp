@@ -1,6 +1,6 @@
 @extends('emails.layout')
 
-@section('title', $initial ? 'Your Opportunity Hub Profile Has Been Verified' : 'Your Opportunity Hub Profile Update Has Been Verified')
+@section('title', $initial ? 'Your '.config('portal.name').' Profile Has Been Verified' : 'Your '.config('portal.name').' Profile Update Has Been Verified')
 @section('preheader', $initial ? 'Your artist profile has been verified.' : 'Your artist profile update has been verified.')
 @section('heading', $initial ? 'Profile Verified' : 'Profile Update Verified')
 
@@ -12,7 +12,7 @@
     <p style="margin:0 0 12px;">Dear {{ $artistName }},</p>
 
     @if ($initial)
-        <p style="margin:0;">Your artist profile has been reviewed and verified. It is now live on Opportunity Hub.</p>
+        <p style="margin:0;">Your artist profile has been reviewed and verified. It is now live on {{ config('portal.name') }}.</p>
     @else
         <p style="margin:0;">Your artist profile update has been verified and is now live.</p>
     @endif

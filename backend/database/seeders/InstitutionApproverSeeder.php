@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Hash;
  *
  *   php artisan db:seed --class=InstitutionApproverSeeder
  *
- * Password: INSTITUTION_APPROVER_PASSWORD from .env, else OhpCulture@321.
+ * Password: INSTITUTION_APPROVER_PASSWORD from .env, else a random one per account (shown once at the end).
  * Safe to re-run: an existing account is kept (its password is not changed).
  */
 class InstitutionApproverSeeder extends Seeder
@@ -28,7 +28,7 @@ class InstitutionApproverSeeder extends Seeder
 
     public function run(): void
     {
-        $password = (string) env('INSTITUTION_APPROVER_PASSWORD', 'OhpCulture@321');
+        $password = (string) config('portal.institution_approver_password');
         $rows = [];
 
         foreach (self::LOGINS as $code => $prefix) {
@@ -44,9 +44,10 @@ class InstitutionApproverSeeder extends Seeder
                 continue;
             }
 
+            $login = $password ?: \Illuminate\Support\Str::password(16, symbols: false);
             $user = new User();
             $user->forceFill([
-                'role_id'           => ZccScope::ROLE,
+                'role_id'           => ZccScope::CC_ROLE,
                 'zcc_id'            => $inst->id,
                 'country_id'        => self::INDIA,
                 'firstname'         => $code,
@@ -57,17 +58,17 @@ class InstitutionApproverSeeder extends Seeder
                 'city'              => $inst->headquarters,
                 'email'             => $email,
                 'email_verified_at' => now(),
-                'password'          => Hash::make($password),
+                'password'          => Hash::make($login),
                 'active'            => 1,
                 'verified_status'   => 1,
                 'created_at'        => now(),
             ])->save();
-            $user->forceFill(['regno' => generateRegistrationNumber($user->id, ZccScope::ROLE)])->save();
+            $user->forceFill(['regno' => generateRegistrationNumber($user->id, ZccScope::CC_ROLE)])->save();
 
             DB::table('zonal_cultural_centres')->where('id', $inst->id)->whereNull('contact_email')
                 ->update(['contact_email' => $email, 'contact_person' => "{$code} Approver", 'contact_designation' => 'Approving Officer', 'updated_at' => now()]);
 
-            $rows[] = [$inst->name, $email, $password];
+            $rows[] = [$inst->name, $email, $login];
         }
 
         $this->command?->table(['Institution', 'Login email', 'Password'], $rows);

@@ -11,7 +11,7 @@
     Table-based, inline-styled markup for Gmail, Outlook and mobile clients.
 --}}
 @php
-    $brandName = 'Opportunity Hub';
+    $brandName = config('portal.name');
     $logoFile = public_path('assets/email/oh-mark.png');
     // Inline (CID) logo while sending, so it shows even when remote images are blocked;
     // absolute URL for browser previews / Mailable::render().
@@ -70,7 +70,7 @@
                                 </td>
                                 <td valign="middle" style="font-family:Georgia,'Times New Roman',serif;">
                                     <div style="font-size:22px;line-height:26px;font-weight:700;color:{{ $wine }};">{{ $brandName }}</div>
-                                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:14px;letter-spacing:2px;font-weight:700;color:#9a7b3a;text-transform:uppercase;">For Indian Artists · Ministry of Culture</div>
+                                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:14px;letter-spacing:2px;font-weight:700;color:#9a7b3a;text-transform:uppercase;">{{ config('portal.tagline') }} · {{ config('portal.ministry') }}</div>
                                 </td>
                             </tr>
                         </table>
@@ -100,7 +100,7 @@
                 {{-- Footer --}}
                 <tr>
                     <td align="center" bgcolor="{{ $wine }}" class="em-pad" style="background-color:{{ $wine }};border-top:3px solid {{ $gold }};padding:14px 36px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#ffffff;">
-                        Ministry of Culture, Government of India<br>
+                        {{ config('portal.ministry') }}, {{ config('portal.government') }}<br>
                         This is an automated message. Please do not reply.
                         @if ($site !== '')
                             · <a href="{{ $site }}" style="color:#f0d9a0;text-decoration:underline;">Visit website</a>

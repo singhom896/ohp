@@ -23,6 +23,7 @@ import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, promptText, success } from "../ui/alerts";
 import { downloadCsv } from "../ui/csv";
 import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, zccLabel, type Attempts } from "../ui/ArtistStatus";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 // ------------------------------------------------------------------ types
 
@@ -204,10 +205,10 @@ export function Timeline({ events }: { events: { id?: number | string; action: s
 // ======================================================= artist side
 
 const ARTIST_TABS = [
-  ["/artist/application", "Overview", "bi-speedometer2"],
-  ["/artist/application/details", "Profile Details", "bi-person-lines-fill"],
-  ["/artist/application/preview", "Request Preview", "bi-layout-split"],
-  ["/artist/application/history", "History", "bi-clock-history"],
+  [`${CONSOLE_BASE}/application`, "Overview", "bi-speedometer2"],
+  [`${CONSOLE_BASE}/application/details`, "Profile Details", "bi-person-lines-fill"],
+  [`${CONSOLE_BASE}/application/preview`, "Request Preview", "bi-layout-split"],
+  [`${CONSOLE_BASE}/application/history`, "History", "bi-clock-history"],
 ] as const;
 
 function ArtistTabs({ active }: { active: string }) {
@@ -250,7 +251,7 @@ function ArtistShell({ active, children }: { active: string; children: React.Rea
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
       <PageBand title="My Application" icon="bi-file-earmark-person" subtitle="Status of your registration and the profile changes you sent for verification.">
-        <Link href="/artist/profile" className="pt-band-btn"><i className="bi bi-pencil-square" aria-hidden="true" />My Profile</Link>
+        <Link href={`${CONSOLE_BASE}/profile`} className="pt-band-btn"><i className="bi bi-pencil-square" aria-hidden="true" />My Profile</Link>
       </PageBand>
       <ArtistTabs active={active} />
       {children}
@@ -262,7 +263,7 @@ function ArtistShell({ active, children }: { active: string; children: React.Rea
 export function ApplicationOverview() {
   const { data, error, loading } = useApiData<Overview>("/artist/application");
   return (
-    <ArtistShell active="/artist/application">
+    <ArtistShell active={`${CONSOLE_BASE}/application`}>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : data && <OverviewBody d={data} />}
     </ArtistShell>
@@ -304,7 +305,7 @@ function OverviewBody({ d }: { d: Overview }) {
       </section>
 
       {/* The ZCC reviews a registration only once the profile is complete. */}
-      {!d.profile_completed && d.verified_status !== 1 && <CompleteProfileNotice zccName={d.zcc_name} href="/artist/profile" />}
+      {!d.profile_completed && d.verified_status !== 1 && <CompleteProfileNotice zccName={d.zcc_name} href={`${CONSOLE_BASE}/profile`} />}
       {d.verified_status === 2 && <AttemptsNotice a={d.attempts} />}
       {d.performance && (
         <div className="alert alert-info">
@@ -319,7 +320,7 @@ function OverviewBody({ d }: { d: Overview }) {
             {d.changes_requested && <div className="mt-1">Remarks: {d.changes_requested}</div>}
             <div className="small mt-1">Update your profile; it goes back for review when you save.</div>
           </div>
-          <Link href="/artist/profile" className="border-btn rounded-2 py-1 px-3">Update profile</Link>
+          <Link href={`${CONSOLE_BASE}/profile`} className="border-btn rounded-2 py-1 px-3">Update profile</Link>
         </div>
       )}
       {d.initial_rejection && !d.pending && (
@@ -367,12 +368,12 @@ function OverviewBody({ d }: { d: Overview }) {
               </p>
             )}
             <div className="d-flex flex-wrap gap-2 mt-3">
-              <Link href="/artist/profile" className="cms-btn rounded-2 py-2 px-3">
+              <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-2 px-3">
                 <i className={`bi ${d.pending ? "bi-eye" : "bi-pencil-square"} me-1`} />
                 {d.pending ? "View My Profile" : d.draft ? "Continue Draft" : d.rejected ? "Correct & Resubmit" : "Edit My Profile"}
               </Link>
               {open && (
-                <Link href="/artist/application/preview" className="border-btn rounded-2 py-2 px-3">
+                <Link href={`${CONSOLE_BASE}/application/preview`} className="border-btn rounded-2 py-2 px-3">
                   <i className="bi bi-layout-split me-1" /> Compare Changes
                 </Link>
               )}
@@ -385,7 +386,7 @@ function OverviewBody({ d }: { d: Overview }) {
           </Panel>
         </div>
         <div className="col-lg-5">
-          <Panel icon="bi-clock-history" title="Recent Requests" action={<Link href="/artist/application/history" className="oh-viewall">View All <i className="bi bi-arrow-right" /></Link>}>
+          <Panel icon="bi-clock-history" title="Recent Requests" action={<Link href={`${CONSOLE_BASE}/application/history`} className="oh-viewall">View All <i className="bi bi-arrow-right" /></Link>}>
             {!d.recent.length ? (
               <p className="text-muted mb-0">No update requests yet.</p>
             ) : (
@@ -430,7 +431,7 @@ export function ApplicationDetails() {
   }, [data]);
 
   return (
-    <ArtistShell active="/artist/application/details">
+    <ArtistShell active={`${CONSOLE_BASE}/application/details`}>
       <ErrorBox message={error} />
       {loading && !data ? (
         <Loader />
@@ -461,7 +462,7 @@ export function ApplicationDetails() {
             <Panel icon="bi-folder2-open" title="Documents">
               <DocList docs={data.documents} />
             </Panel>
-            <Link href="/artist/profile" className="cms-btn rounded-2 py-2 px-3 d-inline-block">
+            <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-2 px-3 d-inline-block">
               <i className="bi bi-pencil-square me-1" /> Edit My Profile
             </Link>
           </div>
@@ -477,7 +478,7 @@ type PreviewData = { revision: Summary | null; rows: CompareRow[]; changed: numb
 export function ApplicationPreview() {
   const { data, error, loading } = useApiData<PreviewData>("/artist/application/preview");
   return (
-    <ArtistShell active="/artist/application/preview">
+    <ArtistShell active={`${CONSOLE_BASE}/application/preview`}>
       <ErrorBox message={error} />
       {loading && !data ? (
         <Loader />
@@ -486,7 +487,7 @@ export function ApplicationPreview() {
           <div className="ar-empty">
             <i className="bi bi-inbox" aria-hidden="true" />
             <p>There is no open update request. Edit your profile to create one.</p>
-            <Link href="/artist/profile" className="cms-btn rounded-2 py-2 px-3">Edit My Profile</Link>
+            <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-2 px-3">Edit My Profile</Link>
           </div>
         )
       ) : (
@@ -508,7 +509,7 @@ export function ApplicationPreview() {
             <div className="col-md-6"><Panel icon="bi-folder-plus" title="Documents in Request"><DocList docs={data.documents_proposed ?? []} /></Panel></div>
           </div>
           {data.revision.status !== "submitted" && (
-            <Link href="/artist/profile" className="cms-btn rounded-2 py-2 px-3 d-inline-block">
+            <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-2 px-3 d-inline-block">
               <i className="bi bi-pencil-square me-1" /> {data.revision.status === "rejected" ? "Correct & Resubmit" : "Continue Editing"}
             </Link>
           )}
@@ -527,7 +528,7 @@ type HistoryData = {
 export function ApplicationHistory() {
   const { data, error, loading } = useApiData<HistoryData>("/artist/application/history");
   return (
-    <ArtistShell active="/artist/application/history">
+    <ArtistShell active={`${CONSOLE_BASE}/application/history`}>
       <ErrorBox message={error} />
       {loading && !data ? (
         <Loader />

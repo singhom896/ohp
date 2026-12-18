@@ -76,6 +76,7 @@ class RequirementController extends Controller
 
         return $this->success([
             'options'  => $this->bookings->options(),
+            'limits'   => ['slots' => config('portal.booking.max_slots'), 'selected_artists' => config('portal.booking.max_selected_artists')],
             'defaults' => [
                 'contact_name' => $p->contact_person ?: $partner->full_name, 'contact_mobile' => $p->contact_number ?: $partner->mobile,
                 'contact_email' => $p->official_email ?: $partner->email,
@@ -115,7 +116,7 @@ class RequirementController extends Controller
             $request->merge(['slots' => json_decode($request->query('slots'), true) ?: []]);
         }
         $c = $request->validate([
-            'slots' => ['nullable', 'array', 'max:'.BookingService::MAX_SLOTS],
+            'slots' => ['nullable', 'array', 'max:'.config('portal.booking.max_slots')],
             'slots.*.art_form_ids' => ['required', 'array', 'max:10'], 'slots.*.art_form_ids.*' => ['integer'],
             'slots.*.sub_art_form_ids' => ['nullable', 'array', 'max:30'], 'slots.*.sub_art_form_ids.*' => ['integer'],
             'slots.*.sub_art_form_id' => ['nullable', 'integer'], 'slots.*.artist_type' => ['nullable', Rule::in(['5', '6', '7', 5, 6, 7])],

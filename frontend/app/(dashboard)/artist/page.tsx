@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 export default function ArtistIndex() {
-  redirect("/artist/dashboard");
+  redirect(`${CONSOLE_BASE}/dashboard`);
 }

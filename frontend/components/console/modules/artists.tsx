@@ -20,6 +20,8 @@ import { openCall, PerformancePanel, PerformanceScheduleDialog, type Performance
 import { canRequestTransfer, ZccTransferDialog, ZccTransferPanel, type TransferTarget, type ZccTransfer } from "./zcc-transfers";
 import type { Attempts } from "../ui/ArtistStatus";
 import { RevisionBadge, Timeline, type Summary } from "./applications";
+import { CONSOLE_BASE } from "@/lib/console-base";
+import { AccountStatusBadge, AccountStatusPanel } from "./account-status";
 
 const TYPES = { individual: "Individual Artist", group: "Artist Group", institutional: "Institute / Organization" } as const;
 /** users.verified_status (3 = returned to the artist by "Request Changes"). */
@@ -43,6 +45,8 @@ type ArtistRow = {
   mobile: string | null;
   region_name?: string | null;
   verified_status: number | null;
+  /** active | suspended | revoked (Account Suspend / Revoke). */
+  account_status?: string;
   submitted_at: string | null;
   /** Profile update request waiting for approval (opens Update Requests > Review). */
   pending_update_id?: number | null;
@@ -205,7 +209,7 @@ export function ArtistList() {
                             <small className="text-muted">{dash(a.mobile)}</small>
                           </td>
                           <td>{dash(a.region_name)}</td>
-                          <td>{statusBadge(a.verified_status)}</td>
+                          <td>{statusBadge(a.verified_status)} <AccountStatusBadge status={a.account_status} /></td>
                           <td>{formatDate(a.submitted_at)}</td>
                           <td className="text-nowrap">
                             <button type="button" className="btn btn-sm btn-outline-info" title="Preview" aria-label={`Preview the registration of ${a.display_name ?? a.regno}`} onClick={() => setPreviewId(a.user_id)}>
@@ -314,7 +318,7 @@ export function ArtistPreview() {
   const id = Number(useSearchParams().get("id")) || 0;
   return (
     <div className="container-fluid">
-      <PageHeader title="Artist Registration Preview" backHref="/admin/artist" />
+      <PageHeader title="Artist Registration Preview" backHref={`${CONSOLE_BASE}/artist`} />
       <ArtistPreviewBody id={id} />
     </div>
   );
@@ -343,7 +347,7 @@ function ArtistPreviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
               <ArtistPreviewBody id={id} onChanged={onChanged} />
             </div>
             <div className="modal-footer">
-              <Link href={`/admin/artist/preview?id=${id}`} className="btn btn-outline-secondary btn-sm"><i className="bi bi-box-arrow-up-right me-1" aria-hidden="true" />Open full page</Link>
+              <Link href={`${CONSOLE_BASE}/artist/preview?id=${id}`} className="btn btn-outline-secondary btn-sm"><i className="bi bi-box-arrow-up-right me-1" aria-hidden="true" />Open full page</Link>
               <button type="button" className="border-btn rounded-2 py-2 px-3" onClick={onClose}>Close</button>
             </div>
           </div>
@@ -383,7 +387,7 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
         "Reject registration?",
         last
           ? `This is rejection ${at!.max} of ${at!.max}: the artist will be blocked permanently.`
-          : `The artist will be locked for 6 months before the profile can be sent again (rejection ${(at?.rejections ?? 0) + 1} of ${at?.max ?? 3}; after ${at?.max ?? 3} the account is blocked permanently).`,
+          : `The artist will be locked for ${at?.lock_months ?? 6} months before the profile can be sent again (rejection ${(at?.rejections ?? 0) + 1} of ${at?.max ?? 3}; after ${at?.max ?? 3} the account is blocked permanently).`,
         "Yes, reject",
       ))) return;
       remarks = await promptText("Reject registration", "Reason for rejection (sent to the applicant)", true);
@@ -519,6 +523,8 @@ function ArtistPreviewBody({ id, onChanged }: { id: number; onChanged?: () => vo
           <div className="small mt-1">The registration returns to Pending when the artist saves the corrected profile.</div>
         </div>
       )}
+
+      <AccountStatusPanel userId={id} onChange={refresh} />
 
       <div className="pv-hero">
         <div className="pv-avatar">

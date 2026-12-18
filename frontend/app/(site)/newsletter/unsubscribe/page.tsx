@@ -20,7 +20,7 @@ export default function Page() {
         <section className="auth-form">
           <h2>Unsubscribe</h2>
           {/* Reads the link parameters on the client. */}
-          <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Suspense fallback={<p className="op-loading">Loading…</p>}>
             <NewsletterUnsubscribe />
           </Suspense>
         </section>

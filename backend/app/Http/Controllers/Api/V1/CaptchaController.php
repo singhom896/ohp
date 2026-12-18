@@ -28,27 +28,25 @@ class CaptchaController extends Controller
     use ApiResponse;
 
     private const CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    private const LENGTH = 5;
-    private const EXPIRE = 300;           // seconds
     private const WIDTH = 260;
     private const HEIGHT = 72;
     private const FONT_SIZE = 32;         // points
-    private const FONT = 'vendor/mews/captcha/assets/fonts/Asap_700.ttf';
+    private const FONT = 'resources/fonts/Asap_700.ttf';
 
     public function show(): JsonResponse
     {
         $text = '';
-        for ($i = 0; $i < self::LENGTH; $i++) {
+        for ($i = 0; $i < config('portal.captcha.length'); $i++) {
             $text .= self::CHARS[random_int(0, strlen(self::CHARS) - 1)];
         }
 
         $key = Str::random(40);
-        Cache::put(self::cacheKey($key), self::digest($text), self::EXPIRE);
+        Cache::put(self::cacheKey($key), self::digest($text), config('portal.captcha.seconds'));
 
         return $this->success([
             'key'        => $key,
             'img'        => 'data:image/png;base64,' . base64_encode($this->render($text)),
-            'expires_in' => self::EXPIRE,
+            'expires_in' => config('portal.captcha.seconds'),
         ])->header('Cache-Control', 'no-store');
     }
 

@@ -53,7 +53,7 @@ class AuthController extends MobileController
         // Groups owned by an Individual Artist are reached only through the owner's login.
         $query = User::with('role')->whereNull('owner_user_id');
         $isEmail
-            ? $query->whereRaw('LOWER(email) = ?', [mb_strtolower($login)])
+            ? $query->where('email', mb_strtolower($login)) // DPDP: matched through users.email_hash
             : $query->where('mobile', $login);
 
         $matches = $query->limit(2)->get();
@@ -69,7 +69,7 @@ class AuthController extends MobileController
             return $this->fail($reason, 403, 'account_blocked');
         }
         if (self::appFor((int) $user->role_id) === 'unsupported') {
-            return $this->fail('Your account type is not available in the mobile app. Please use the Opportunity Hub web portal.', 403, 'role_unsupported');
+            return $this->fail('Your account type is not available in the mobile app. Please use the '.config('portal.name').' web portal.', 403, 'role_unsupported');
         }
 
         // Two-step login (MOBILE_2FA_ENABLED + the role's switch, as the web):

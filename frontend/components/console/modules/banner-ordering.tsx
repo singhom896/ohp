@@ -12,6 +12,7 @@ import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { failure, success } from "../ui/alerts";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Banner = { id: number; title: string | null; status: number; image_url: string | null };
 
@@ -97,7 +98,7 @@ export function BannerOrdering() {
 
   return (
     <div className="container-fluid menu-ordering">
-      <PageHeader title="Manage Banner Ordering" backHref="/admin/banners" />
+      <PageHeader title="Manage Banner Ordering" backHref={`${CONSOLE_BASE}/banners`} />
 
       <div className="mo-help">
         <i className="bi bi-info-circle me-2" aria-hidden="true" />

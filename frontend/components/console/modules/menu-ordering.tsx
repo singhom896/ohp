@@ -15,6 +15,7 @@ import { useConsole } from "@/context/ConsoleContext";
 import { useApiData } from "../crud/useApi";
 import PageHeader, { ErrorBox, Loader } from "../ui/PageHeader";
 import { confirmAction, failure, success } from "../ui/alerts";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type MenuKey = "main" | "footer";
 type Node = { id: number; title: string; url: string; active: boolean; page_type_label: string; children: Node[] };
@@ -193,7 +194,7 @@ export function MenuOrdering() {
 
   return (
     <div className="container-fluid menu-ordering">
-      <PageHeader title="Manage Menu Ordering" backHref="/admin/menus" />
+      <PageHeader title="Manage Menu Ordering" backHref={`${CONSOLE_BASE}/menus`} />
 
       <div className="mo-tabs" role="tablist" aria-label="Menu">
         {MENUS.map((m) => (
@@ -208,7 +209,7 @@ export function MenuOrdering() {
         <i className="bi bi-info-circle me-2" aria-hidden="true" />
         <span>
           <b>{info.label}:</b> {info.help} Drag the <i className="bi bi-grip-vertical" aria-hidden="true" /> handle (or use the arrows) to change the order, then
-          click <b>Save Order</b>. Sub-menus move within their parent; to move a menu under another parent, use <Link href="/admin/menus">Edit</Link>.
+          click <b>Save Order</b>. Sub-menus move within their parent; to move a menu under another parent, use <Link href={`${CONSOLE_BASE}/menus`}>Edit</Link>.
           {menu === "footer" ? " The Footer Menu order is separate from the Main Menu." : " Inactive menus are not shown on the website."}
         </span>
       </div>

@@ -358,7 +358,7 @@ class WorkshopService
             'contact_email'  => $w->contact_email,
             'attachment_url' => PublicUrl::upload($w->attachment),
             'status'         => (int) $w->status,
-            'added_by'       => $w->zcc_name ? "{$w->zcc_name} ({$w->zcc_code})" : 'Ministry of Culture',
+            'added_by'       => $w->zcc_name ? "{$w->zcc_name} ({$w->zcc_code})" : config('portal.ministry'),
             'created_by'     => $w->created_by_name ?? null,
         ];
     }

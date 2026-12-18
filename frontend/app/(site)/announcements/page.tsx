@@ -6,13 +6,14 @@ import { Suspense } from "react";
 import PageHero from "@/components/site/pages/PageHero";
 import { fmtDate } from "@/components/site/pages/Pager";
 import { getAnnouncements } from "@/lib/api/public";
+import { MINISTRY_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Announcements" };
 
 export default function AnnouncementsPage() {
   return (
     <main id="main-content" className="op-page">
-      <PageHero title="Announcements" intro="Important announcements from the Ministry of Culture and the Zonal Cultural Centres." />
+      <PageHero title="Announcements" intro={`Important announcements from the ${MINISTRY_NAME} and the Zonal Cultural Centres.`} />
       <div className="container">
         <Suspense fallback={<div className="op-loading">Loading announcements…</div>}>
           <AnnouncementList />

@@ -58,8 +58,8 @@ class RegistrationController extends Controller
             'policy_version'     => (string) config('app.policy_version'),
             'email_otp_enabled'  => self::enabled('email'),
             'mobile_otp_enabled' => self::enabled('mobile'),
-            'otp_minutes'        => OtpService::OTP_MINUTES,
-            'resend_seconds'     => OtpService::RESEND_SECONDS,
+            'otp_minutes'        => config('portal.otp.minutes'),
+            'resend_seconds'     => config('portal.otp.resend_seconds'),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Concerns\ConsoleScope;
 use App\Http\Controllers\Controller;
 use App\Models\EngagementPartnerProfile as Profile;
 use App\Models\User;
+use App\Services\ConsentService;
 use App\Support\RegisteredLocation;
 use App\Support\ZccScope;
 use Illuminate\Http\JsonResponse;
@@ -83,6 +84,9 @@ class ProfileController extends Controller
             'pincode'           => [$req, 'regex:/^[1-9][0-9]{5}$/'],
             'remove_logo'       => ['nullable', 'boolean'],
             'remove_document'   => ['nullable', 'boolean'],
+            // DPDP Declaration & Consent (required to save the profile; "Save Progress" may skip them).
+            'declaration'       => [$final ? 'accepted' : 'nullable'],
+            'privacy'           => [$final ? 'accepted' : 'nullable'],
         ] + Profile::organisationRules($final)
           + Profile::documentRules($final, (bool) $profile->document_path && ! $request->boolean('remove_document')), Profile::MESSAGES + [
             'first_name.regex'        => 'First name can only contain letters, spaces, dots, hyphens and apostrophes.',
@@ -95,6 +99,8 @@ class ProfileController extends Controller
             'pincode.regex'           => 'Enter a valid 6-digit PIN code.',
             'district_id.exists'      => 'Select a district of the selected State / UT.',
             'organisation_name.regex' => 'Organisation name contains characters that are not allowed.',
+            'declaration.accepted'    => 'Please confirm that the information submitted is accurate.',
+            'privacy.accepted'        => 'Please accept the Privacy Policy / data processing consent.',
         ], [
             'first_name' => 'first name', 'last_name' => 'last name', 'email' => 'login email', 'mobile' => 'login mobile number',
             'state_id' => 'State / UT', 'district_id' => 'district', 'pincode' => 'PIN code', 'official_email' => 'official email',
@@ -120,7 +126,7 @@ class ProfileController extends Controller
                 foreach (['logo' => 'logo_path', 'document' => 'document_path'] as $field => $column) {
                     if ($request->hasFile($field) || $request->boolean("remove_{$field}")) {
                         $old[] = $profile->{$column};
-                        $values[$column] = $request->hasFile($field) ? ($stored[] = Profile::storeUpload($request->file($field))) : null;
+                        $values[$column] = $request->hasFile($field) ? ($stored[] = Profile::storeUpload($request->file($field), $field === 'document')) : null;
                     }
                 }
                 $profile->fill($values);
@@ -143,10 +149,20 @@ class ProfileController extends Controller
                 ])->save();
             });
         } catch (\Throwable $e) {
-            collect($stored)->each(fn ($p) => Storage::disk('public_uploads')->delete($p));
+            collect($stored)->each(fn ($p) => \App\Support\KycStorage::delete($p));
             throw $e;
         }
-        collect($old)->filter()->each(fn ($p) => Storage::disk('public_uploads')->delete($p));
+        collect($old)->filter()->each(fn ($p) => \App\Support\KycStorage::delete($p));
+
+        // DPDP: log the declaration and Privacy Policy consent given with this save.
+        $consents = array_filter([
+            'accuracy' => ! empty($data['declaration']) ? true : null,
+            'privacy_notice' => ! empty($data['privacy']) ? true : null,
+        ]);
+        app(ConsentService::class)->record($partner, $consents, ConsentService::SOURCE_PROFILE, $request);
+        if (! empty($data['privacy']) && ! $partner->privacy_accepted_at) {
+            $partner->forceFill(['privacy_accepted_at' => now(), 'policy_version' => config('app.policy_version')])->save();
+        }
 
         $profile->refresh();
 
@@ -178,6 +194,12 @@ class ProfileController extends Controller
                 'mobile_verified' => (bool) ($u->mobile_verified_at && $u->mobile),
             ],
             'social_links' => $p->social_links ?? [],
+            // DPDP Declaration & Consent as last given (consent log), shown ticked on the form.
+            'consents' => (function () use ($u) {
+                $c = app(ConsentService::class)->current($u->id);
+
+                return ['declaration' => $c['accuracy'] ?? false, 'privacy' => $c['privacy_notice'] ?? (bool) $u->privacy_accepted_at];
+            })(),
             // Read-only fields: State / UT and District given at registration.
             'location_locked' => array_keys(RegisteredLocation::locked($u)),
             'completion' => $p->completion(),

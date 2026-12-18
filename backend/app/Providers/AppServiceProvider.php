@@ -9,7 +9,13 @@ use App\Models\Permission;
 class AppServiceProvider extends ServiceProvider
 {
 
-    public function register(): void {}
+    public function register(): void
+    {
+        // DPDP: PostgreSQL connections encrypt / decrypt personal data and use blind
+        // indexes for lookups (App\Database\Dpdp\EncryptedColumns).
+        \Illuminate\Database\Connection::resolverFor('pgsql', fn ($pdo, $database, $prefix, $config) =>
+            new \App\Database\Dpdp\DpdpPostgresConnection($pdo, $database, $prefix, $config));
+    }
 
     public function boot(): void
     {

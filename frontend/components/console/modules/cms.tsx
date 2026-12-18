@@ -9,6 +9,7 @@ import ResourceList from "../crud/ResourceList";
 import type { ListConfig } from "../crud/types";
 import { dash, formatDate, statusField } from "../crud/common";
 import { toOptions } from "../ui/fields";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -29,8 +30,8 @@ const bannersListConfig: ListConfig<Row> = {
   module: "/banners",
   title: "Banner Management",
   entity: "Banner",
-  createHref: "/admin/banners/create",
-  editHref: (r) => `/admin/banners/edit?id=${r.id}`,
+  createHref: `${CONSOLE_BASE}/banners/create`,
+  editHref: (r) => `${CONSOLE_BASE}/banners/edit?id=${r.id}`,
   deletable: true,
   columns: [
     { key: "image_url", header: "Banner", sortable: false, render: (r) => thumb(r.image_url, String(r.title ?? "Banner")) },
@@ -45,7 +46,7 @@ const bannersCrud = makeCrud<Row>(
   bannersListConfig,
   {
     endpoint: "/banners",
-    listHref: "/admin/banners",
+    listHref: `${CONSOLE_BASE}/banners`,
     entity: "Banner",
     multipart: true,
     defaults: { title: "", ordering: "", status: "1" },
@@ -69,7 +70,7 @@ export function BannersList() {
       // Drag-and-drop ordering of the home page banners (/admin/banners/ordering).
       toolbarStart={
         can("/banners", "edit") ? (
-          <Link href="/admin/banners/ordering" className="border-btn rounded-2 d-inline-flex align-items-center">
+          <Link href={`${CONSOLE_BASE}/banners/ordering`} className="border-btn rounded-2 d-inline-flex align-items-center">
             <i className="bi bi-arrow-down-up me-2" aria-hidden="true" /> Manage Banner Ordering
           </Link>
         ) : undefined
@@ -85,8 +86,8 @@ export const { List: MinistersList, Create: MinistersCreate, Edit: MinistersEdit
     module: "/ministers",
     title: "Ministers Management",
     entity: "Minister",
-    createHref: "/admin/ministers/create",
-    editHref: (r) => `/admin/ministers/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/ministers/create`,
+    editHref: (r) => `${CONSOLE_BASE}/ministers/edit?id=${r.id}`,
     deletable: true,
     columns: [
       { key: "image_url", header: "Photo", sortable: false, render: (r) => thumb(r.image_url, String(r.title)) },
@@ -97,7 +98,7 @@ export const { List: MinistersList, Create: MinistersCreate, Edit: MinistersEdit
   },
   {
     endpoint: "/ministers",
-    listHref: "/admin/ministers",
+    listHref: `${CONSOLE_BASE}/ministers`,
     entity: "Minister",
     multipart: true,
     defaults: { title: "", designation: "", ordering: "", status: "1" },
@@ -119,8 +120,8 @@ export const { List: ContentList, Create: ContentCreate, Edit: ContentEdit } = m
     module: "/content",
     title: "Content Management",
     entity: "Content",
-    createHref: "/admin/content/create",
-    editHref: (r) => `/admin/content/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/content/create`,
+    editHref: (r) => `${CONSOLE_BASE}/content/edit?id=${r.id}`,
     // Open the page on the public website (/content/<slug>).
     actions: (r) =>
       r.slug && r.status ? (
@@ -137,7 +138,7 @@ export const { List: ContentList, Create: ContentCreate, Edit: ContentEdit } = m
   },
   {
     endpoint: "/content",
-    listHref: "/admin/content",
+    listHref: `${CONSOLE_BASE}/content`,
     entity: "Content",
     defaults: { title: "", menu: "", cktext: "", status: "1" },
     fromItem: (i) => ({ ...i, menu: String(i.menu ?? ""), status: String(i.status) }),
@@ -191,8 +192,8 @@ export const { List: DocumentsList, Create: DocumentsCreate, Edit: DocumentsEdit
     module: "/documents",
     title: "Document Management",
     entity: "Document",
-    createHref: "/admin/documents/create",
-    editHref: (r) => `/admin/documents/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/documents/create`,
+    editHref: (r) => `${CONSOLE_BASE}/documents/edit?id=${r.id}`,
     deletable: true,
     columns: [
       { key: "title", header: "Title" },
@@ -220,7 +221,7 @@ export const { List: DocumentsList, Create: DocumentsCreate, Edit: DocumentsEdit
   },
   {
     endpoint: "/documents",
-    listHref: "/admin/documents",
+    listHref: `${CONSOLE_BASE}/documents`,
     entity: "Document",
     multipart: true,
     defaults: { title: "", description: "", menu: "", document_type: "1", document_url: "", publish_start_date: "", publish_end_date: "", status: "1" },
@@ -264,8 +265,8 @@ export const { List: TestimonialsList, Create: TestimonialsCreate, Edit: Testimo
     module: "/testimonial",
     title: "Testimonial Management",
     entity: "Testimonial",
-    createHref: "/admin/testimonial/create",
-    editHref: (r) => `/admin/testimonial/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/testimonial/create`,
+    editHref: (r) => `${CONSOLE_BASE}/testimonial/edit?id=${r.id}`,
     deletable: true,
     columns: [
       { key: "photo_url", header: "Photo", sortable: false, render: (r) => thumb(r.photo_url, String(r.name)) },
@@ -278,7 +279,7 @@ export const { List: TestimonialsList, Create: TestimonialsCreate, Edit: Testimo
   },
   {
     endpoint: "/testimonials",
-    listHref: "/admin/testimonial",
+    listHref: `${CONSOLE_BASE}/testimonial`,
     entity: "Testimonial",
     multipart: true,
     defaults: { name: "", age: "", address: "", testimonial: "", sortorder: "0", status: "1" },
@@ -302,8 +303,8 @@ export const { List: GalleryList, Create: GalleryCreate, Edit: GalleryEdit } = m
     module: "/gallery",
     title: "Gallery Management",
     entity: "Gallery",
-    createHref: "/admin/gallery/create",
-    editHref: (r) => `/admin/gallery/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/gallery/create`,
+    editHref: (r) => `${CONSOLE_BASE}/gallery/edit?id=${r.id}`,
     deletable: true,
     columns: [
       { key: "image_url", header: "Image", sortable: false, render: (r) => thumb(r.image_url, String(r.title)) },
@@ -316,7 +317,7 @@ export const { List: GalleryList, Create: GalleryCreate, Edit: GalleryEdit } = m
   },
   {
     endpoint: "/gallery",
-    listHref: "/admin/gallery",
+    listHref: `${CONSOLE_BASE}/gallery`,
     entity: "Gallery",
     multipart: true,
     defaults: { title: "", location: "", type: "", date: "", sortorder: "0", status: "1" },
@@ -346,8 +347,8 @@ export const { List: VideosList, Create: VideosCreate, Edit: VideosEdit } = make
     module: "/video",
     title: "Video Management",
     entity: "Video",
-    createHref: "/admin/video/create",
-    editHref: (r) => `/admin/video/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/video/create`,
+    editHref: (r) => `${CONSOLE_BASE}/video/edit?id=${r.id}`,
     deletable: true,
     columns: [
       {
@@ -376,7 +377,7 @@ export const { List: VideosList, Create: VideosCreate, Edit: VideosEdit } = make
   },
   {
     endpoint: "/videos",
-    listHref: "/admin/video",
+    listHref: `${CONSOLE_BASE}/video`,
     entity: "Video",
     multipart: true,
     defaults: { title: "", video_type: "1", video_url: "", date: "", sortorder: "0", status: "1" },
@@ -412,8 +413,8 @@ export const { List: AnnouncementsList, Create: AnnouncementsCreate, Edit: Annou
     module: "/announcements",
     title: "Announcements",
     entity: "Announcement",
-    createHref: "/admin/announcements/create",
-    editHref: (r) => `/admin/announcements/edit?id=${r.id}`,
+    createHref: `${CONSOLE_BASE}/announcements/create`,
+    editHref: (r) => `${CONSOLE_BASE}/announcements/edit?id=${r.id}`,
     deletable: true,
     statusLabel: "Published",
     columns: [
@@ -437,7 +438,7 @@ export const { List: AnnouncementsList, Create: AnnouncementsCreate, Edit: Annou
   },
   {
     endpoint: "/announcements",
-    listHref: "/admin/announcements",
+    listHref: `${CONSOLE_BASE}/announcements`,
     entity: "Announcement",
     multipart: true,
     defaults: { title: "", body: "", link_url: "", publish_from: new Date().toISOString().slice(0, 10), publish_to: "", status: "1" },
@@ -463,7 +464,7 @@ export const { List: ZccMasterList, Edit: ZccMasterEdit } = makeCrud<Row>(
     module: "/zcc-master",
     title: "Zonal Cultural Centres",
     entity: "Zonal Cultural Centre",
-    editHref: (r) => `/admin/zcc-master/edit?id=${r.id}`,
+    editHref: (r) => `${CONSOLE_BASE}/zcc-master/edit?id=${r.id}`,
     columns: [
       { key: "building_photo_url", header: "Building", sortable: false, render: (r) => thumb(r.building_photo_url, `Building of ${String(r.name)}`) },
       { key: "code", header: "Code" },
@@ -474,7 +475,7 @@ export const { List: ZccMasterList, Edit: ZccMasterEdit } = makeCrud<Row>(
   },
   {
     endpoint: "/zcc-master",
-    listHref: "/admin/zcc-master",
+    listHref: `${CONSOLE_BASE}/zcc-master`,
     entity: "Zonal Cultural Centre",
     multipart: true,
     defaults: { name: "", headquarters: "", contact_person: "", contact_designation: "", contact_mobile: "", contact_email: "", status: "1" },

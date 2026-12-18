@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NewsletterVerify } from "@/components/site/NewsletterActions";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Confirm Newsletter Subscription", robots: { index: false } };
 
@@ -15,12 +16,12 @@ export default function Page() {
             <br />
             the loop.
           </h2>
-          <p>Get upcoming cultural events and opportunities from Opportunity Hub in your inbox.</p>
+          <p>Get upcoming cultural events and opportunities from {SITE_NAME} in your inbox.</p>
         </aside>
         <section className="auth-form">
           <h2>Confirm subscription</h2>
           {/* Reads the link parameters on the client. */}
-          <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Suspense fallback={<p className="op-loading">Loading…</p>}>
             <NewsletterVerify />
           </Suspense>
         </section>

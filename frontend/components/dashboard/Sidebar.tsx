@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SidebarMenu } from "@/lib/data/sidebar-menus";
+import { SITE_NAME } from "@/lib/site";
 
 export default function Sidebar({ menu }: { menu: SidebarMenu }) {
   const pathname = usePathname();
@@ -12,7 +13,7 @@ export default function Sidebar({ menu }: { menu: SidebarMenu }) {
       <div className="side-brand">
         <span className="side-round">✦</span>
         <span>
-          <strong>Opportunity Hub</strong>
+          <strong>{SITE_NAME}</strong>
           <small>{menu.tagline}</small>
         </span>
       </div>

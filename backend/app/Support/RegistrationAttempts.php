@@ -20,18 +20,14 @@ use Illuminate\Validation\ValidationException;
  */
 final class RegistrationAttempts
 {
-    public const MAX = 3;
-
-    public const LOCK_MONTHS = 6;
-
     /** Record a ZCC rejection of the registration. Call inside the decision's transaction. */
     public static function recordRejection(int $userId): void
     {
         $count = (int) DB::table('users')->where('id', $userId)->value('registration_rejections') + 1;
         DB::table('users')->where('id', $userId)->update([
             'registration_rejections' => $count,
-            'resubmit_after'          => now()->addMonthsNoOverflow(self::LOCK_MONTHS),
-            'registration_blocked_at' => $count >= self::MAX ? now() : null,
+            'resubmit_after'          => now()->addMonthsNoOverflow(config('portal.registration.lock_months')),
+            'registration_blocked_at' => $count >= config('portal.registration.max_rejections') ? now() : null,
         ]);
     }
 
@@ -43,13 +39,14 @@ final class RegistrationAttempts
         $locked = (int) $user->verified_status === 2 && $after && $after->isFuture();
         $blocked = (bool) $user->registration_blocked_at;
         // The current submission counts once the profile was sent (not rejected yet).
-        $used = min(self::MAX, $rejections + ((int) $user->verified_status === 2 ? 0 : 1));
+        $used = min(config('portal.registration.max_rejections'), $rejections + ((int) $user->verified_status === 2 ? 0 : 1));
 
         return [
-            'max'            => self::MAX,
+            'max'            => config('portal.registration.max_rejections'),
+            'lock_months'    => config('portal.registration.lock_months'),
             'rejections'     => $rejections,
             'submission'     => $used,
-            'left'           => max(0, self::MAX - $rejections - ((int) $user->verified_status === 2 ? 0 : 1)),
+            'left'           => max(0, config('portal.registration.max_rejections') - $rejections - ((int) $user->verified_status === 2 ? 0 : 1)),
             'locked'         => $locked && ! $blocked,
             'resubmit_after' => $after?->toDateString(),
             'blocked'        => $blocked,
@@ -64,7 +61,7 @@ final class RegistrationAttempts
         }
         $s = self::state($user);
         if ($s['blocked']) {
-            throw ValidationException::withMessages(['action' => 'Your registration was rejected '.self::MAX.' times and is permanently blocked. It can no longer be resubmitted.']);
+            throw ValidationException::withMessages(['action' => 'Your registration was rejected '.config('portal.registration.max_rejections').' times and is permanently blocked. It can no longer be resubmitted.']);
         }
         if ($s['locked']) {
             throw ValidationException::withMessages(['action' => 'Your registration was rejected. You can send it to your Zonal Cultural Centre again from '

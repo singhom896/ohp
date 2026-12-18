@@ -7,6 +7,7 @@
 // "Post an Opportunity" can open the partner form directly.
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import RegisterForm, { type RegisterPath } from "./RegisterForm";
+import { SITE_NAME } from "@/lib/site";
 
 const PATHS: { id: RegisterPath; icon: string; title: string; desc: string; points: string[] }[] = [
   {
@@ -41,8 +42,8 @@ export default function RegisterChooser() {
   return (
     <div className="intro reg-choose">
       <div className="kicker">OPEN REGISTRATION</div>
-      <h1>Create your Opportunity Hub account</h1>
-      <div className="subtitle">Choose how you want to use Opportunity Hub. Registration is free.</div>
+      <h1>Create your {SITE_NAME} account</h1>
+      <div className="subtitle">Choose how you want to use {SITE_NAME}. Registration is free.</div>
       <div className="reg-path-grid">
         {PATHS.map((p) => (
           <button key={p.id} type="button" className={`reg-path reg-path-${p.id}`} onClick={() => go(p.id)}>

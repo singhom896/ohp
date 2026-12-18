@@ -7,10 +7,11 @@
 //   const { can } = useConsole();
 //   can("/art-forms", "create")   // show the Create button?
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegments } from "next/navigation";
 import { http } from "@/lib/api/http";
 import { useAuth } from "@/context/AuthContext";
-import { consoleBaseFor } from "@/lib/auth/roles";
+import { CONSOLE_FOLDERS, consoleFolderFor, type ConsoleFolder } from "@/lib/auth/roles";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 export type Action = "view" | "create" | "edit" | "delete";
 export type ModulePermissions = Record<Action, boolean>;
@@ -34,8 +35,10 @@ type MenuResponse = {
 type ConsoleValue = {
   status: "loading" | "ready" | "error";
   menu: MenuNode[];
-  /** "/admin", "/artist" or "/partner": prefix for every console link. */
+  /** Prefix for every console link, the same for every role (lib/console-base.ts). */
   base: string;
+  /** Whose console this is. The URL does not tell; the folder of the open page does. */
+  console: ConsoleFolder;
   isSuperAdmin: boolean;
   /** Can the user do `action` on the module whose Laravel page_url is `modulePath`? */
   can: (modulePath: string, action?: Action) => boolean;
@@ -51,11 +54,9 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<MenuResponse | null>(null);
   const [status, setStatus] = useState<ConsoleValue["status"]>("loading");
 
-  // The console prefix of the current URL (proxy.ts only lets each role into its
-  // own console), falling back to the role's console.
-  const pathname = usePathname();
-  const fromPath = (["/admin", "/artist", "/partner"] as const).find((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const base = fromPath ?? consoleBaseFor(user?.role.id) ?? "/admin";
+  // proxy.ts opens the pages in the role's own folder, so this is known before /auth/me answers.
+  const segments = useSelectedLayoutSegments();
+  const folder = CONSOLE_FOLDERS.find((f) => f === segments.find((x) => !x.startsWith("("))) ?? consoleFolderFor(user?.role.id) ?? "admin";
 
   const load = useCallback(async () => {
     try {
@@ -98,16 +99,17 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     return {
       status,
       menu: data?.menu ?? [],
-      base,
+      base: CONSOLE_BASE,
+      console: folder,
       isSuperAdmin: !!data?.is_super_admin,
       can: (modulePath, action = "view") => {
         if (modulePath === "/permissions" && data?.is_super_admin) return true;
         return !!perms[modulePath]?.[action];
       },
-      href: (pageUrl) => (pageUrl && pageUrl !== "#" ? `${base}${pageUrl.startsWith("/") ? pageUrl : `/${pageUrl}`}` : "#"),
+      href: (pageUrl) => (pageUrl && pageUrl !== "#" ? `${CONSOLE_BASE}${pageUrl.startsWith("/") ? pageUrl : `/${pageUrl}`}` : "#"),
       reload: load,
     };
-  }, [data, status, base, load]);
+  }, [data, status, folder, load]);
 
   return <ConsoleContext.Provider value={value}>{children}</ConsoleContext.Provider>;
 }

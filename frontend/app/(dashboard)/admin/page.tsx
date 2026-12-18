@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 export default function AdminIndex() {
-  redirect("/admin/dashboard");
+  redirect(`${CONSOLE_BASE}/dashboard`);
 }

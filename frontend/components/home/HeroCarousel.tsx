@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 /** `title` (from Banner Management) is shown on the left of the slide; built-in banners have their text in the image. */
 export type HeroSlide = { key: string | number; image: string; alt: string; title?: string };
@@ -36,7 +37,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             />
             {slide.title && (
               <div className="hero-caption">
-                <span className="hero-caption-kicker">Opportunity Hub · For Indian Artists</span>
+                <span className="hero-caption-kicker">{SITE_NAME} · {SITE_TAGLINE}</span>
                 {i === 0 ? <h1>{slide.title}</h1> : <h2>{slide.title}</h2>}
               </div>
             )}

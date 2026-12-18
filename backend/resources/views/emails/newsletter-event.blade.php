@@ -38,7 +38,7 @@
 
     @include('emails.partials.button', ['url' => $details['detail_url'], 'label' => 'View Event Details'])
 
-    <p style="margin:18px 0 0;color:#5b6577;font-size:13px;line-height:20px;">You are receiving this email because you subscribed to Opportunity Hub updates.
+    <p style="margin:18px 0 0;color:#5b6577;font-size:13px;line-height:20px;">You are receiving this email because you subscribed to {{ config('portal.name') }} updates.
         <a href="{{ $unsubscribeUrl }}" style="color:#7c1d3e;">Unsubscribe</a>.
     </p>
 @endsection

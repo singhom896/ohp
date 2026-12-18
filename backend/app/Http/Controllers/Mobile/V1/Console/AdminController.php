@@ -53,7 +53,7 @@ class AdminController extends MobileController
 
         return $this->ok([
             'items' => collect($page->items())->map(fn (User $u) => [
-                'id' => $u->id, 'regno' => $u->regno, 'name' => $u->full_name, 'email' => $u->email, 'mobile' => $u->mobile,
+                'id' => $u->id, 'regno' => $u->regno, 'name' => $u->full_name, 'email' => \App\Support\Pii::email($u->email), 'mobile' => \App\Support\Pii::mobile($u->mobile),
                 'role' => $u->role?->name, 'role_id' => (int) $u->role_id, 'designation' => $u->designation,
                 'active' => (int) $u->active === 1, 'last_login_at' => optional($u->last_login_at)->toIso8601String(),
             ])->values(),
@@ -103,7 +103,7 @@ class AdminController extends MobileController
 
         return $this->ok([
             'items' => collect($page->items())->map(fn (NewsletterSubscriber $s) => [
-                'id' => $s->id, 'email' => $s->email, 'state' => $s->state, 'state_label' => NewsletterSubscriber::STATES[$s->state] ?? $s->state,
+                'id' => $s->id, 'email' => \App\Support\Pii::email($s->email), 'state' => $s->state, 'state_label' => NewsletterSubscriber::STATES[$s->state] ?? $s->state,
                 'notify_upcoming_events' => (bool) $s->notify_upcoming_events,
                 'subscribed_at' => $this->iso($s->subscribed_at ?? $s->created_at),
             ])->values(),
@@ -126,7 +126,7 @@ class AdminController extends MobileController
 
         return $this->ok([
             'items' => collect($page->items())->map(fn ($h) => [
-                'id' => (int) $h->id, 'user' => $h->full_name, 'email' => $h->email, 'role' => $h->role, 'regno' => $h->regno,
+                'id' => (int) $h->id, 'user' => $h->full_name, 'email' => \App\Support\Pii::email($h->email), 'role' => $h->role, 'regno' => $h->regno,
                 'ip_address' => $h->ip_address, 'device' => $h->device, 'browser' => $h->browser, 'platform' => $h->platform,
                 'success' => (bool) $h->is_success, 'logged_in_at' => $this->iso($h->logged_in_at), 'logged_out_at' => $this->iso($h->logged_out_at),
             ])->values(),

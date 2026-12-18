@@ -35,6 +35,7 @@ class CalendarController extends Controller
             'month' => substr($from, 0, 7),
             'today' => now()->toDateString(),
             'last_day' => ArtistCalendarService::lastDay(),
+            'months_ahead' => config('portal.booking.calendar_months'),
             'days' => $this->calendar->days($artist->id, $from, $to),
             'bookings' => $this->calendar->bookings($artist->id, $from, $to),
         ]);
@@ -51,7 +52,7 @@ class CalendarController extends Controller
         ], [
             'dates.required' => 'Please select at least one date.',
             'dates.*.after_or_equal' => 'Past dates cannot be changed.',
-            'dates.*.before_or_equal' => 'Availability can be set up to '.ArtistCalendarService::MONTHS_AHEAD.' months ahead.',
+            'dates.*.before_or_equal' => 'Availability can be set up to '.config('portal.booking.calendar_months').' months ahead.',
         ]);
 
         // Days with a confirmed booking are locked.

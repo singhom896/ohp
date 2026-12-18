@@ -7,6 +7,7 @@ import { getAnnouncements, getGallery, getHomeData, type GalleryPhoto } from "@/
 import { getOpportunities } from "@/lib/api/pages";
 import { opportunities, steps, galleryItems, artistTestimonials, organizerTestimonials } from "@/lib/data/home";
 import { CategoryScroller, CountUp, TestimonialTabs, TickerPause } from "./HomeClient";
+import { MINISTRY_NAME, SITE_NAME } from "@/lib/site";
 
 // ---------------------------------------------------------------- categories
 
@@ -101,7 +102,7 @@ export async function StatsStrip() {
     { icon: "bi-geo-alt", value: s.states, label: "States & UTs Reached" },
   ];
   return (
-    <section className="stats" aria-label="Opportunity Hub in numbers">
+    <section className="stats" aria-label={`${SITE_NAME} in numbers`}>
       <div className="container stats-grid">
         {tiles.map((t) => (
           <div key={t.label} className="stat">
@@ -337,7 +338,7 @@ export function Testimonials() {
           groups={[
             {
               key: "artists", label: "Artists", icon: "bi-person-workspace", items: artistTestimonials,
-              intro: "Real experiences from artists using Opportunity Hub to discover and grow their opportunities.",
+              intro: `Real experiences from artists using ${SITE_NAME} to discover and grow their opportunities.`,
             },
             {
               key: "partners", label: "Engagement Partners", icon: "bi-building", items: organizerTestimonials,
@@ -360,7 +361,7 @@ export async function ZccSection() {
     <section className="section zcc-section" id="zcc" data-reveal>
       <div className="container">
         <div className="section-head">
-          <span className="eyebrow">Ministry of Culture network</span>
+          <span className="eyebrow">{MINISTRY_NAME} network</span>
           <h2>Zonal Cultural Centres</h2>
           <p>
             Seven Zonal Cultural Centres review artist registrations and promote the folk, tribal and classical arts of their member
@@ -448,7 +449,7 @@ export async function WhatsNewSection() {
             <span className="an-title">{a.title}</span>
             <span className={`an-by${zcc ? " is-zcc" : ""}`}>
               <i className={`bi ${zcc ? "bi-geo-alt-fill" : "bi-bank2"}`} aria-hidden="true" />
-              {a.posted_code ?? "Ministry of Culture"}
+              {a.posted_code ?? MINISTRY_NAME}
             </span>
             {a.link_url && <i className="bi bi-box-arrow-up-right an-ext" aria-label="(opens in a new tab)" />}
           </>

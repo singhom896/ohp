@@ -1,4 +1,5 @@
 import UserMenu from "@/components/auth/UserMenu";
+import { GOVERNMENT_NAME, GOVERNMENT_NAME_HI, MINISTRY_NAME, MINISTRY_NAME_HI } from "@/lib/site";
 
 export default function DashboardHeader() {
   return (
@@ -7,9 +8,9 @@ export default function DashboardHeader() {
         <div className="gov-brand">
           <span className="gov-emblem">×</span>
           <span>
-            <strong>Government of India | Ministry of Culture</strong>
+            <strong>{GOVERNMENT_NAME} | {MINISTRY_NAME}</strong>
             <br />
-            <span className="gov-hi">भारत सरकार | संस्कृति मंत्रालय</span>
+            <span className="gov-hi">{GOVERNMENT_NAME_HI} | {MINISTRY_NAME_HI}</span>
           </span>
         </div>
         <div className="gov-tools">

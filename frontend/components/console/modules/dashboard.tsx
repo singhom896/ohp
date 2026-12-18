@@ -11,6 +11,8 @@ import { useApiData } from "../crud/useApi";
 import { ErrorBox, Loader } from "../ui/PageHeader";
 import { ArtistStatusBadge, AttemptsNotice, CompleteProfileNotice, type Attempts } from "../ui/ArtistStatus";
 import { useState } from "react";
+import { CONSOLE_BASE } from "@/lib/console-base";
+import { SITE_NAME } from "@/lib/site";
 
 type TrendRow = { month: string; individual: number; group: number; institution: number; total: number };
 type Activity = { at: string; kind: "approved" | "rejected" | "registered" | "event"; title: string; name: string; meta: string | null };
@@ -112,7 +114,7 @@ function ArtistSummary({ s }: { s: NonNullable<DashboardData["artist_summary"]> 
   return (
     <>
       {/* The ZCC reviews a registration only once the profile is complete. */}
-      {!s.profile_completed && s.verified_status !== 1 && <CompleteProfileNotice zccName={s.zcc_name} href="/artist/profile" />}
+      {!s.profile_completed && s.verified_status !== 1 && <CompleteProfileNotice zccName={s.zcc_name} href={`${CONSOLE_BASE}/profile`} />}
       {s.verified_status === 2 && <AttemptsNotice a={s.attempts} />}
       <section className="oh-card oh-panel" aria-label="Registration">
         <div className="d-flex flex-wrap align-items-center gap-3">
@@ -195,8 +197,8 @@ function Welcome({ data }: { data: DashboardData }) {
     : data.is_nodal_agency
     ? "ZCC Nodal Officer · artist scrutiny, accreditation, events and engagement reports."
     : data.stats
-      ? "Manage artists, engagement partners, events and content on the Opportunity Hub Portal."
-      : "Manage your profile, opportunities, booking requests and performances on the Opportunity Hub Portal.";
+      ? `Manage artists, engagement partners, events and content on the ${SITE_NAME} Portal.`
+      : `Manage your profile, opportunities, booking requests and performances on the ${SITE_NAME} Portal.`;
   return (
     <section className="oh-card oh-welcome" aria-label="Welcome">
       {/* The artwork is the section's CSS background (theme.css .oh-welcome::after). */}
@@ -211,7 +213,7 @@ function Welcome({ data }: { data: DashboardData }) {
             // eslint-disable-next-line @next/next/no-img-element -- served by the Laravel host
             <img className="oh-welcome-photo" src={data.artist_summary.photo} alt={`Profile photograph of ${data.agency_name}`} />
           ) : (
-            <Link href="/artist/profile" className="oh-welcome-photo oh-welcome-photo--empty" title="Add your profile photograph">
+            <Link href={`${CONSOLE_BASE}/profile`} className="oh-welcome-photo oh-welcome-photo--empty" title="Add your profile photograph">
               <i className="bi bi-person" aria-hidden="true" />
               <span>Add photo</span>
             </Link>
@@ -574,6 +576,7 @@ const MODULE_INFO: Record<string, [tone: string, text: string]> = {
   "/calendar": ["kpi-sky", "Mark the days you can perform"],
   "/engagement-history": ["kpi-sky", "Past bookings and partner feedback"],
   "/notifications": ["kpi-mint", "Messages about your account and bookings"],
+  "/privacy-settings": ["kpi-sky", "Directory visibility, data correction and deletion"],
   "/performance-centres": ["kpi-peach", "Places to perform or practise"],
   "/upcoming-workshops": ["kpi-peach", "Training by the Zonal Cultural Centres"],
 };

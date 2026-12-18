@@ -16,9 +16,6 @@ use Illuminate\Support\Str;
  */
 class NewsletterService
 {
-    public const TOKEN_TTL_HOURS = 48;
-    public const RESEND_COOLDOWN_SECONDS = 120;
-
     public function __construct(private readonly EmailService $emailService)
     {
     }
@@ -40,7 +37,7 @@ class NewsletterService
 
             if (! $subscriber->unsubscribed_at
                 && $subscriber->verification_sent_at
-                && $subscriber->verification_sent_at->gt(now()->subSeconds(self::RESEND_COOLDOWN_SECONDS))) {
+                && $subscriber->verification_sent_at->gt(now()->subSeconds(config('portal.newsletter.resend_seconds')))) {
                 return $this->result(false, 'A confirmation email was sent recently. Please check your inbox (and spam folder) to confirm your subscription.');
             }
         } else {
@@ -69,14 +66,14 @@ class NewsletterService
             $verified = $this->verify($plainToken);
 
             return $verified['success']
-                ? $this->result(true, 'Thank you! You are now subscribed to Opportunity Hub updates.')
+                ? $this->result(true, 'Thank you! You are now subscribed to '.config('portal.name').' updates.')
                 : $verified;
         }
 
         $sent = $this->emailService->send(
             $subscriber->email,
             NewsletterVerificationMail::class,
-            [$this->frontendUrl('/newsletter/verify?token='.$plainToken), self::TOKEN_TTL_HOURS],
+            [$this->frontendUrl('/newsletter/verify?token='.$plainToken), config('portal.newsletter.token_hours')],
             (bool) config('mail_notifications.newsletter_verification', true)
         );
 
@@ -106,7 +103,7 @@ class NewsletterService
         }
 
         if (! $subscriber->verification_sent_at
-            || $subscriber->verification_sent_at->lt(now()->subHours(self::TOKEN_TTL_HOURS))) {
+            || $subscriber->verification_sent_at->lt(now()->subHours(config('portal.newsletter.token_hours')))) {
             return $this->result(false, 'This confirmation link has expired. Please subscribe again to receive a new link.');
         }
 
@@ -128,7 +125,7 @@ class NewsletterService
             (bool) config('mail_notifications.newsletter_confirmation', true)
         );
 
-        return $this->result(true, 'Your email address has been confirmed. You are now subscribed to Opportunity Hub updates.');
+        return $this->result(true, 'Your email address has been confirmed. You are now subscribed to '.config('portal.name').' updates.');
     }
 
     /**

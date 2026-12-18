@@ -7,7 +7,7 @@
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +31,8 @@ import {
 } from "./bookings";
 import { AvailabilityCalendar } from "./calendar";
 import { ART_FORM_COLORS, CategoryDonut, Kpi as DashKpi, fmt, monthLabel, niceMax, when, type DonutPart } from "./dashboard";
+import { CONSOLE_BASE } from "@/lib/console-base";
+import { Check } from "./artist-profile";
 
 /** `value` when it is one of `allowed`, otherwise the first of them. */
 function pick<T extends string>(value: string | null, allowed: readonly [T, ...T[]]): T {
@@ -107,40 +109,40 @@ export function PartnerDashboardView({ data, report, reportError }: { data: Dash
         <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0">
           <i className="bi bi-building-gear" aria-hidden="true" />
           <span className="flex-grow-1">Your organisation profile is {data.profile.completion}% complete. Complete it to post opportunities and send engagement requests.</span>
-          <Link href="/partner/profile" className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
+          <Link href={`${CONSOLE_BASE}/profile`} className="cms-btn rounded-2 py-1 px-3">Complete Profile</Link>
         </div>
       )}
 
       <section className="oh-kpis oh-kpis-8" aria-label="Key figures">
-        <DashKpi tone="kpi-peach" icon="bi-megaphone" label="Opportunities Posted" value={s.opportunities} href="/partner/requirements">
+        <DashKpi tone="kpi-peach" icon="bi-megaphone" label="Opportunities Posted" value={s.opportunities} href={`${CONSOLE_BASE}/requirements`}>
           <div className="oh-kpi-foot">{fmt(s.live)} live · {fmt(s.drafts)} {s.drafts === 1 ? "draft" : "drafts"}</div>
         </DashKpi>
-        <DashKpi tone="kpi-sky" icon="bi-send-check" label="Requests Sent" value={s.requests_sent} href="/partner/engagements" />
-        <DashKpi tone="kpi-amber" icon="bi-hourglass-split" label="Awaiting Reply" value={s.awaiting} href="/partner/engagements?status=awaiting">
+        <DashKpi tone="kpi-sky" icon="bi-send-check" label="Requests Sent" value={s.requests_sent} href={`${CONSOLE_BASE}/engagements`} />
+        <DashKpi tone="kpi-amber" icon="bi-hourglass-split" label="Awaiting Reply" value={s.awaiting} href={`${CONSOLE_BASE}/engagements?status=awaiting`}>
           <div className="oh-kpi-progress" role="progressbar" aria-label="Requests awaiting reply" aria-valuenow={awaitingShare} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${Math.max(awaitingShare, s.awaiting ? 6 : 0)}%` }} />
           </div>
           <div className="oh-kpi-foot">{awaitingShare}% of requests sent</div>
         </DashKpi>
-        <DashKpi tone="kpi-green" icon="bi-hand-thumbs-up" label="Accepted / Interested" value={s.interested} href="/partner/engagements?status=accepted&source=all">
+        <DashKpi tone="kpi-green" icon="bi-hand-thumbs-up" label="Accepted / Interested" value={s.interested} href={`${CONSOLE_BASE}/engagements?status=accepted&source=all`}>
           <div className="oh-kpi-foot">{fmt(s.to_book)} to be booked</div>
         </DashKpi>
-        <DashKpi tone="kpi-mint" icon="bi-calendar2-check" label="Confirmed Bookings" value={s.confirmed} href="/partner/partner-bookings?status=confirmed" />
-        <DashKpi tone="kpi-lilac" icon="bi-flag" label="Completed" value={s.completed} href="/partner/partner-bookings?status=completed">
+        <DashKpi tone="kpi-mint" icon="bi-calendar2-check" label="Confirmed Bookings" value={s.confirmed} href={`${CONSOLE_BASE}/partner-bookings?status=confirmed`} />
+        <DashKpi tone="kpi-lilac" icon="bi-flag" label="Completed" value={s.completed} href={`${CONSOLE_BASE}/partner-bookings?status=completed`}>
           {s.average_rating !== null && <div className="oh-kpi-foot">Average rating {s.average_rating} / 5</div>}
         </DashKpi>
-        <DashKpi tone="kpi-rose" icon="bi-star" label="Shortlisted Artists" value={s.shortlisted} href="/partner/shortlist" />
-        <DashKpi tone="kpi-teal" icon="bi-people" label="Artists Reached" value={s.artists_reached} href="/partner/engagements?source=all">
+        <DashKpi tone="kpi-rose" icon="bi-star" label="Shortlisted Artists" value={s.shortlisted} href={`${CONSOLE_BASE}/shortlist`} />
+        <DashKpi tone="kpi-teal" icon="bi-people" label="Artists Reached" value={s.artists_reached} href={`${CONSOLE_BASE}/engagements?source=all`}>
           <div className="oh-kpi-foot">matched or invited</div>
         </DashKpi>
       </section>
 
       <nav className="pt-quick" aria-label="Quick actions">
-        <QuickAction primary href="/partner/requirements/create" icon="bi-plus-lg" label="Post Opportunity" hint="Invite artists to apply" />
-        <QuickAction tone="kpi-peach" href="/partner/find-artists" icon="bi-search" label="Search Artists" hint="Find by art form or place" />
-        <QuickAction tone="kpi-sky" href="/partner/engagements" icon="bi-send-check" label="Engagement Requests" hint="Track artists' replies" />
-        <QuickAction tone="kpi-mint" href="/partner/partner-bookings" icon="bi-calendar2-check" label="Bookings & History" hint="Upcoming and past events" />
-        <QuickAction tone="kpi-amber" href="/partner/notifications" icon="bi-bell" label="Notifications" hint={data.unread_notifications ? `${fmt(data.unread_notifications)} unread` : "You're all caught up"} count={data.unread_notifications} />
+        <QuickAction primary href={`${CONSOLE_BASE}/requirements/create`} icon="bi-plus-lg" label="Post Opportunity" hint="Invite artists to apply" />
+        <QuickAction tone="kpi-peach" href={`${CONSOLE_BASE}/find-artists`} icon="bi-search" label="Search Artists" hint="Find by art form or place" />
+        <QuickAction tone="kpi-sky" href={`${CONSOLE_BASE}/engagements`} icon="bi-send-check" label="Engagement Requests" hint="Track artists' replies" />
+        <QuickAction tone="kpi-mint" href={`${CONSOLE_BASE}/partner-bookings`} icon="bi-calendar2-check" label="Bookings & History" hint="Upcoming and past events" />
+        <QuickAction tone="kpi-amber" href={`${CONSOLE_BASE}/notifications`} icon="bi-bell" label="Notifications" hint={data.unread_notifications ? `${fmt(data.unread_notifications)} unread` : "You're all caught up"} count={data.unread_notifications} />
         <QuickAction tone="kpi-lilac" href="#reports" icon="bi-bar-chart-line" label="Reports" hint="Charts and totals" />
       </nav>
 
@@ -161,7 +163,7 @@ export function PartnerDashboardView({ data, report, reportError }: { data: Dash
         <section className="oh-card oh-panel" aria-labelledby="pt-responses-title">
           <div className="oh-panel-head">
             <h2 id="pt-responses-title"><i className="bi bi-clock-history" aria-hidden="true" /> Latest Responses</h2>
-            <Link href="/partner/engagements?source=all" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+            <Link href={`${CONSOLE_BASE}/engagements?source=all`} className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
           </div>
           {!data.responses.length ? <p className="oh-empty">No responses yet.</p> : (
             <ul className="oh-activity">
@@ -170,7 +172,7 @@ export function PartnerDashboardView({ data, report, reportError }: { data: Dash
                   <span className={`oh-act-icon ${r.interest === "not_available" ? "act-rejected" : "act-approved"}`} aria-hidden="true"><i className={`bi ${r.interest === "not_available" ? "bi-x-lg" : "bi-check-lg"}`} /></span>
                   <div>
                     <div className="oh-act-title"><b>{r.interest_label}</b> – {r.artist}</div>
-                    <div className="oh-act-meta"><Link href={`/partner/requirements/view?id=${r.requirement_id}`}>{r.title}</Link></div>
+                    <div className="oh-act-meta"><Link href={`${CONSOLE_BASE}/requirements/view?id=${r.requirement_id}`}>{r.title}</Link></div>
                   </div>
                   {r.responded_at && <time className="oh-act-time" dateTime={r.responded_at}>{when(r.responded_at)}</time>}
                 </li>
@@ -182,7 +184,7 @@ export function PartnerDashboardView({ data, report, reportError }: { data: Dash
         <section className="oh-card oh-panel" aria-labelledby="pt-upcoming-title">
           <div className="oh-panel-head">
             <h2 id="pt-upcoming-title"><i className="bi bi-calendar3" aria-hidden="true" /> Upcoming Bookings</h2>
-            <Link href="/partner/partner-bookings?status=confirmed" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+            <Link href={`${CONSOLE_BASE}/partner-bookings?status=confirmed`} className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
           </div>
           {!data.upcoming.length ? <p className="oh-empty">No upcoming bookings.</p> : (
             <div className="table-responsive">
@@ -191,7 +193,7 @@ export function PartnerDashboardView({ data, report, reportError }: { data: Dash
                 <tbody>
                   {data.upcoming.map((b) => (
                     <tr key={b.match_id}>
-                      <td className="oh-wrap"><Link href={`/partner/requirements/view?id=${b.requirement_id}`}>{b.title}</Link></td>
+                      <td className="oh-wrap"><Link href={`${CONSOLE_BASE}/requirements/view?id=${b.requirement_id}`}>{b.title}</Link></td>
                       <td className="oh-wrap">{b.artist}</td>
                       <td className="oh-wrap">{b.venue || "—"}</td>
                       <td>{formatDate(b.event_date)}</td>
@@ -224,7 +226,7 @@ function PartnerWelcome({ data }: { data: DashboardData }) {
       </div>
       <span className="oh-welcome-avatar">
         {data.logo ? <img className="oh-welcome-photo oh-welcome-logo" src={data.logo} alt={`Logo of ${data.organisation}`} /> : (
-          <Link href="/partner/profile" className="oh-welcome-photo oh-welcome-photo--empty" title="Add your organisation's logo">
+          <Link href={`${CONSOLE_BASE}/profile`} className="oh-welcome-photo oh-welcome-photo--empty" title="Add your organisation's logo">
             <i className="bi bi-building" aria-hidden="true" />
             <span>Add logo</span>
           </Link>
@@ -354,7 +356,7 @@ function OpportunityReport({ rows }: { rows: Requirement[] }) {
       <div className="oh-panel-head flex-wrap">
         <h2 id="pt-report-title"><i className="bi bi-table" aria-hidden="true" /> Engagement Report</h2>
         <div className="d-flex align-items-center gap-3">
-          <Link href="/partner/requirements" className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+          <Link href={`${CONSOLE_BASE}/requirements`} className="oh-viewall">View All <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
           {rows.length > 0 && <button type="button" className="border-btn rounded-2 py-1 px-3" onClick={exportCsv}><i className="bi bi-download me-1" aria-hidden="true" />Export CSV</button>}
         </div>
       </div>
@@ -366,7 +368,7 @@ function OpportunityReport({ rows }: { rows: Requirement[] }) {
               <tbody>
                 {rows.slice(0, REPORT_ROWS).map((r) => (
                   <tr key={r.id}>
-                    <td><Link href={`/partner/requirements/view?id=${r.id}`}>{r.reference}</Link></td>
+                    <td><Link href={`${CONSOLE_BASE}/requirements/view?id=${r.id}`}>{r.reference}</Link></td>
                     <td className="oh-wrap">{r.title}</td>
                     <td>{dateRange(r)}</td>
                     <td>{r.stats?.matched ?? 0}</td><td>{r.stats?.invited ?? 0}</td><td>{r.stats?.interested ?? 0}</td><td>{r.stats?.declined ?? 0}</td><td>{r.stats?.booked ?? 0}</td>
@@ -393,6 +395,8 @@ type ProfileData = {
   account: { regno: string | null; role: string | null; email_verified: boolean; mobile_verified: boolean };
   /** "state_id" / "district_id" when given at registration: read-only. */
   location_locked?: string[];
+  /** DPDP Declaration & Consent as last given (consent log). */
+  consents?: { declaration: boolean; privacy: boolean };
 };
 const PROFILE_FIELDS = ["first_name", "last_name", "gender", "email", "mobile",
   "organisation_name", "partner_type", "designation", "description", "address", "state_id", "district_id",
@@ -415,10 +419,13 @@ export function PartnerProfile() {
 }
 
 function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d: ProfileData) => void }) {
+  const router = useRouter();
   const initial = useMemo(() => Object.fromEntries(PROFILE_FIELDS.map((k) => [k, data.profile[k] ?? ""])) as ProfileForm, [data.profile]);
   const [f, setF] = useState<ProfileForm>(initial);
   const initialSocial = useMemo(() => data.social_links ?? [], [data.social_links]);
   const [social, setSocial] = useState<SocialLink[]>(initialSocial);
+  const initialConsent = useMemo(() => ({ declaration: !!data.consents?.declaration, privacy: !!data.consents?.privacy }), [data.consents]);
+  const [consent, setConsent] = useState(initialConsent);
   const [logo, setLogo] = useState<File | null>(null);
   const [doc, setDoc] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -437,18 +444,23 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = submitter?.value === "draft" ? "draft" : "save";
     // Check every rule before sending; "Save Progress" may leave required fields empty (as the API allows).
-    const socialErr = Object.fromEntries(Object.entries(socialErrors(social)).map(([k, m]) => [k, [m]]));
+    const socialErr: Record<string, string[]> = Object.fromEntries(Object.entries(socialErrors(social)).map(([k, m]) => [k, [m]]));
+    // DPDP Declaration & Consent: required to save the profile ("Save Progress" may skip them).
+    if (action === "save" && !consent.declaration) socialErr.declaration = ["Please confirm that the information submitted is accurate."];
+    if (action === "save" && !consent.privacy) socialErr.privacy = ["Please accept the Privacy Policy / data processing consent."];
     if (!validateBeforeSubmit(e.currentTarget, setErrors, { skipRequired: action === "draft", extra: socialErr })) return;
     setBusy(true);
     setErrors({});
     try {
       const res = await http.post<Omit<ProfileData, "options">>("/partner/profile",
-        toFormData({ ...f, social_links: socialPayload(social), action, logo: logo ?? undefined, document: doc ?? undefined }));
+        toFormData({ ...f, social_links: socialPayload(social), action, logo: logo ?? undefined, document: doc ?? undefined,
+          declaration: consent.declaration ? "1" : undefined, privacy: consent.privacy ? "1" : undefined }));
       onSaved({ ...data, ...res.data });
       setSocial(res.data.social_links ?? []);
       setLogo(null); setDoc(null); setFileKey((k) => k + 1);
       verify(); // refresh the name shown in the top bar
       await success(res.message, "Saved");
+      if (action === "save") router.push(`${CONSOLE_BASE}/dashboard`); // "Save Progress" stays on the form
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.errors).length) {
         setErrors(ex.errors);
@@ -548,12 +560,28 @@ function PartnerProfileForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           <div className="row g-3">
             <div className="col-md-4"><TextInput name="document_name" label="Document Name" icon="bi-card-heading" required maxLength={150} placeholder="e.g. Registration Certificate" value={f.document_name} onChange={set("document_name")} error={err("document_name")} /></div>
             <div className="col-md-4"><TextInput name="document_no" label="Document No." icon="bi-hash" required maxLength={100} pattern={String.raw`[A-Za-z0-9][A-Za-z0-9\/.\- ]*`} title="Document number can only contain letters, numbers, spaces, / . and -." placeholder="e.g. REG/2024/12345 or GSTIN" value={f.document_no} onChange={set("document_no")} error={err("document_no")} /></div>
-            <div className="col-md-4"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" required maxSizeMb={5} accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB." currentUrl={data.profile.document} currentLabel="View current document" /></div>
+            <div className="col-md-4"><FileInput key={`doc-${fileKey}`} name="document" label="Upload Document" required maxSizeMb={5} accept="application/pdf,image/jpeg,image/png" onChange={(fs) => setDoc(fs[0] ?? null)} error={err("document")} help="PDF, JPG or PNG, up to 5 MB. Stored privately; only your Zonal Cultural Centre / Admin can open it." currentUrl={data.profile.document} currentLabel="View current document" /></div>
+          </div>
+        </section>
+
+        {/* DPDP Act 2023: separate (unbundled) declaration and consent, as on the Artist Group profile. */}
+        <section className="ap-section">
+          <header className="ap-section-head"><i className="bi bi-shield-check" aria-hidden="true" /><div><h2>Declaration &amp; Consent</h2></div></header>
+          <div className="row g-3">
+            <div className="col-12">
+              <Check name="declaration" required checked={consent.declaration} onChange={(on) => setConsent((c) => ({ ...c, declaration: on }))} error={err("declaration")}>
+                I confirm that the organisation information submitted is accurate and that I am authorised to submit it.
+              </Check>
+              <Check name="privacy" required checked={consent.privacy} onChange={(on) => setConsent((c) => ({ ...c, privacy: on }))} error={err("privacy")}>
+                I consent to the processing of this personal data for registration, verification and engagement as described in the{" "}
+                <a href="/content/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+              </Check>
+            </div>
           </div>
         </section>
 
         <div className="ap-actions">
-          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSocial(initialSocial); setErrors({}); }}>Reset</button>
+          <button type="button" className="border-btn rounded-2" disabled={busy} onClick={() => { setF(initial); setSocial(initialSocial); setConsent(initialConsent); setErrors({}); }}>Reset</button>
           <button type="submit" value="draft" className="border-btn rounded-2" disabled={busy}><i className="bi bi-save me-2" />Save Progress</button>
           <button type="submit" value="save" className="cms-btn rounded-2" disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className="bi bi-check2 me-2" />}Save Profile
@@ -612,7 +640,7 @@ function InviteDialog({ artists, presetRequirement, onClose, onSent }: { artists
               <p className="mb-3">To: <b>{artists.map((a) => a.name).join(", ")}</b>. They are informed by email and in their dashboard, and can accept or decline.</p>
               {opps.loading ? <Loader /> : !live.length ? (
                 <div className="alert alert-warning mb-0">
-                  You have no published opportunity for a future event. <Link href="/partner/requirements/create">Post an opportunity</Link> first (choose &quot;Invite only&quot; for a private event).
+                  You have no published opportunity for a future event. <Link href={`${CONSOLE_BASE}/requirements/create`}>Post an opportunity</Link> first (choose &quot;Invite only&quot; for a private event).
                 </div>
               ) : (
                 <>
@@ -763,7 +791,7 @@ export function ArtistSearch() {
                 <div className="pt-artist-head">
                   <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
                   <div className="min-w-0">
-                    <h3><Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
+                    <h3><Link href={`${CONSOLE_BASE}/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`}>{a.name}</Link></h3>
                     <small className="text-muted">{a.type}</small>
                   </div>
                 </div>
@@ -773,7 +801,7 @@ export function ArtistSearch() {
                 </ul>
                 <Chips names={a.art_forms} />
                 <div className="d-flex gap-2 mt-auto">
-                  <Link href={`/partner/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
+                  <Link href={`${CONSOLE_BASE}/find-artists/view?id=${a.id}${requirement ? `&requirement=${requirement}` : ""}`} className="border-btn rounded-2 py-1 px-2 flex-grow-1 text-center">Profile</Link>
                   <button type="button" className={`btn btn-sm ${a.shortlisted ? "btn-warning" : "btn-outline-warning"}`} onClick={() => shortlist(a)} aria-pressed={!!a.shortlisted} title={a.shortlisted ? "Remove from shortlist" : "Shortlist"}>
                     <i className={`bi ${a.shortlisted ? "bi-star-fill" : "bi-star"}`} /><span className="visually-hidden">Shortlist</span>
                   </button>
@@ -809,7 +837,7 @@ export function PartnerArtistView() {
   const requirement = params.get("requirement");
   const { data, error, loading, setData } = useApiData<ArtistProfileData>(id ? `/partner/artists/${encodeURIComponent(id)}` : null);
   const [invite, setInvite] = useState(false);
-  const back = `/partner/find-artists${requirement ? `?requirement=${requirement}` : ""}`;
+  const back = `${CONSOLE_BASE}/find-artists${requirement ? `?requirement=${requirement}` : ""}`;
 
   if (!id) return <div className="container-fluid ar-page pt-page"><PageBand title="Artist Profile" icon="bi-person-badge" backHref={back} /><ErrorBox message="No artist selected." /></div>;
   const a = data?.artist;
@@ -872,7 +900,7 @@ export function PartnerArtistView() {
                   <ul className="pt-list">
                     {data.engagements.map((e) => (
                       <li key={e.match_id}>
-                        <Link href={`/partner/requirements/view?id=${e.requirement_id}`}><b>{e.title}</b></Link>
+                        <Link href={`${CONSOLE_BASE}/requirements/view?id=${e.requirement_id}`}><b>{e.title}</b></Link>
                         <span>{formatDate(e.event_date)} · {e.booking_status ? <span className={`badge ${BOOKING_BADGE[e.booking_status]}`}>{e.booking_label}</span> : <span className={`badge ${INTEREST_BADGE[e.interest]}`}>{e.interest_label}</span>}</span>
                       </li>
                     ))}
@@ -917,7 +945,7 @@ export function Shortlist() {
       <PageBand title="Shortlisted Artists" icon="bi-star" subtitle="Select several artists to send them an engagement request together.">
         <button type="button" className="pt-band-btn" disabled={!picked.length}
           onClick={() => setInvite((data?.items ?? []).filter((a) => picked.includes(a.id)))}><i className="bi bi-send-plus" aria-hidden="true" />Send Request ({picked.length})</button>
-        <Link href="/partner/find-artists" className="pf-shell-back"><i className="bi bi-search" aria-hidden="true" /> Search Artists</Link>
+        <Link href={`${CONSOLE_BASE}/find-artists`} className="pf-shell-back"><i className="bi bi-search" aria-hidden="true" /> Search Artists</Link>
       </PageBand>
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : !data?.items.length ? (
@@ -933,7 +961,7 @@ export function Shortlist() {
                   <td>
                     <div className="d-flex align-items-center gap-2">
                       <Avatar src={a.photo} icon={TYPE_ICON[a.type_key]} />
-                      <div><Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
+                      <div><Link href={`${CONSOLE_BASE}/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link><small className="d-block text-muted">{a.type}{a.note ? ` · ${a.note}` : ""}</small></div>
                     </div>
                   </td>
                   <td><Chips names={a.art_forms} /></td>
@@ -967,7 +995,7 @@ function ArtistCell({ a }: { a: EngRow["artist"] }) {
     <div className="d-flex align-items-center gap-2">
       <Avatar src={a.photo} />
       <div className="min-w-0">
-        <Link href={`/partner/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link>
+        <Link href={`${CONSOLE_BASE}/find-artists/view?id=${a.id}`}><b>{a.name}</b></Link>
         <small className="d-block text-muted">{a.type}</small>
         {a.mobile && <a href={`tel:+91${a.mobile}`} className="small d-block"><i className="bi bi-telephone me-1" />{a.mobile}</a>}
       </div>
@@ -1015,11 +1043,11 @@ export function EngagementList() {
                 {data.items.map((m) => (
                   <tr key={m.match_id}>
                     <td><ArtistCell a={m.artist} /></td>
-                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{m.reference} · {formatDate(m.event_date)}</small></td>
+                    <td><Link href={`${CONSOLE_BASE}/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{m.reference} · {formatDate(m.event_date)}</small></td>
                     <td className="small">{m.invited ? `Request ${formatDate(m.invited_at)}` : "Matched"}</td>
                     <td><span className={`badge ${INTEREST_BADGE[m.interest]}`}>{m.interest_label}</span>{m.interest_note && <small className="d-block text-muted mt-1">“{m.interest_note}”</small>}</td>
                     <td>{m.booking_status ? <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span> : "—"}</td>
-                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="btn btn-sm btn-outline-info" title="Open opportunity"><i className="bi bi-eye" /><span className="visually-hidden">Open opportunity</span></Link></td>
+                    <td><Link href={`${CONSOLE_BASE}/requirements/view?id=${m.requirement_id}`} className="btn btn-sm btn-outline-info" title="Open opportunity"><i className="bi bi-eye" /><span className="visually-hidden">Open opportunity</span></Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -1057,12 +1085,12 @@ export function PartnerBookings() {
                 {data.items.map((m) => (
                   <tr key={m.match_id}>
                     <td><ArtistCell a={m.artist} /></td>
-                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{formatDate(m.event_date)}{m.venue ? ` · ${m.venue}` : ""}</small></td>
+                    <td><Link href={`${CONSOLE_BASE}/requirements/view?id=${m.requirement_id}`} className="pt-title d-block">{m.title}</Link><small className="text-muted">{formatDate(m.event_date)}{m.venue ? ` · ${m.venue}` : ""}</small></td>
                     <td className="small">{m.confirmed_via_label ?? "—"}<br />{formatDate(m.confirmed_on)}{m.agreed_fee && <span className="d-block text-muted">{m.agreed_fee}</span>}</td>
                     <td>{m.booking_status && <span className={`badge ${BOOKING_BADGE[m.booking_status]}`}>{m.booking_label}</span>}</td>
-                    <td>{m.rating ? <Stars value={m.rating} /> : m.feedback_open && !m.feedback_at ? <Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="small text-danger"><i className="bi bi-star me-1" />Give feedback{m.booking_status === "confirmed" && m.feedback_due ? ` by ${formatDate(m.feedback_due)}` : ""}</Link> : "—"}</td>
+                    <td>{m.rating ? <Stars value={m.rating} /> : m.feedback_open && !m.feedback_at ? <Link href={`${CONSOLE_BASE}/requirements/view?id=${m.requirement_id}`} className="small text-danger"><i className="bi bi-star me-1" />Give feedback{m.booking_status === "confirmed" && m.feedback_due ? ` by ${formatDate(m.feedback_due)}` : ""}</Link> : "—"}</td>
                     <td className="small">{m.media_count ? `${m.media_count} item(s)` : "—"}</td>
-                    <td><Link href={`/partner/requirements/view?id=${m.requirement_id}`} className="btn btn-sm btn-outline-info" title="Open opportunity"><i className="bi bi-eye" /><span className="visually-hidden">Open opportunity</span></Link></td>
+                    <td><Link href={`${CONSOLE_BASE}/requirements/view?id=${m.requirement_id}`} className="btn btn-sm btn-outline-info" title="Open opportunity"><i className="bi bi-eye" /><span className="visually-hidden">Open opportunity</span></Link></td>
                   </tr>
                 ))}
               </tbody>

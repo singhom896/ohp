@@ -10,6 +10,7 @@ import { cmsDocument } from "@/components/site/CmsHtml";
 import StepWave, { splitSteps } from "@/components/site/StepWave";
 import PageHero from "@/components/site/pages/PageHero";
 import { getCmsPage, getFooterLinks } from "@/lib/api/public";
+import { MINISTRY_NAME, SITE_NAME } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -51,7 +52,7 @@ async function PageBody({ params }: Props) {
 
   return (
     <>
-      <PageHero title={page.title} intro="Official publication of Opportunity Hub — Ministry of Culture." />
+      <PageHero title={page.title} intro={`Official publication of ${SITE_NAME} — ${MINISTRY_NAME}.`} />
       <section className="cms-body">
         <div className="container">
           <div className="cms-head">

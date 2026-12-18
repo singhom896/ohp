@@ -46,7 +46,7 @@ if (! function_exists('hasCountryAccess')) {
     {
         return in_array(
             (int) authUserData('role_id'),
-            [4, 8],
+            [4, 8, 12], // 12 = Cultural Centre (works as ZCC)
             true
         );
     }

@@ -65,7 +65,7 @@ class RegistrationCardController extends Controller
      */
     private function verifyingZcc(User $artist, mixed $approverId): ?string
     {
-        $zccId = $approverId ? DB::table('users')->where('id', $approverId)->where('role_id', ZccScope::ROLE)->value('zcc_id') : null;
+        $zccId = $approverId ? DB::table('users')->where('id', $approverId)->whereIn('role_id', ZccScope::ROLES)->value('zcc_id') : null;
 
         return ($zccId ? ZonalCulturalCentre::query()->whereKey($zccId)->value('name') : null)
             ?? ZonalCulturalCentre::query()->whereIn('id', ZccScope::zccIdsFor($artist))->orderBy('position')->value('name');

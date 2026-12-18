@@ -19,7 +19,7 @@ import { Panel } from "./bookings";
 type DayStatus = "available" | "unavailable";
 type Day = { date: string; status: DayStatus; note?: string | null };
 type Booking = { id: number; title: string; start: string; end: string; time: string | null; place: string; status: string; dates: string[] };
-type Base = { month: string; today: string; last_day: string; days: Day[] };
+type Base = { month: string; today: string; last_day: string; months_ahead?: number; days: Day[] };
 type MyData = Base & { bookings: Booking[] };
 type PublicData = Base & { booked: string[] };
 
@@ -82,6 +82,8 @@ export function MyCalendar() {
   const bookings = new Map(ready ? data.bookings.flatMap((b) => b.dates.map((d) => [d, b] as const)) : []);
   const today = data?.today ?? "";
   const last = data?.last_day ?? "";
+  const ahead = data?.months_ahead ?? 3;
+  const monthsText = ahead === 1 ? "month" : `${ahead} months`;
   const open = (d: string) => canEdit && ready && d >= today && d <= last && !bookings.has(d);
   const kindOf = (d: string): Kind => (bookings.has(d) ? "booked" : days.get(d)?.status ?? "none");
   const monthDays = (month ? cellsOf(month) : []).filter((d): d is string => !!d);
@@ -145,10 +147,10 @@ export function MyCalendar() {
           {canEdit && (
             <Panel icon="bi-pencil-square" title="Set Availability">
               <p className="small text-muted mb-2">
-                Click days in the calendar, or choose a date range. You can set availability for the next 3 months{last ? ` (until ${formatDate(last)})` : ""}.
+                Click days in the calendar, or choose a date range. You can set availability for the next {monthsText}{last ? ` (until ${formatDate(last)})` : ""}.
               </p>
               <button type="button" className="btn btn-primary w-100 mb-2" disabled={!ready || !today || !last} onClick={() => addRange(today, last)}>
-                <i className="bi bi-calendar-range me-1" aria-hidden="true" />Next 3 months
+                <i className="bi bi-calendar-range me-1" aria-hidden="true" />Next {monthsText}
               </button>
               <div className="d-flex flex-wrap gap-2 mb-3">
                 <button type="button" className="btn btn-sm btn-outline-primary" disabled={!ready} onClick={() => add(monthDays.filter(open))}>Whole month</button>

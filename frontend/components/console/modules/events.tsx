@@ -20,6 +20,7 @@ import { confirmDelete, failure, deleted, success } from "../ui/alerts";
 import { ErrorList, FileInput, SelectInput, TextInput } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { ApiError } from "@/lib/api/client";
+import { CONSOLE_BASE } from "@/lib/console-base";
 
 type Row = { id: number; status: number } & Record<string, unknown>;
 
@@ -29,12 +30,12 @@ export const { List: EventsList, Create: EventsCreate, Edit: EventsEdit } = make
     module: "/event",
     title: "Event Management",
     entity: "Event",
-    createHref: "/admin/event/create",
+    createHref: `${CONSOLE_BASE}/event/create`,
     // Ended events can no longer be edited (same rule as the Blade panel).
-    editHref: (r) => (r.has_ended ? null : `/admin/event/edit?id=${r.id}`),
+    editHref: (r) => (r.has_ended ? null : `${CONSOLE_BASE}/event/edit?id=${r.id}`),
     deletable: true,
     actions: (r) => (
-      <Link href={`/admin/event/preview?id=${r.id}`} className="btn btn-sm btn-outline-info" title="Preview" aria-label="Preview event">
+      <Link href={`${CONSOLE_BASE}/event/preview?id=${r.id}`} className="btn btn-sm btn-outline-info" title="Preview" aria-label="Preview event">
         <i className="bi bi-eye" />
       </Link>
     ),
@@ -58,7 +59,7 @@ export const { List: EventsList, Create: EventsCreate, Edit: EventsEdit } = make
   },
   {
     endpoint: "/events",
-    listHref: "/admin/event",
+    listHref: `${CONSOLE_BASE}/event`,
     entity: "Event",
     // Start and end are one "date and time" box each (like the Booking form); split
     // back into event_date / event_time and event_end_date / event_end_time on save.
@@ -121,7 +122,7 @@ export function EventPreview() {
   if (!data) {
     return (
       <div className="container-fluid">
-        <PageHeader title="Event Preview" backHref="/admin/event" />
+        <PageHeader title="Event Preview" backHref={`${CONSOLE_BASE}/event`} />
         <ErrorBox message={error ?? "Event not found."} />
       </div>
     );
@@ -132,7 +133,7 @@ export function EventPreview() {
 
   return (
     <div className="container-fluid">
-      <PageHeader title="Event Preview" backHref="/admin/event" />
+      <PageHeader title="Event Preview" backHref={`${CONSOLE_BASE}/event`} />
 
       <div className="row g-3 pv-page">
         <div className="col-lg-9 order-2 order-lg-1">

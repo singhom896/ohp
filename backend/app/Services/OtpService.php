@@ -31,11 +31,6 @@ class OtpService
     public const PURPOSE_REGISTRATION = EmailOtpService::PURPOSE_REGISTRATION;
     public const PURPOSE_OPPORTUNITY = 'opportunity_verification';
 
-    public const OTP_MINUTES = 10;
-    public const RESEND_SECONDS = 60;
-    public const MAX_ATTEMPTS = 5;
-    public const TOKEN_MINUTES = 30;
-
     /** channel => [table, identifier column, config switch] */
     public const CHANNELS = [
         'email'  => ['email_otps', 'email', 'otp.email_enabled'],
@@ -66,8 +61,8 @@ class OtpService
         $existing = DB::table($table)->where($column, $value)->where('purpose', $purpose)->first();
         if ($existing && $existing->last_sent_at) {
             $passed = Carbon::parse($existing->last_sent_at)->diffInSeconds(now());
-            if ($passed < self::RESEND_SECONDS) {
-                $wait = (int) ceil(self::RESEND_SECONDS - $passed);
+            if ($passed < config('portal.otp.resend_seconds')) {
+                $wait = (int) ceil(config('portal.otp.resend_seconds') - $passed);
 
                 return $this->fail("Please wait {$wait} seconds before requesting another OTP.", 429, 'otp_cooldown', ['retry_after' => [$wait]]);
             }
@@ -79,7 +74,7 @@ class OtpService
             [
                 'otp_hash'     => Hash::make($otp),
                 'attempts'     => 0,
-                'expires_at'   => now()->addMinutes(self::OTP_MINUTES),
+                'expires_at'   => now()->addMinutes(config('portal.otp.minutes')),
                 'last_sent_at' => now(),
                 'verified_at'  => null,
                 'created_at'   => $existing->created_at ?? now(),
@@ -87,7 +82,7 @@ class OtpService
             ]
         );
 
-        $data = ['expires_in' => self::OTP_MINUTES * 60, 'resend_after' => self::RESEND_SECONDS];
+        $data = ['expires_in' => config('portal.otp.minutes') * 60, 'resend_after' => config('portal.otp.resend_seconds')];
         $where = $channel === 'email' ? 'email address' : 'mobile number';
 
         // Delivery switched off (EMAIL_ENABLED / MOBILE_SMS_ENABLED = false):
@@ -129,20 +124,20 @@ class OtpService
 
             return $bad('OTP has expired. Please request a new OTP.');
         }
-        if ((int) $record->attempts >= self::MAX_ATTEMPTS) {
+        if ((int) $record->attempts >= config('portal.otp.max_attempts')) {
             return $bad('Maximum OTP attempts reached. Please request a new OTP.', 429);
         }
         if (! Hash::check($otp, $record->otp_hash)) {
             $attempts = (int) $record->attempts + 1;
             DB::table($table)->where('id', $record->id)->update(['attempts' => $attempts, 'updated_at' => now()]);
 
-            return $bad('Invalid OTP. '.max(0, self::MAX_ATTEMPTS - $attempts).' attempt(s) remaining.');
+            return $bad('Invalid OTP. '.max(0, config('portal.otp.max_attempts') - $attempts).' attempt(s) remaining.');
         }
 
         DB::table($table)->where('id', $record->id)->update(['verified_at' => now(), 'updated_at' => now()]);
 
         $token = Str::random(64);
-        Cache::put(self::cacheKey($channel, $purpose, $scope, $token), $value, now()->addMinutes(self::TOKEN_MINUTES));
+        Cache::put(self::cacheKey($channel, $purpose, $scope, $token), $value, now()->addMinutes(config('portal.otp.token_minutes')));
         $what = $channel === 'email' ? 'Email' : 'Mobile number';
 
         return ['ok' => true, 'data' => ['otp_token' => $token, $column => $value], 'message' => "{$what} verified successfully."];
@@ -186,7 +181,7 @@ class OtpService
             return false;
         }
         try {
-            Mail::to($email)->send(new EmailOtpMail($otp, $purpose, self::OTP_MINUTES));
+            Mail::to($email)->send(new EmailOtpMail($otp, $purpose, config('portal.otp.minutes')));
 
             return true;
         } catch (\Throwable $e) {
@@ -198,7 +193,7 @@ class OtpService
 
     private function sms(string $mobile, string $otp): bool
     {
-        $message = strtr((string) config('otp.sms.template'), ['{otp}' => $otp, '{minutes}' => (string) self::OTP_MINUTES]);
+        $message = strtr((string) config('otp.sms.template'), ['{otp}' => $otp, '{minutes}' => (string) config('portal.otp.minutes')]);
 
         return app(SmsService::class)->send($mobile, $message);
     }
