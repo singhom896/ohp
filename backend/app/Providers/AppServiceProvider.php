@@ -41,6 +41,14 @@ class AppServiceProvider extends ServiceProvider
         // active, or switched from inactive to active). See EventNewsletterObserver.
         \App\Models\Event::observe(\App\Observers\EventNewsletterObserver::class);
 
+        // "Password reset successful" email + SMS (web and mobile reset links fire this event).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\PasswordReset::class, function ($event) {
+            if ($event->user instanceof \App\Models\User) {
+                $user = $event->user;
+                \App\Services\MessageTemplateService::later(fn ($t) => $t->passwordReset($user));
+            }
+        });
+
         // Persistent DB connections (DB_PERSISTENT=true, see config/database.php):
         // a request that died mid-transaction leaves it open on the reused
         // connection, so roll it back before this request uses it.

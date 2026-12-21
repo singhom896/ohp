@@ -56,7 +56,7 @@ class PasswordResetController extends Controller
         );
 
         if ($status === Password::RESET_THROTTLED) {
-            return $this->error('A reset link was sent recently. Please wait a minute before asking for another one.', 429, 'reset_throttled');
+            return $this->error('A reset link was sent a few seconds ago. Please wait a moment before asking for another one.', 429, 'reset_throttled');
         }
 
         return $this->success(null, self::GENERIC_SENT);

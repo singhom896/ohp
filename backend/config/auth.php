@@ -102,7 +102,7 @@ return [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
-            'throttle' => 60,
+            'throttle' => (int) env('PASSWORD_RESET_THROTTLE_SECONDS', 20), // 20 s: up to 3 reset links a minute
         ],
     ],
 

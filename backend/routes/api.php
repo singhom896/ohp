@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\Console\LogController;
 use App\Http\Controllers\Api\V1\Console\LookupController;
 use App\Http\Controllers\Api\V1\Console\MasterDataController;
 use App\Http\Controllers\Api\V1\Console\MenuController;
+use App\Http\Controllers\Api\V1\Console\MessageTemplateController;
 use App\Http\Controllers\Api\V1\Console\MinisterController;
 use App\Http\Controllers\Api\V1\Console\ModuleController;
 use App\Http\Controllers\Api\V1\Console\NewsletterController as ConsoleNewsletterController;
@@ -414,6 +415,17 @@ Route::prefix('v1')->group(function () {
             Route::post('{id}/media', 'uploadMedia')->whereNumber('id')->middleware('api.permission:/event,edit');
             Route::patch('media/{mediaId}/status', 'mediaStatus')->whereNumber('mediaId')->middleware('api.permission:/event,edit');
             Route::delete('media/{mediaId}', 'deleteMedia')->whereNumber('mediaId')->middleware('api.permission:/event,delete');
+        });
+
+        // Email & SMS Templates (Super Admin): edit only, no create / delete.
+        Route::prefix('message-templates')->controller(MessageTemplateController::class)->group(function () {
+            Route::get('/', 'index')->middleware('api.permission:/message-templates,view');
+            Route::get('{id}', 'show')->whereNumber('id')->middleware('api.permission:/message-templates,view');
+            Route::put('{id}', 'update')->whereNumber('id')->middleware('api.permission:/message-templates,edit');
+            Route::patch('{id}/status', 'status')->whereNumber('id')->middleware('api.permission:/message-templates,edit');
+            Route::post('{id}/reset', 'reset')->whereNumber('id')->middleware('api.permission:/message-templates,edit');
+            Route::post('{id}/preview', 'preview')->whereNumber('id')->middleware(['api.permission:/message-templates,view', 'throttle:60,1,message-template-preview']);
+            Route::post('{id}/test', 'test')->whereNumber('id')->middleware(['api.permission:/message-templates,edit', 'throttle:10,1,message-template-test']);
         });
 
         // Role permission matrix

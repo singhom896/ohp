@@ -29,7 +29,7 @@ return [
 
     'otp' => [
         'minutes'        => $int('OTP_VALID_MINUTES', 10),
-        'resend_seconds' => $int('OTP_RESEND_SECONDS', 60),
+        'resend_seconds' => $int('OTP_RESEND_SECONDS', 20),
         'max_attempts'   => $int('OTP_MAX_ATTEMPTS', 5),
         'token_minutes'  => $int('OTP_TOKEN_MINUTES', 30),      // verified OTP stays valid for the form
         'login_minutes'  => $int('TWO_FACTOR_VALID_MINUTES', 10), // two-step login challenge
@@ -37,7 +37,7 @@ return [
     ],
 
     'captcha' => [
-        'length'  => min(8, $int('CAPTCHA_LENGTH', 5, 3)),
+        'length'  => min(8, $int('CAPTCHA_LENGTH', 6, 3)),
         'seconds' => $int('CAPTCHA_VALID_SECONDS', 300, 30),
     ],
 
@@ -62,7 +62,7 @@ return [
 
     'newsletter' => [
         'token_hours'    => $int('NEWSLETTER_TOKEN_HOURS', 48),
-        'resend_seconds' => $int('NEWSLETTER_RESEND_SECONDS', 120),
+        'resend_seconds' => $int('NEWSLETTER_RESEND_SECONDS', 20),
     ],
 
 ];

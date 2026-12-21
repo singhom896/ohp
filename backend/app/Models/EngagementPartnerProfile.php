@@ -24,6 +24,7 @@ class EngagementPartnerProfile extends Model
         'Government Department',
         'Resident Welfare Association (RWA)',
         'Individual',
+        'Other',
     ];
 
     /** Profile fields that must be filled before the partner can post opportunities. */

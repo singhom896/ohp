@@ -25,7 +25,14 @@ class EmailService
         }
 
         try {
-            Mail::to($to)->send(new $mailable(...$data));
+            $mail = new $mailable(...$data);
+            // Switched off in Administration -> Email & SMS Templates.
+            if (method_exists($mail, 'switchedOff') && $mail->switchedOff()) {
+                Log::info('Email not sent: its template is switched off', ['mailable' => $mailable]);
+
+                return false;
+            }
+            Mail::to($to)->send($mail);
 
             return true;
         } catch (Throwable $e) {

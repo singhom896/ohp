@@ -278,6 +278,11 @@ class ArtistRevisionService
                 [$name, $user->regno, (string) $remarks, $initial, $this->frontend('/login'), $revision->decided_at],
                 (bool) config('mail_notifications.artist_rejection', true));
         }
+
+        // SMS (Administration -> Email & SMS Templates): approved / returned for modification.
+        app(\App\Services\MessageTemplateService::class)->sendSms((string) $user->mobile,
+            $decision === 'approved' ? 'profile_approved' : 'profile_returned',
+            ['Recipient Name' => $name, 'Registration ID' => (string) $user->regno]);
     }
 
     /**

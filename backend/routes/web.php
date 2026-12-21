@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DpdpTestController;
 use App\Http\Controllers\MaintenanceController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,3 +12,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/clearit', [MaintenanceController::class, 'clearit'])->name('clearit');
 
 Route::get('/checkfun', [MaintenanceController::class, 'checkfun'])->name('checkfun');
+
+// DPDP encryption helpers test page: local only (404 unless APP_ENV=local).
+Route::get('/dpdp-test', DpdpTestController::class)->name('dpdp-test');

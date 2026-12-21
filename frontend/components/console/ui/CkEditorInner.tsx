@@ -15,9 +15,14 @@ const BASE = "/vendor/ckeditor5-48.5.0";
 /* Minimal typing for the parts of the CKEditor UMD global used here. */
 type CkEditorInstance = {
   getData(): string;
+  editing: { view: { focus(): void } };
   setData(html: string): void;
   destroy(): Promise<unknown>;
-  model: { document: { on(event: "change:data", cb: () => void): void } };
+  model: {
+    document: { on(event: "change:data", cb: () => void): void };
+    change(cb: (writer: { createText(text: string): unknown }) => void): void;
+    insertContent(content: unknown): void;
+  };
 };
 type CkGlobal = Record<string, unknown> & {
   ClassicEditor: { create(el: HTMLElement, config: Record<string, unknown>): Promise<CkEditorInstance> };
@@ -63,12 +68,23 @@ const PLUGINS = [
   "ImageStyle", "ImageResize",
 ];
 
-function buildConfig(ck: CkGlobal): Record<string, unknown> {
+/** Toolbar for emails: only formatting that email clients show. */
+const EMAIL_TOOLBAR = [
+  "undo", "redo", "|", "heading", "|", "bold", "italic", "underline", "|", "fontColor", "|",
+  "link", "|", "bulletedList", "numberedList", "|", "alignment", "|", "horizontalLine", "|", "removeFormat",
+];
+
+/** "full": CMS pages (same as the Laravel panel); "email": Email templates. */
+export type CkToolbar = "full" | "email";
+/** Lets a form insert text (e.g. a [Placeholder]) where the cursor is. */
+export type CkApi = { insertText: (text: string) => void };
+
+function buildConfig(ck: CkGlobal, toolbar: CkToolbar = "full"): Record<string, unknown> {
   return {
     licenseKey: "GPL",
     plugins: PLUGINS.map((name) => ck[name]).filter(Boolean),
     toolbar: {
-      items: [
+      items: toolbar === "email" ? EMAIL_TOOLBAR : [
         "sourceEditing", "|", "undo", "redo", "|", "heading", "|",
         "fontFamily", "fontSize", "fontColor", "fontBackgroundColor", "|",
         "bold", "italic", "underline", "strikethrough", "|", "subscript", "superscript", "code", "|",
@@ -94,14 +110,19 @@ function buildConfig(ck: CkGlobal): Record<string, unknown> {
   };
 }
 
-type Props = { value: string; onChange: (html: string) => void; id?: string; invalid?: boolean };
+type Props = {
+  value: string; onChange: (html: string) => void; id?: string; invalid?: boolean;
+  toolbar?: CkToolbar; apiRef?: React.MutableRefObject<CkApi | null>;
+};
 
-export default function CkEditorInner({ value, onChange, id, invalid }: Props) {
+export default function CkEditorInner({ value, onChange, id, invalid, toolbar = "full", apiRef }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const editorRef = useRef<CkEditorInstance | null>(null);
   const lastEmitted = useRef(value);
   const onChangeRef = useRef(onChange);
   const initial = useRef(value);
+  const toolbarRef = useRef(toolbar);
+  const apiHolder = useRef(apiRef);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -112,11 +133,12 @@ export default function CkEditorInner({ value, onChange, id, invalid }: Props) {
   useEffect(() => {
     let cancelled = false;
     let instance: CkEditorInstance | null = null;
+    const api = apiHolder.current;
 
     loadCkeditor()
       .then((ck) => {
         if (cancelled || !holder.current) return null;
-        return ck.ClassicEditor.create(holder.current, buildConfig(ck));
+        return ck.ClassicEditor.create(holder.current, buildConfig(ck, toolbarRef.current));
       })
       .then((editor) => {
         if (!editor) return;
@@ -127,6 +149,14 @@ export default function CkEditorInner({ value, onChange, id, invalid }: Props) {
         instance = editor;
         editorRef.current = editor;
         editor.setData(initial.current ?? "");
+        if (api) {
+          api.current = {
+            insertText: (text) => {
+              editor.model.change((writer) => editor.model.insertContent(writer.createText(text)));
+              editor.editing.view.focus();
+            },
+          };
+        }
         editor.model.document.on("change:data", () => {
           const html = editor.getData();
           lastEmitted.current = html;
@@ -138,6 +168,7 @@ export default function CkEditorInner({ value, onChange, id, invalid }: Props) {
     return () => {
       cancelled = true;
       editorRef.current = null;
+      if (api) api.current = null;
       instance?.destroy();
     };
   }, []);

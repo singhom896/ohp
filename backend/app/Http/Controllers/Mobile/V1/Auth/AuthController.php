@@ -202,6 +202,9 @@ class AuthController extends MobileController
         $user->password = Hash::make($data['password']);
         $user->save();
 
+        // "Password changed" email + SMS (Administration -> Email & SMS Templates).
+        \App\Services\MessageTemplateService::later(fn ($t) => $t->passwordChanged($user));
+
         return $this->ok(null, 'Your password has been changed successfully.');
     }
 

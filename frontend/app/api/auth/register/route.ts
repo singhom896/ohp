@@ -29,8 +29,10 @@ const FIELDS = [
   "mobile_otp_token",
   "password",
   "password_confirmation",
+  "declaration",
   "terms",
   "privacy",
+  "public_profile",
   "captcha",
   "captcha_key",
 ] as const;

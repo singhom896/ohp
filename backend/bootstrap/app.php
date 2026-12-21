@@ -33,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'jwt' => JwtAuthenticate::class,
             // Module permission check for API routes (after `jwt`).
             'api.permission' => ApiPermission::class,
+            // throttle:N,M counts each route separately (group-wide 240/min stays shared).
+            'throttle' => \App\Http\Middleware\PerRouteThrottle::class,
         ]);
 
         // DPDP activity log (web + mobile API): changes and personal-data views after login.

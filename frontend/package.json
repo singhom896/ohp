@@ -8,6 +8,7 @@
     "warmup": "node scripts/dev.mjs --warmup-only",
     "fast": "node scripts/fast.mjs",
     "build": "next build",
+    "build:zip": "node scripts/build-zip.mjs",
     "start": "next start",
     "lint": "eslint"
   },

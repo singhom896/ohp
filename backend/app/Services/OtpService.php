@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 /**
  * Email / mobile OTP verification shared by every flow (registration, posting
  * an opportunity, ...). Rows live in email_otps / mobile_otps keyed by
- * (identifier, purpose). 6 digits, 10 min, 60 s resend cooldown, 5 attempts.
+ * (identifier, purpose). 6 digits, 10 min, 20 s resend cooldown (OTP_RESEND_SECONDS), 5 attempts.
  *
  * The API has no session, so a verified OTP is exchanged for a single-use
  * token (30 min) that the final form submit redeems with consume(). $scope
@@ -94,7 +94,7 @@ class OtpService
             return ['ok' => true, 'data' => $data, 'message' => "OTP generated (sending to your {$where} is switched off)."];
         }
 
-        $sent = $channel === 'email' ? $this->mail($value, $otp, $purpose) : $this->sms($value, $otp);
+        $sent = $channel === 'email' ? $this->mail($value, $otp, $purpose) : $this->sms($value, $otp, $purpose);
 
         // Local development only: return the code so forms can be tested
         // without a mailbox / SMS gateway.
@@ -191,8 +191,14 @@ class OtpService
         }
     }
 
-    private function sms(string $mobile, string $otp): bool
+    private function sms(string $mobile, string $otp, string $purpose): bool
     {
+        // Administration -> Email & SMS Templates; SMS_OTP_TEMPLATE in .env when there is none.
+        $templates = app(MessageTemplateService::class);
+        $code = MessageTemplateService::OTP_SMS[explode(':', $purpose, 2)[0]] ?? 'mobile_otp';
+        if ($template = $templates->active('sms', $code)) {
+            return $templates->sendSms($mobile, $code, ['OTP' => $otp, 'Validity' => (string) config('portal.otp.minutes')], $template);
+        }
         $message = strtr((string) config('otp.sms.template'), ['{otp}' => $otp, '{minutes}' => (string) config('portal.otp.minutes')]);
 
         return app(SmsService::class)->send($mobile, $message);

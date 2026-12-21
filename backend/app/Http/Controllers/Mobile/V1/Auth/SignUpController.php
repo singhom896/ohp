@@ -237,6 +237,9 @@ class SignUpController extends MobileController
         app(\App\Services\ConsentService::class)->record($user, ['terms' => true, 'privacy_notice' => true],
             \App\Services\ConsentService::SOURCE_REGISTRATION, $request, force: true);
 
+        // "Registration successful" email + SMS (Administration -> Email & SMS Templates).
+        \App\Services\MessageTemplateService::later(fn ($t) => $t->registered($user));
+
         return $this->ok(['user' => AuthController::userPayload($user->load('role'))],
             'Your '.config('portal.name').' account has been created successfully. Please sign in.', 201);
     }
@@ -255,7 +258,7 @@ class SignUpController extends MobileController
 
         $status = Password::broker()->sendResetLink(['email' => $user->email], fn (User $u, string $token) => $this->mailLink($u, $token));
         if ($status === Password::RESET_THROTTLED) {
-            return $this->fail('A reset link was sent recently. Please wait a minute before asking for another one.', 429, 'reset_throttled');
+            return $this->fail('A reset link was sent a few seconds ago. Please wait a moment before asking for another one.', 429, 'reset_throttled');
         }
 
         return $this->ok(null, self::GENERIC_SENT);

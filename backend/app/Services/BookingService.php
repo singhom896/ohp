@@ -548,13 +548,26 @@ class BookingService
         if (! $r || ! $r->isLive() || ! $artistIds || ! SmsService::enabled()) {
             return 0;
         }
+        $link = \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id);
+        $values = ['Organiser' => $this->organisationName($r->organisation_id), 'Event Name' => Str::limit($r->title, 60), 'Date' => $this->dateRange($r), 'View Link' => $link];
+        // Administration -> Email & SMS Templates (opportunity_invitation); built-in text when it is missing.
+        $templates = app(MessageTemplateService::class);
+        $template = $templates->active('sms', 'opportunity_invitation');
+        if (! $template && $templates->isSwitchedOff('sms', 'opportunity_invitation')) {
+            return 0;
+        }
         $text = sprintf('%s has sent you an engagement request for "%s" on %s. Please accept or decline: %s - '.config('portal.name').', '.config('portal.ministry'),
-            $this->organisationName($r->organisation_id), Str::limit($r->title, 60), $this->dateRange($r),
-            \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id));
+            $values['Organiser'], $values['Event Name'], $values['Date'], $link);
         $sent = 0;
         foreach (DB::table('users')->whereIn('id', $artistIds)->pluck('mobile') as $mobile) {
             $mobile = preg_replace('/\D/', '', (string) $mobile);
-            if (strlen($mobile) >= 10 && $this->sms->send(substr($mobile, -10), $text)) {
+            if (strlen($mobile) < 10) {
+                continue;
+            }
+            $ok = $template
+                ? $templates->sendSms(substr($mobile, -10), 'opportunity_invitation', $values, $template)
+                : $this->sms->send(substr($mobile, -10), $text);
+            if ($ok) {
                 $sent++;
             }
         }
@@ -1052,6 +1065,14 @@ class BookingService
             $this->artistNames([$artist->id])[$artist->id] ?? $artist->full_name, $status, $details, $m->booking_remarks,
             \App\Support\ConsoleUrl::to('/opportunities/view?id='.$r->id),
         ], (bool) config('mail_notifications.booking_status', true));
+
+        // SMS (Administration -> Email & SMS Templates): booking confirmed.
+        if ($status === 'confirmed') {
+            app(MessageTemplateService::class)->sendSms((string) $artist->mobile, 'booking_confirmed', [
+                'Recipient Name' => (string) $artist->full_name, 'Event Name' => Str::limit((string) $r->title, 60),
+                'Event ID' => (string) $r->reference, 'Date' => (string) ($details['Event date'] ?? ''),
+            ]);
+        }
     }
 
     /** Label => value rows for the emails. */

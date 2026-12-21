@@ -14,10 +14,13 @@
     $brandName = config('portal.name');
     $logoFile = public_path('assets/email/oh-mark.png');
     // Inline (CID) logo while sending, so it shows even when remote images are blocked;
-    // absolute URL for browser previews / Mailable::render().
+    // in browser previews (Email & SMS Templates, Mailable::render()) the image itself
+    // as a data URI, so it shows whatever host / APP_URL the preview is opened from.
     $logoSrc = (isset($message) && $message instanceof \Illuminate\Mail\Message && is_file($logoFile))
         ? $message->embed($logoFile)
-        : rtrim((string) config('app.url'), '/').'/assets/email/oh-mark.png';
+        : (is_file($logoFile)
+            ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoFile))
+            : rtrim((string) config('app.url'), '/').'/public/assets/email/oh-mark.png');
     $site = rtrim((string) config('app.frontend_url'), '/');
 
     $cream = '#fdf8f1';

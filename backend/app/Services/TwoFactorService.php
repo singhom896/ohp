@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * 10 min) and sends an OTP; the frontend shows the OTP step and calls
  * verifyChallenge() with the id + code to get the JWT.
  *
- * The OTP itself (6 digits, 10 min, 5 attempts, 60 s resend cooldown) is
+ * The OTP itself (6 digits, 10 min, 5 attempts, 20 s resend cooldown (OTP_RESEND_SECONDS)) is
  * OtpService's; the purpose is per user because mobile numbers are not unique.
  * Unlike registration, a code is never returned to the browser when delivery
  * is switched off - except in APP_ENV=local, for testing.

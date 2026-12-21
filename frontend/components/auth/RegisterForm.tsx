@@ -47,11 +47,8 @@ type Values = {
   district_id: string;
   city: string;
   pincode: string;
-  // DPDP Declaration & Consent: separate (unbundled) checkboxes.
-  declaration: boolean;    // accuracy declaration (required)
-  terms: boolean;          // Terms & Conditions + Disclaimer (required)
-  privacy: boolean;        // Privacy Policy processing consent (required)
-  public_profile: boolean; // artists: show the verified profile in the public directory (optional)
+  // One checkbox: Terms & Conditions + Privacy Policy + Disclaimer.
+  terms: boolean;          // one checkbox: Terms & Conditions + Privacy Policy + Disclaimer (required)
   captcha: string;
 };
 // `social_links.{i}`: one social media row (ids match SocialLinksEditor).
@@ -78,7 +75,7 @@ type Options = {
 const EMPTY: Values = {
   group_name: "", organisation_name: "", organisation_type: "", partner_type: "", address: "",
   description: "", official_email: "", contact_number: "", website: "", social_links: [], first_name: "", last_name: "", designation: "",
-  mobile: "", email: "", password: "", password_confirmation: "", state_id: "", district_id: "", city: "", pincode: "", declaration: false, terms: false, privacy: false, public_profile: false, captcha: "",
+  mobile: "", email: "", password: "", password_confirmation: "", state_id: "", district_id: "", city: "", pincode: "", terms: false, captcha: "",
 };
 
 const PLACE = /^[\p{L}\p{M}\p{N}\s.,'()/-]+$/u;
@@ -106,9 +103,9 @@ const SERVER_FIELDS: Record<string, Field> = {
   mobile_otp: "mobile_otp",
   captcha_key: "captcha",
   account_type: "first_name",
-  privacy: "privacy",
-  declaration: "declaration",
-  public_profile: "public_profile",
+  privacy: "terms",
+  declaration: "terms",
+  public_profile: "terms",
 };
 
 const PERSON = /^[\p{L}\p{M}\s.'-]+$/u;
@@ -189,9 +186,7 @@ function validate(type: AccountType, v: Values, otp: Otp, files: Files = NO_FILE
   if (!v.password_confirmation) e.password_confirmation = "Please confirm the password.";
   else if (v.password_confirmation !== v.password) e.password_confirmation = "Password and Confirm Password must match.";
 
-  if (!v.declaration) e.declaration = "Please confirm that the information you have provided is accurate.";
-  if (!v.terms) e.terms = "Please accept the Terms & Conditions and the Disclaimer.";
-  if (!v.privacy) e.privacy = "Please consent to the processing of your personal data as described in the Privacy Policy.";
+  if (!v.terms) e.terms = "Please accept the Terms & Conditions and acknowledge the Privacy Policy and Disclaimer.";
 
   if (!v.captcha.trim()) e.captcha = "Please enter the CAPTCHA code.";
   return e;
@@ -200,13 +195,13 @@ function validate(type: AccountType, v: Values, otp: Otp, files: Files = NO_FILE
 /** Field order per account type (spec order), for focusing the first error. */
 const LOCATION: Field[] = ["state_id", "district_id", "city", "pincode"];
 const ORDER: Record<AccountType, Field[]> = {
-  artist: ["first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "declaration", "terms", "privacy"],
-  group: ["group_name", "first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "declaration", "terms", "privacy"],
-  organisation: ["organisation_name", "organisation_type", "first_name", "last_name", "designation", "email", "email_otp", "mobile", "mobile_otp", ...LOCATION, "password", "password_confirmation", "captcha", "declaration", "terms", "privacy"],
+  artist: ["first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
+  group: ["group_name", "first_name", "last_name", "mobile", "mobile_otp", "email", "email_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
+  organisation: ["organisation_name", "organisation_type", "first_name", "last_name", "designation", "email", "email_otp", "mobile", "mobile_otp", ...LOCATION, "password", "password_confirmation", "captcha", "terms"],
   // Follows the grouped sections: Organisation, Contact Person, Login Details, Address, Social Media, Document.
   partner: ["organisation_name", "partner_type", "description", "website", "logo", "first_name", "last_name", "designation", "contact_number", "official_email",
     "mobile", "mobile_otp", "email", "email_otp", "password", "password_confirmation", "address", ...LOCATION,
-    "social_links", ...Array.from({ length: SOCIAL_MAX }, (_, i) => `social_links.${i}` as const), "captcha", "declaration", "terms", "privacy"],
+    "social_links", ...Array.from({ length: SOCIAL_MAX }, (_, i) => `social_links.${i}` as const), "captcha", "terms"],
 };
 
 /** A titled group of fields (same sections as the partner Update Profile page). */
@@ -344,11 +339,10 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
         district_id: values.district_id,
         city: squash(values.city) || undefined,
         pincode: values.pincode.trim() || undefined,
-        // DPDP: each consent is sent (and logged) separately.
-        declaration: values.declaration,
+        // The one checkbox: Laravel still requires (and logs) declaration, terms and privacy.
+        declaration: values.terms,
         terms: values.terms,
-        privacy: values.privacy,
-        public_profile: accountType === "partner" ? undefined : values.public_profile,
+        privacy: values.terms, // the same checkbox also accepts the Privacy Policy
         captcha: values.captcha.trim(),
         captcha_key: captcha.key,
       };
@@ -820,46 +814,15 @@ export default function RegisterForm({ path = "artist", onChangePath }: { path?:
             </>
           )}
 
-          {/* DPDP Act 2023: separate, unbundled checkboxes (each consent is logged on its own). */}
-          <RegSection icon="bi-shield-check" title="Declaration & Consent">
-            <div className="full-row">
-              <label className="terms mb-1">
-                <input id="declaration" name="declaration" type="checkbox" checked={values.declaration} onChange={(e) => change("declaration", e.target.checked)} {...inputProps("declaration")} />
-                <span>
-                  {isPartner
-                    ? "I confirm that the information submitted is accurate and that I am authorised to register this organisation."
-                    : "I confirm that the information submitted is accurate."} <span className="req">*</span>
-                </span>
-              </label>
-              <FieldError id="declaration" message={err.declaration} />
-
-              <label className="terms mb-1 mt-2">
-                <input id="terms" name="terms" type="checkbox" checked={values.terms} onChange={(e) => change("terms", e.target.checked)} {...inputProps("terms")} />
-                <span>
-                  I accept the {policyLink("terms-conditions", "Terms & Conditions")} and the {policyLink("disclaimer", "Disclaimer")}. <span className="req">*</span>
-                </span>
-              </label>
-              <FieldError id="terms" message={err.terms} />
-
-              <label className="terms mb-1 mt-2">
-                <input id="privacy" name="privacy" type="checkbox" checked={values.privacy} onChange={(e) => change("privacy", e.target.checked)} {...inputProps("privacy")} />
-                <span>
-                  I consent to the processing of my personal data for registration, verification and engagement as described in the{" "}
-                  {policyLink("privacy-policy", "Privacy Policy")}. <span className="req">*</span>
-                </span>
-              </label>
-              <FieldError id="privacy" message={err.privacy} />
-
-              {!isPartner && (
-                <label className="terms mb-1 mt-2">
-                  <input id="public_profile" name="public_profile" type="checkbox" checked={values.public_profile} onChange={(e) => change("public_profile", e.target.checked)} />
-                  <span>
-                    Show my profile in the public artist directory once it is verified. <span className="text-muted">(optional — you can change this anytime in Privacy &amp; Data Settings)</span>
-                  </span>
-                </label>
-              )}
-            </div>
-          </RegSection>
+          {/* One checkbox for every account type: Terms & Conditions + Privacy Policy + Disclaimer. */}
+          <label className="terms">
+            <input id="terms" name="terms" type="checkbox" checked={values.terms} onChange={(e) => change("terms", e.target.checked)} {...inputProps("terms")} />
+            <span>
+              I accept the {policyLink("terms-conditions", "Terms & Conditions")} and acknowledge the {policyLink("privacy-policy", "Privacy Policy")} and{" "}
+              {policyLink("disclaimer", "Disclaimer")}. <span className="req">*</span>
+            </span>
+          </label>
+          <FieldError id="terms" message={err.terms} />
 
           <div className="bottom">
             <div className="helper">{isPartner ? "You can update these details later from Update Profile." : "Detailed information will be requested after login."}</div>

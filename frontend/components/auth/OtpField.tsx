@@ -105,7 +105,7 @@ export default function OtpField({ channel, value, onValueChange, token, onToken
       const res = await api.post<{ resend_after: number; expires_in?: number; debug_otp?: string }>(`${endpoint}/${channel}/send`, { [channel]: value.trim() });
       setSent(true);
       setOtp("");
-      setCooldown(res.data.resend_after ?? 60);
+      setCooldown(res.data.resend_after ?? 20);
       setExpiresIn(res.data.expires_in ?? 600);
       setDevOtp(res.data.debug_otp ?? null);
       setMessage({ text: `OTP sent to ${mask(channel, value)}.`, error: false });

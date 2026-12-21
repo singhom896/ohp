@@ -312,6 +312,9 @@ class AuthController extends Controller
             + ($type === 'partner' ? [] : ['public_directory' => $request->boolean('public_profile')]),
             \App\Services\ConsentService::SOURCE_REGISTRATION, $request, force: true);
 
+        // "Registration successful" email + SMS (Administration -> Email & SMS Templates).
+        \App\Services\MessageTemplateService::later(fn ($t) => $t->registered($user));
+
         return $this->success(
             ['user' => $this->userPayload($user->load('role'))],
             'Your '.config('portal.name').' account has been created successfully.',

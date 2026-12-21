@@ -13,6 +13,8 @@ if (!/^[a-z0-9][a-z0-9-]*$/.test(consoleBase) || taken.includes(consoleBase)) {
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // One self-contained folder (.next/standalone) for servers without internet: npm run build:zip
+  output: "standalone",
   // `next dev` only serves its client scripts (/_next/*, HMR) to localhost by
   // default. Without this, opening the site via the LAN IP renders the HTML but
   // never hydrates, so onClick handlers (e.g. the /register cards) do nothing.
