@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\ArtistProfileService;
 use App\Services\ConsentService;
-use App\Services\NotificationService;
-use App\Support\ZccScope;
+use App\Services\DataRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +41,7 @@ class PrivacyController extends Controller
 
     public function __construct(
         private readonly ConsentService $consents,
-        private readonly NotificationService $notifications,
+        private readonly DataRequestService $requests,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -93,9 +91,7 @@ class PrivacyController extends Controller
             'confirm.required_if'         => 'Please confirm that you have read the retention notice.',
         ]);
 
-        $open = DB::table('data_requests')->where('user_id', $user->id)->where('type', $data['type'])
-            ->whereIn('status', ['pending', 'in_progress'])->exists();
-        if ($open) {
+        if ($this->requests->hasOpen($user->id, $data['type'])) {
             return $this->error('You already have an open '.$data['type'].' request. Please wait for it to be processed.', 409, 'request_open');
         }
 
@@ -106,18 +102,8 @@ class PrivacyController extends Controller
             ])->values()->all()
             : null;
 
-        $id = DB::table('data_requests')->insertGetId([
-            'user_id' => $user->id, 'role' => (int) $user->role_id, 'type' => $data['type'],
-            'fields' => $fields ? json_encode($fields) : null, 'details' => $data['details'] ?? null, 'status' => 'pending',
-            'ip_address' => $request->ip(), 'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-
+        $id = $this->requests->create($user, $data['type'], $fields, $data['details'] ?? null, $request);
         $label = $data['type'] === 'erasure' ? 'account deletion / erasure' : 'data correction';
-        $this->notifications->notify($this->handlers($user), 'DPDP '.$label.' request #'.$id,
-            sprintf('%s (%s) has requested %s. Please process it within the statutory time limit.', $user->full_name ?: 'A user', $user->regno ?: 'ID '.$user->id, $label), '/data-requests?id='.$id);
-        $this->notifications->notify($user->id, 'Your '.$label.' request was received',
-            'Request #'.$id.' has been sent to the officer responsible for your account. You will be informed of the outcome.', '/privacy-settings');
 
         return $this->success($this->payload($user), 'Your '.$label.' request has been submitted (request #'.$id.').', 201);
     }
@@ -179,16 +165,5 @@ class PrivacyController extends Controller
             'email'    => (string) ($user->email ?: $user->owner?->email),
             default    => (string) $user->{$field},
         };
-    }
-
-    /** Admins, plus the Nodal Officers of the artist's ZCC(s). */
-    private function handlers(User $user): array
-    {
-        $ids = User::query()->whereIn('role_id', [1, 2])->where('active', 1)->pluck('id');
-        if (isset(ArtistProfileService::TYPES[(int) $user->role_id])) {
-            $ids = $ids->merge(ZccScope::officialsFor($user)->pluck('id'));
-        }
-
-        return $ids->map(fn ($id) => (int) $id)->unique()->reject(fn ($id) => $id === (int) $user->id)->values()->all();
     }
 }

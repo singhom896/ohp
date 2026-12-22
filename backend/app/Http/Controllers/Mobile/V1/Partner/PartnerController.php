@@ -344,7 +344,7 @@ class PartnerController extends MobileController
         return $this->ok([
             'artist' => $this->card($info, $contactOk) + [
                 'about' => $about,
-                'languages' => $langs ? DB::table('art_languages')->whereIn('id', $langs)->orderBy('name')->pluck('name') : [],
+                'languages' => $langs ? DB::table('art_languages')->whereIn('id', $langs)->orderBy('sort_order')->orderBy('name')->pluck('name') : [],
                 // Performance links, then social media as clickable URLs (handles become profile links, as the public site).
                 'links' => array_values(array_filter(array_merge((array) ($v['portfolio_links'] ?? []),
                     array_map(fn ($r) => \App\Support\SocialLinks::url($r), \App\Support\SocialLinks::normalize($v['social_links'] ?? []))))),

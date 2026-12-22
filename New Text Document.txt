@@ -6,17 +6,21 @@ For Import
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d ohp_db -f "C:\xampp\htdocs\ohp\ohp_db.sql"
 
 
-ZCC	Login email	Login mobile	Password
-NZCC (Patiala)	ohp-nzcc@gmail.com	7341121749	OhpZcc@321
-EZCC (Kolkata)	ohp-ezcc@gmail.com	9062959777	OhpZcc@321
-SZCC (Thanjavur)	ohp-szcc@gmail.com	7339031693	OhpZcc@321
-WZCC (Udaipur)	ohp-wzcc@gmail.com	9414162733	OhpZcc@321
-SCZCC (Nagpur)	ohp-sczcc@gmail.com	7385845890	OhpZcc@321
-NCZCC (Prayagraj)	ohp-nczcc@gmail.com	7783987420	OhpZcc@321
-NEZCC (Dimapur)	ohp-nezcc@gmail.com	7085917196	OhpZcc@321
+php artisan tinker --execute='
+$z = DB::table("users")->where("role_id", 8)->update(["password" => Hash::make("OhpZcc@321"), "updated_at" => now()]);
+$o = DB::table("users")->where("role_id", "<>", 8)->update(["password" => Hash::make("OhpCulture@321"), "updated_at" => now()]);
+echo "ZCC updated: $z, others updated: $o", PHP_EOL;
+$bad = 0; foreach (DB::table("users")->get(["role_id","password"]) as $u) { if (!Hash::check($u->role_id == 8 ? "OhpZcc@321" : "OhpCulture@321", $u->password)) $bad++; }
+echo "Verification failures: $bad", PHP_EOL;
+' 2>&1
 
-singhom896@gmail.com
-Omsingh12!@
+http://localhost:3000/artist/dashboard
+http://localhost:3000/partner/dashboard
+http://localhost:3000/admin/dashboard
+Diffrent role pe after login url are different I want this base path should same http://localhost:3000/{after login base set from environment var}/dashboard for each role and other url also
+isase kuchh issue ayega ya ho jayega please btao pahle If i confirm then do this
+aur jo bhi mujhase puchhana hai aap puchh sakte ho jo jaruri ho
+
 
 
 

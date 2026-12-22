@@ -5,7 +5,7 @@
 // admin console clears the "cms" tag right away (app/api/[...path]/route.ts),
 // so edits show up on the next page view.
 import { cacheLife, cacheTag } from "next/cache";
-import { backendFetch } from "./backend";
+import { cachedBackendFetch } from "./backend";
 
 export const CMS_TAG = "cms";
 
@@ -18,7 +18,7 @@ export async function getCmsPage(slug: string): Promise<CmsPage | null> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<CmsPage>(`/public/pages/${encodeURIComponent(slug)}`);
+  const res = await cachedBackendFetch<CmsPage>(`/public/pages/${encodeURIComponent(slug)}`);
   return res.body.success ? res.body.data : null;
 }
 
@@ -37,7 +37,7 @@ export async function getGallery(limit = 7): Promise<GalleryPhoto[]> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ items: GalleryPhoto[] }>("/public/gallery", { search: `?limit=${limit}` });
+  const res = await cachedBackendFetch<{ items: GalleryPhoto[] }>("/public/gallery", { search: `?limit=${limit}` });
   return res.body.success ? res.body.data.items : [];
 }
 
@@ -49,7 +49,7 @@ export async function getBanners(): Promise<HomeBanner[]> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ items: HomeBanner[] }>("/public/banners");
+  const res = await cachedBackendFetch<{ items: HomeBanner[] }>("/public/banners");
   return res.body.success ? res.body.data.items : [];
 }
 
@@ -63,7 +63,7 @@ export async function getMainMenu(): Promise<MenuEntry[]> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ items: MenuEntry[] }>("/public/main-menu");
+  const res = await cachedBackendFetch<{ items: MenuEntry[] }>("/public/main-menu");
   return res.body.success ? res.body.data.items : [];
 }
 
@@ -89,7 +89,7 @@ async function getFooterData(): Promise<FooterData> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<Partial<FooterData>>("/public/footer-links");
+  const res = await cachedBackendFetch<Partial<FooterData>>("/public/footer-links");
   const d = res.body.success ? res.body.data : {};
   return { items: d.items ?? [], links: d.links ?? [], last_updated: d.last_updated ?? null };
 }
@@ -106,7 +106,7 @@ export async function getHomeData(): Promise<HomeData | null> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<HomeData>("/public/home");
+  const res = await cachedBackendFetch<HomeData>("/public/home");
   return res.body.success ? res.body.data : null;
 }
 
@@ -137,7 +137,7 @@ export async function getAnnouncements(all = false): Promise<Announcement[]> {
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ items: Announcement[] }>(`/public/announcements${all ? "?all=1" : ""}`);
+  const res = await cachedBackendFetch<{ items: Announcement[] }>(`/public/announcements${all ? "?all=1" : ""}`);
   return res.body.success ? res.body.data.items ?? [] : [];
 }
 
@@ -147,6 +147,6 @@ export async function getAnnouncement(id: number): Promise<Announcement | null> 
   cacheLife("minutes");
   cacheTag(CMS_TAG);
 
-  const res = await backendFetch<{ item: Announcement }>(`/public/announcements/${id}`);
+  const res = await cachedBackendFetch<{ item: Announcement }>(`/public/announcements/${id}`);
   return res.body.success ? res.body.data.item : null;
 }

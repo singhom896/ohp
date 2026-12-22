@@ -125,6 +125,8 @@ class MasterDataController extends Controller
                 ->orderBy('x.name');
         } elseif ($resource === 'artist-awards') {
             $query->orderBy('x.category')->orderBy('x.name');
+        } elseif ($resource === 'artist-languages') {
+            $query->orderBy('x.sort_order')->orderBy('x.name');
         } else {
             $query->orderByDesc('x.id');
         }

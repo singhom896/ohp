@@ -2,7 +2,7 @@
 // (backend PublicPagesController). Cached for a few minutes per set of
 // filters; saving content in the admin console clears the "cms" tag.
 import { cacheLife, cacheTag } from "next/cache";
-import { backendFetch } from "./backend";
+import { backendFetch, cachedBackendFetch } from "./backend";
 import { CMS_TAG } from "./public";
 
 export type PageMeta = { current_page: number; last_page: number; per_page: number; total: number; from: number | null; to: number | null };
@@ -14,7 +14,7 @@ async function get<T>(path: string, query: Record<string, string | undefined> = 
   cacheTag(CMS_TAG);
 
   const qs = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1])).toString();
-  const res = await backendFetch<T>(path, qs ? { search: `?${qs}` } : undefined);
+  const res = await cachedBackendFetch<T>(path, qs ? { search: `?${qs}` } : undefined);
   return res.body.success ? res.body.data : null;
 }
 

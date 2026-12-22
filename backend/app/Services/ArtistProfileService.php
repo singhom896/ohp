@@ -1069,7 +1069,7 @@ class ArtistProfileService
             'states'    => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
             'districts' => DB::table('districts as d')->join('states as s', 's.StateCode', '=', 'd.StateCode')
                 ->orderBy('d.DistrictName')->get(['d.id', 's.id as state_id', 'd.DistrictName as name']),
-            'languages' => DB::table('art_languages')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->get(['id', 'name']),
+            'languages' => DB::table('art_languages')->where('country_id', self::INDIA)->where('status', 1)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'art_forms' => $artForms->where('parent_id', 0)->values(),
             'award_suggestions' => DB::table('art_award_masters')->where('country_id', self::INDIA)->where('status', 1)->orderBy('name')->pluck('name'),
             // The same awards with their category, for a grouped list: [{name, category}, ...].

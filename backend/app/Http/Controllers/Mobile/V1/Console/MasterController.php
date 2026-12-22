@@ -79,6 +79,8 @@ class MasterController extends MobileController
         if ($resource === 'art-forms') {
             $q->leftJoin('art_forms as p', 'p.id', '=', 'x.parent_id')->addSelect('p.name as parent_name')
                 ->orderByRaw('CASE WHEN x.parent_id = 0 THEN x.id ELSE x.parent_id END')->orderBy('x.parent_id')->orderBy('x.name');
+        } elseif ($resource === 'artist-languages') {
+            $q->orderBy('x.sort_order')->orderBy('x.name');
         } else {
             $q->orderBy('x.name');
         }

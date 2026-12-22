@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 3iKpJCGreIcWvLGCgkiPcjvjdH7EI5N6uGJRJzgqaFjVxF6iX4J8tdp6HOZhRaC
+\restrict Uf0JPdGdrFvP4bztuN4zh1t1TPhFTcbHZhK2dMgTNT53toe2jcqfGxzk2TxwLXF
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -401,7 +401,8 @@ CREATE TABLE public.art_languages (
     iso_code character varying(10),
     status smallint DEFAULT 1 NOT NULL,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    sort_order integer
 );
 
 
@@ -3292,6 +3293,15 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 14	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-18 14:19:45
 119	1	1	updated	message-templates	63	Updated message templates #63 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/message-templates/{id}/status	192.168.56.1	node	2026-12-21 17:43:31
 120	1	1	updated	message-templates	63	Updated message templates #63 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/message-templates/{id}/status	192.168.56.1	node	2026-12-21 17:43:45
+121	1	1	updated	masters/artist-languages	2	Updated masters › artist languages #2	{"client": "web", "fields": ["country_id", "name", "iso_code", "status", "id", "created_at", "updated_at"], "status": 200}	POST	/api/v1/masters/artist-languages/{id}	192.168.56.1	node	2026-12-22 11:06:11
+123	145	5	updated	public/visitors	\N	Updated public › visitors (hit)	{"client": "web", "status": 200}	POST	/api/v1/public/visitors/hit	::1	node	2026-12-22 11:17:17
+124	1	1	updated	content	46	Updated content #46	{"client": "web", "fields": ["title", "menu", "cktext", "status", "id"], "status": 200}	POST	/api/v1/content/{id}	192.168.56.1	node	2026-12-22 12:51:35
+125	1	1	updated	content	46	Updated content #46	{"client": "web", "fields": ["title", "menu", "cktext", "status", "id"], "status": 200}	POST	/api/v1/content/{id}	192.168.56.1	node	2026-12-22 12:52:01
+130	1	1	updated	banners	9	Updated banners #9	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:10:53
+131	1	1	updated	banners	10	Updated banners #10	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:11:11
+133	1	1	updated	banners	10	Updated banners #10	{"client": "web", "fields": ["title", "ordering", "status"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:12:09
+134	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:12:16
+135	1	1	updated	banners	8	Updated banners #8 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:12:21
 92	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:56:55
 93	155	12	reinstated	account-status	114	Reinstated the account #114	{"role": 11}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-18 16:57:14
 98	1	1	updated	message-templates	8	Updated message templates #8	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	PUT	/api/v1/message-templates/{id}	127.0.0.1	Symfony	2026-12-21 15:28:34
@@ -3299,6 +3309,9 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 109	1	1	updated	message-templates	2	Updated message templates #2	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	PUT	/api/v1/message-templates/{id}	127.0.0.1	Symfony	2026-12-21 15:40:58
 110	1	1	updated	message-templates	2	Updated message templates #2 (preview)	{"client": "web", "status": 200}	POST	/api/v1/message-templates/{id}/preview	127.0.0.1	Symfony	2026-12-21 15:40:59
 111	1	1	updated	message-templates	2	Updated message templates #2 (reset)	{"client": "web", "status": 200}	POST	/api/v1/message-templates/{id}/reset	127.0.0.1	Symfony	2026-12-21 15:40:59
+122	1	1	updated	masters/artist-languages	2	Updated masters › artist languages #2	{"client": "web", "fields": ["country_id", "name", "iso_code", "status", "id", "created_at", "updated_at", "sort_order"], "status": 200}	POST	/api/v1/masters/artist-languages/{id}	192.168.56.1	node	2026-12-22 11:14:07
+136	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:53:48
+137	1	1	updated	banners	8	Updated banners #8 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:54:05
 43	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:38
 44	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:43
 45	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:46
@@ -3330,6 +3343,7 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 106	1	1	updated	message-templates	75	Updated message templates #75 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/message-templates/{id}/status	127.0.0.1	Symfony	2026-12-21 15:28:51
 112	1	1	updated	message-templates	2	Updated message templates #2 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 15:48:16
 116	1	1	updated	message-templates	27	Updated message templates #27 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 16:17:07
+126	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:00:00
 52	1	1	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-18 14:55:43
 54	128	8	suspended	account-status	145	Suspended the account #145	{"role": 5, "reason": "sdfsdf"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-18 14:58:11
 58	128	8	viewed	artists	141	Viewed artists #141	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-18 15:01:19
@@ -3340,6 +3354,10 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 113	1	1	updated	message-templates	2	Updated message templates #2 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 15:49:27
 114	1	1	updated	message-templates	2	Updated message templates #2 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 15:49:57
 115	1	1	updated	message-templates	83	Updated message templates #83 (preview)	{"client": "web", "fields": ["body", "dlt_template_id", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 15:55:07
+127	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:06:06
+128	1	1	updated	banners	7	Updated banners #7	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:09:39
+129	1	1	updated	banners	8	Updated banners #8	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:10:06
+132	1	1	created	banners	\N	Created banners	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 201}	POST	/api/v1/banners	192.168.56.1	node	2026-12-22 16:11:41
 81	155	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:41:16
 83	155	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:45:32
 84	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:45:56
@@ -4056,84 +4074,30 @@ COPY public.art_institution_types (id, country_id, name, description, status, cr
 -- Data for Name: art_languages; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.art_languages (id, country_id, name, iso_code, status, created_at, updated_at) FROM stdin;
-1	104	English	en	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-2	104	Hindi	hi	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-3	104	Bengali	bn	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-4	104	Tamil	ta	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-5	104	Telugu	te	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-6	104	Marathi	mr	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-7	104	Gujarati	gu	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-8	104	Punjabi	pa	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-9	104	Urdu	ur	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-10	104	Kannada	kn	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-11	104	Malayalam	ml	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-12	104	Odia	or	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-13	104	Assamese	as	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-14	\N	Nepali	ne	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-15	\N	Sanskrit	sa	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-16	\N	Mandarin Chinese	zh	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-17	\N	Cantonese	yue	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-18	\N	Russian	ru	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-19	\N	Portuguese	pt	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-20	\N	Spanish	es	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-21	\N	French	fr	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-22	\N	German	de	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-23	\N	Arabic	ar	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-24	\N	Japanese	ja	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-25	\N	Korean	ko	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-26	\N	Thai	th	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-27	\N	Vietnamese	vi	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-28	\N	Indonesian	id	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-29	\N	Malay	ms	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-30	\N	Turkish	tr	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-31	\N	Italian	it	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-32	\N	Dutch	nl	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-33	\N	Greek	el	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-34	\N	Persian	fa	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-35	\N	Hebrew	he	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-36	\N	Swahili	sw	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-37	\N	Zulu	zu	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-38	\N	Xhosa	xh	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-39	\N	Afrikaans	af	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-40	\N	Amharic	am	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-41	\N	Burmese	my	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-42	\N	Khmer	km	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-43	\N	Lao	lo	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-44	\N	Filipino	fil	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-45	\N	Polish	pl	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-46	\N	Ukrainian	uk	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-47	\N	Romanian	ro	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-48	\N	Hungarian	hu	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-49	\N	Czech	cs	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-50	\N	Swedish	sv	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-51	\N	Norwegian	no	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-52	\N	Danish	da	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-53	\N	Finnish	fi	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-54	\N	Irish	ga	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-55	\N	Welsh	cy	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-56	\N	Serbian	sr	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-57	\N	Croatian	hr	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-58	\N	Bulgarian	bg	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-59	\N	Albanian	sq	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-60	\N	Armenian	hy	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-61	\N	Georgian	ka	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-62	\N	Mongolian	mn	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-63	\N	Kazakh	kk	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-64	\N	Uzbek	uz	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-65	\N	Pashto	ps	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-66	\N	Kurdish	ku	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-67	\N	Yoruba	yo	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-68	\N	Igbo	ig	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-69	\N	Hausa	ha	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-70	\N	Somali	so	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-71	\N	Malagasy	mg	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-72	\N	Samoan	sm	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-73	\N	Tongan	to	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-74	\N	Fijian	fj	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-75	\N	Maori	mi	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-76	\N	Haitian Creole	ht	1	2026-10-19 15:42:59	2026-10-19 15:42:59
-77	\N	Esperanto	eo	1	2026-10-19 15:42:59	2026-10-31 21:37:54
+COPY public.art_languages (id, country_id, name, iso_code, status, created_at, updated_at, sort_order) FROM stdin;
+1	104	English	en	1	2026-10-19 15:42:59	2026-12-22 11:13:29	1
+13	104	Assamese (অসমীয়া)	as	1	2026-10-19 15:42:59	2026-12-22 11:13:29	2
+3	104	Bengali (বাংলা)	bn	1	2026-10-19 15:42:59	2026-12-22 11:13:29	3
+80	104	Bodo (बड़ो)	brx	1	2026-12-22 11:09:21	2026-12-22 11:13:29	4
+81	104	Dogri (डोगरी)	doi	1	2026-12-22 11:09:21	2026-12-22 11:13:29	5
+82	104	Goan Konkani (गोवा कोंकणी)	kok	1	2026-12-22 11:09:21	2026-12-22 11:13:29	6
+7	104	Gujarati (ગુજરાતી)	gu	1	2026-10-19 15:42:59	2026-12-22 11:13:29	7
+10	104	Kannada (ಕನ್ನಡ)	kn	1	2026-10-19 15:42:59	2026-12-22 11:13:29	9
+83	104	Kashmiri (कश्मीरी)	ks	1	2026-12-22 11:09:21	2026-12-22 11:13:29	10
+84	104	Maithili (मैथिली)	mai	1	2026-12-22 11:09:21	2026-12-22 11:13:29	11
+11	104	Malayalam (മലയാളം)	ml	1	2026-10-19 15:42:59	2026-12-22 11:13:29	12
+85	104	Manipuri (মণিপুরী)	mni	1	2026-12-22 11:09:21	2026-12-22 11:13:29	13
+6	104	Marathi (मराठी)	mr	1	2026-10-19 15:42:59	2026-12-22 11:13:29	14
+14	104	Nepali (नेपाली)	ne	1	2026-10-19 15:42:59	2026-12-22 11:13:29	15
+12	104	Odia (ଓଡ଼ିଆ)	or	1	2026-10-19 15:42:59	2026-12-22 11:13:29	16
+8	104	Punjabi (ਪੰਜਾਬੀ)	pa	1	2026-10-19 15:42:59	2026-12-22 11:13:29	17
+15	104	Sanskrit (संस्कृत)	sa	1	2026-10-19 15:42:59	2026-12-22 11:13:29	18
+86	104	Santali (संताली)	sat	1	2026-12-22 11:09:21	2026-12-22 11:13:29	19
+87	104	Sindhi (سنڌي)	sd	1	2026-12-22 11:09:21	2026-12-22 11:13:29	20
+4	104	Tamil (தமிழ்)	ta	1	2026-10-19 15:42:59	2026-12-22 11:13:29	21
+5	104	Telugu (తెలుగు)	te	1	2026-10-19 15:42:59	2026-12-22 11:13:29	22
+9	104	Urdu (اردو)	ur	1	2026-10-19 15:42:59	2026-12-22 11:13:29	23
+2	104	Hindi (हिन्दी)	hi	1	2026-10-19 15:42:59	2026-12-22 11:14:07	8
 \.
 
 
@@ -4272,10 +4236,10 @@ COPY public.artist_awards (id, registration_type, registration_id, award_id, awa
 
 COPY public.artist_group_details (id, registration_type, user_id, group_type_id, group_name, group_type, other_group_type, establishment_year, registration_number, total_members, art_form_id, other_art_form, language_id, group_description, identity_document, profile_photo, portfolio_link, supporting_document, awards, created_at, updated_at, primary_art_form_id, public_profile, declaration_accepted_at, id_proof_type) FROM stdin;
 2	group	17	5	Demo gn	Craft Collective	\N	2022	reggroup-000001	10	85	\N	\N	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	\N	\N	https://bricsartist.celervsystems.in/	\N	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	2026-10-21 08:30:31	2026-10-21 08:30:31	\N	f	\N	\N
-3	group	20	9	Mamie Frami	Literary Group	\N	1873	243	51036	71,86	\N	40,23,13,41	Perspiciatis corroboro beatus thymbra. Universe testimonium adeptio suus carus aranea venio. Approbo vulnero vacuus vulgaris amicitia iure.	\N	artists/shuwsPmPljEEhJFbc4xajJ6c6AvZZaKY8htg1Ks5.png	Decens abstergo numquam.	artists/AQzzEspp6OjpcYt7fA8c2SbcUfKM3LDU1B0HLZqn.pdf	aegre patria sollicito	2026-10-21 12:24:46	2026-10-21 12:24:46	\N	f	\N	\N
 4	group	32	1	Rigel Best	Band / Music Ensemble	\N	1998	604	27093	71,91,86	\N	13,3,1	Through a searchable digital directory, it aims to enhance visibility, foster professional connections, and promote cultural exchange and collaboration among creative communities.	kyc/artists/9ygmE0CF1JDi04DIVM5pwOmlGy4ZgJyd5RumRhBV.pdf	artists/1yuRy4CafVepfUzwEgzxdV4jPdLmGTnMF1zzAQhv.png	\N	artists/n2Zt23WzaDnWzMlIiqbsfegD2aI3KTwL4O0RRA52.pdf,artists/RuOgGV09kpkouxySwTs7alH3Y4IMluwrr6pAxa2e.pdf	\N	2026-10-26 06:15:18	2026-11-04 07:03:42	\N	f	\N	\N
 10	group	148	2	Song Dance Group 1	Dance Troupe	\N	\N	\N	100	59,70,71,76,85,86,575,620,632	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	The group's style, cultural practice and performance focus.	kyc/artists/51pbjq0vEvhmqVJmWy3T9oGPuBiheEplnQTNWicN.pdf	artists/qBIdlzB74AZPwfzllLFsTy5K5ug1Ly8XjSUdzzgV.jpg	\N	\N	\N	2026-12-14 15:51:55	2026-12-14 15:51:55	59	t	2026-12-14 15:51:55	Driving Licence
 11	group	150	6	Ajay Artist Group 1	Cultural Troupe	\N	\N	\N	100	86,59,71,85	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	The group's style, cultural practice and performance focus.	kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf	artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg	\N	\N	\N	2026-12-14 17:04:22	2026-12-18 12:58:23	86	t	2026-12-18 12:58:23	Voter ID
+3	group	20	9	Mamie Frami	Literary Group	\N	1873	243	51036	71,86	\N	13	Perspiciatis corroboro beatus thymbra. Universe testimonium adeptio suus carus aranea venio. Approbo vulnero vacuus vulgaris amicitia iure.	\N	artists/shuwsPmPljEEhJFbc4xajJ6c6AvZZaKY8htg1Ks5.png	Decens abstergo numquam.	artists/AQzzEspp6OjpcYt7fA8c2SbcUfKM3LDU1B0HLZqn.pdf	aegre patria sollicito	2026-10-21 12:24:46	2026-10-21 12:24:46	\N	f	\N	\N
 \.
 
 
@@ -4301,11 +4265,11 @@ COPY public.artist_group_members (id, group_id, artist_id, member_role, created_
 --
 
 COPY public.artist_institution_details (id, user_id, institution_name, institution_type, other_institution_type, establishment_year, institution_registration_type, registration_number, art_form_id, other_art_form, website, institution_description, identity_document, authorization_letter, cultural_activities, training_research_activities, language_id, associated_artists, institution_logo, brochure_path, major_events, awards, collaborations, portfolio_link, registration_certificate, supporting_documents, created_at, updated_at, sub_category, hosts_programmes, programme_types, audience_size, venue_availability, venue_types, venue_facilities, venue_locations, public_profile, authorisation_declared_at, declaration_accepted_at, id_proof_type) FROM stdin;
-1	21	Andres Jenkins	Arts Organization	\N	1925	Ullam vere angelus debeo custodia abbas quisquam.	514	59,91	\N	https://www.google.com/	Aeger subnecto virtus adulatio tabgo depereo. Calculus circumvenio explicabo spoliatio solitudo. Civis dens vinculum comburo animadverto facere advenio deleniti atrox.	\N	\N	Universe cornu reprehenderit cultura despecto alii occaecati agnosco sto.	Curiositas vitiosus aureus avarus.	23,60,41	519	artists/KiK0yVp8LJNV4a9JyF39MmnPdCenYSBNa2VKtVT7.png	artists/bq3ShW7hvix3Db8ImHgRmS829Bfwn89s1wJk4kDA.pdf	Fuga defungo socius.	tremo tenax trucido	Beatus carus quia condico tracto.	\N	\N	artists/pkUeIDHRbmwlXvOTIjJB8QVg48Svi8V1DppjrsBx.pdf	2026-10-21 12:27:58	2026-10-21 12:27:58	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
 4	34	Institution name	Academy / School	\N	2024	\N	\N	71,91	\N	\N	Institution Description	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	2026-10-27 08:39:51	2026-10-27 08:39:51	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
 10	103	Cultural Dance Academy	Cultural Institution	\N	2021	\N	\N	\N	\N	https://www.youtube.com/	Testing About the Organisation Testing About the Organisation Testing About the Organisation Testing About the Organisation Testing About the Organisation	\N	\N	\N	\N	1,2	\N	artists/h8YJGark4WsQIol3NXEur4VOgtyBbctGSRe4V8e0.jpg	\N	\N	\N	\N	\N	\N	\N	2026-11-23 15:35:22	2026-11-25 10:06:33	Akademi	yes	Cultural festivals,School / college events,Government programmes	\N	\N	\N	\N	\N	f	2026-11-25 10:06:33	2026-11-25 10:06:33	\N
-2	22	Sonny Little	Arts Organization	\N	1924	Demitto eveniet audacia civis volo tremo brevis tum veniam.	243	\N	Other art form	https://moc.tagbin.in	Vox mollitia undique curriculum cursim. Degenero tabernus cultura vulpes callide textilis adulatio antea curia laudantium. Cursim aro voro.	kyc/artists/85kAPWTKKYbV1Sq5PIBeS5IyJhWUVIs9FklnurA6.pdf	artists/gy3hQ4RymxuRmVNb9kQSSY1Lpqmr2mQ3K2OpU4dG.pdf	Solum approbo adsidue arcus nihil bestia curiositas.	Vulpes dolorem correptius desipio advenio dolor addo.	32,74	42	artists/EC4mhLPjVTeufdCWxA8iRpHD3LrjgMOrK2d703gT.png	artists/jq8ewMNmYZepMA1o1D8rkSFo9yGannSBBwcJoGAE.pdf	Amaritudo est pel totus verto universe circumvenio.	dedico coadunatio placeat	Aequus adflicto ancilla creta aedificium terga conservo cinis tracto.	\N	artists/8l9egTSSunojuuvAxeiQfU8X4u9XPjJwIaJywopU.pdf	artists/d7HHiPsGEJbj830Yc3SaOwQwEVYb6euM84UUJqHL.pdf	2026-10-21 12:35:17	2026-10-21 12:35:17	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
 3	33	Maite Reyes	Cultural Centre	\N	1973	Pariatur Ut quae un	454	71,91,86	\N	https://bricsartist.celervsystems.in	Announcement and official submission guidelines relating to the 65th National Exhibition of Art under the Lalit Kala Akademi, Ministry of Culture. Institution Description	kyc/artists/XgqRkKnokvwWz5uRIO2cuMlidluLDjtJkTftM6uY.pdf	artists/ZWvOXDJBgnLVLrRcRJR1tAhCh45OsC8AWjQYyTRV.pdf	Announcement and official submission guidelines relating to the 65th National Exhibition of Art under the Lalit Kala Akademi, Ministry of Culture. Cultural Activities	Announcement and official submission guidelines relating to the 65th National Exhibition of Art under the Lalit Kala Akademi, Ministry of Culture. Research Activities	\N	20	artists/o1y4a5ZDgis2ihDo4tk9WPbKxfnHg4mbrRtQqrlN.png	artists/jN28bVncaKgtR4Um63pcZ6ZwkfPbSdFqU39p8KSP.pdf	Proident sequi qui	\N	Fugiat dicta porro v	\N	artists/e1GTTFgJsHNvMWfpD6qsdC4ODu3CKvyVcqPoXG2r.pdf	artists/Kd9ZhENAxqoXzifNS0lKy4AcTzXy6hLEiU146bBH.pdf,artists/ETAeSaAPzL3yrNW8Ki92PWBiWWkl1qLhnVToz4Jf.pdf	2026-10-26 06:19:57	2026-11-04 07:08:48	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
+1	21	Andres Jenkins	Arts Organization	\N	1925	Ullam vere angelus debeo custodia abbas quisquam.	514	59,91	\N	https://www.google.com/	Aeger subnecto virtus adulatio tabgo depereo. Calculus circumvenio explicabo spoliatio solitudo. Civis dens vinculum comburo animadverto facere advenio deleniti atrox.	\N	\N	Universe cornu reprehenderit cultura despecto alii occaecati agnosco sto.	Curiositas vitiosus aureus avarus.	\N	519	artists/KiK0yVp8LJNV4a9JyF39MmnPdCenYSBNa2VKtVT7.png	artists/bq3ShW7hvix3Db8ImHgRmS829Bfwn89s1wJk4kDA.pdf	Fuga defungo socius.	tremo tenax trucido	Beatus carus quia condico tracto.	\N	\N	artists/pkUeIDHRbmwlXvOTIjJB8QVg48Svi8V1DppjrsBx.pdf	2026-10-21 12:27:58	2026-10-21 12:27:58	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
+2	22	Sonny Little	Arts Organization	\N	1924	Demitto eveniet audacia civis volo tremo brevis tum veniam.	243	\N	Other art form	https://moc.tagbin.in	Vox mollitia undique curriculum cursim. Degenero tabernus cultura vulpes callide textilis adulatio antea curia laudantium. Cursim aro voro.	kyc/artists/85kAPWTKKYbV1Sq5PIBeS5IyJhWUVIs9FklnurA6.pdf	artists/gy3hQ4RymxuRmVNb9kQSSY1Lpqmr2mQ3K2OpU4dG.pdf	Solum approbo adsidue arcus nihil bestia curiositas.	Vulpes dolorem correptius desipio advenio dolor addo.	\N	42	artists/EC4mhLPjVTeufdCWxA8iRpHD3LrjgMOrK2d703gT.png	artists/jq8ewMNmYZepMA1o1D8rkSFo9yGannSBBwcJoGAE.pdf	Amaritudo est pel totus verto universe circumvenio.	dedico coadunatio placeat	Aequus adflicto ancilla creta aedificium terga conservo cinis tracto.	\N	artists/8l9egTSSunojuuvAxeiQfU8X4u9XPjJwIaJywopU.pdf	artists/d7HHiPsGEJbj830Yc3SaOwQwEVYb6euM84UUJqHL.pdf	2026-10-21 12:35:17	2026-10-21 12:35:17	\N	\N	\N	\N	\N	\N	\N	\N	f	\N	\N	\N
 \.
 
 
@@ -4571,13 +4535,7 @@ COPY public.artist_profile_revisions (id, user_id, registration_type, revision_n
 
 COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subgenre_id, other_subgenre, years_of_practice, teacher_guru, language_id, biography, institutional_affiliation, profile_photo, portfolio_link, identity_document, awards, consent, public_profile, status, created_at, updated_at, stage_name, art_tradition, declaration_accepted_at, id_proof_type, spoken_language_id, gharana) FROM stdin;
 1	18	59	\N	62	\N	11	Teacher	1,2	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	Institutional Affiliation	artist-registrations/1YsmyMjFzT6QqMnYU5pH08xh8uGeG6WiRdWbpPtE.png	https://bricsartist.celervsystems.in/	artist-registrations/17lHwvyy1yVlTOX96alNZLWYKGjb0NsTu7DyjFoc.pdf	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.\r\nThe BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	1	1	pending	2026-10-21 08:46:07	2026-10-21 08:46:07	\N	\N	\N	\N	\N	\N
-3	23	59	\N	62	\N	49	Spoliatio decimus volva nihil attero denuo audio cohors.	3,41	Missouri	Conspergo vulgivagus combibo asporto caveo deinde apto reiciendis eum.	\N	https://moc.tagbin.in/	\N	velociter deprecator demum	1	1	pending	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	\N	\N	\N	\N	\N
-4	24	59	\N	60	\N	61	Alienus aegrotatio viscus tristis angustus sonitus.	59,40,23,60,3,41,57,52,1,77,74,44,7,35,2,48,54,24,42,25,66,43,71,6,62,12,34,45,19,8,56,70,20,36,26,73,30,37	Artist Statement	Somniculosus carbo bellum calcar ter explicabo crastinus derelinquo.	artists/n6h8bmO6hTivFMIu9cSegX6mzaYNC1vxlm97q4ca.png	\N	\N	denego complectus atque	1	1	pending	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	\N	\N	\N	\N	\N
 6	26	59	\N	\N	\N	\N	\N	\N	Artist Statement Artist Statement Artist Statement Artist Statement	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:02:24	2026-10-25 18:02:24	\N	\N	\N	\N	\N	\N
-7	27	71	\N	74	\N	\N	\N	39,59	\N	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	\N	\N	\N	\N	\N
-10	30	71	\N	72	\N	98	Admitto deficio apostolus pel amor magnam.	39,59,3,41,57,49,52,32,74,53,22,7,69,2,68,54,10,25,11,75,6,62,14,51,19,8,72,15,56,70,36,50,4,9,64,27,37	Florida	Confero admoveo ultio villa verumtamen.	\N	\N	\N	\N	1	1	approved	2026-10-25 18:47:19	2026-10-27 05:12:21	\N	\N	\N	\N	\N	\N
-12	35	91	Ulciscor tergum tendo derelinquo aegre cognomen.	\N	Balbus advoco corporis decerno crapula cernuus celo.	59	Advenio antea tyrannus suffoco.	39,40	Caelum beatus cado decretum. Tardus virga acceptus terreo adfectus fugit cuppedia demonstro vicinus basium. Comedo qui suppono curiositas.	Bellum attonbitus reprehenderit demum stipes sol uter verus coadunatio.	\N	\N	\N	\N	0	1	pending	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	\N	\N	\N	\N	\N
-13	36	71	\N	\N	\N	41	Adimpleo sit cado aegre.	40,23	Coniuratio ab calamitas turbo quisquam. Confero audio eligendi blanditiis aestivus amita depraedor. Benigne civitas provident sub sursum deleniti dens triumphus.	Barba consectetur suscipio clementia velit arma confero cibus validus volva.	\N	\N	\N	\N	0	1	pending	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	\N	\N	\N	\N	\N
 19	57	86	\N	89	\N	10	Teacher Guru	3,8	Biography	Institutional Affiliation	\N	\N	\N	\N	0	0	pending	2026-10-27 18:05:06	2026-10-27 18:05:06	\N	\N	\N	\N	\N	\N
 21	61	59	\N	62	\N	\N	\N	\N	Senior Fellowship of MoC & B grade Artist of; Delhi Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:22	2026-10-29 13:35:22	\N	\N	\N	\N	\N	\N
 22	62	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:24	2026-10-29 13:35:24	\N	\N	\N	\N	\N	\N
@@ -4606,13 +4564,16 @@ COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subg
 45	85	59	\N	62	\N	\N	\N	\N	(Bharathanatyam dancing couple)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:09	2026-10-29 13:36:09	\N	\N	\N	\N	\N	\N
 46	86	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:11	2026-10-29 13:36:11	\N	\N	\N	\N	\N	\N
 47	87	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:13	2026-10-29 13:36:13	\N	\N	\N	\N	\N	\N
+3	23	59	\N	62	\N	49	Spoliatio decimus volva nihil attero denuo audio cohors.	3	Missouri	Conspergo vulgivagus combibo asporto caveo deinde apto reiciendis eum.	\N	https://moc.tagbin.in/	\N	velociter deprecator demum	1	1	pending	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	\N	\N	\N	\N	\N
+4	24	59	\N	60	\N	61	Alienus aegrotatio viscus tristis angustus sonitus.	3,1,7,2,6,12,8	Artist Statement	Somniculosus carbo bellum calcar ter explicabo crastinus derelinquo.	artists/n6h8bmO6hTivFMIu9cSegX6mzaYNC1vxlm97q4ca.png	\N	\N	denego complectus atque	1	1	pending	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	\N	\N	\N	\N	\N
+7	27	71	\N	74	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	\N	\N	\N	\N	\N
+10	30	71	\N	72	\N	98	Admitto deficio apostolus pel amor magnam.	3,7,2,10,11,6,14,8,15,4,9	Florida	Confero admoveo ultio villa verumtamen.	\N	\N	\N	\N	1	1	approved	2026-10-25 18:47:19	2026-10-27 05:12:21	\N	\N	\N	\N	\N	\N
+12	35	91	Ulciscor tergum tendo derelinquo aegre cognomen.	\N	Balbus advoco corporis decerno crapula cernuus celo.	59	Advenio antea tyrannus suffoco.	\N	Caelum beatus cado decretum. Tardus virga acceptus terreo adfectus fugit cuppedia demonstro vicinus basium. Comedo qui suppono curiositas.	Bellum attonbitus reprehenderit demum stipes sol uter verus coadunatio.	\N	\N	\N	\N	0	1	pending	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	\N	\N	\N	\N	\N
 48	88	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:14	2026-10-29 13:36:14	\N	\N	\N	\N	\N	\N
 49	89	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:16	2026-10-29 13:36:16	\N	\N	\N	\N	\N	\N
 50	90	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:18	2026-10-29 13:36:18	\N	\N	\N	\N	\N	\N
 51	91	59	\N	62	\N	\N	\N	\N	â€˜Aâ€™ Grade artist in Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:20	2026-10-29 13:36:20	\N	\N	\N	\N	\N	\N
-52	92	59	\N	\N	\N	93	Patria cena defluo.	39,59,23,58,17,57,32,77,53,61,33,69,48,68,24,10,25,66,43,29,16,75,62,51,12,65,34,8,47,20,36,50,26,46,9,64,55,67	Mississippi	Subvenio fuga callide totidem.	\N	\N	\N	\N	1	1	pending	2026-11-05 12:48:18	2026-11-05 12:48:18	\N	\N	\N	\N	\N	\N
 53	93	71	\N	72	\N	10	Abduco defluo canto verto crur.	\N	Rhode Island	Tracto ars cruentus audax constans curiositas amicitia ait desparatus bis.	\N	\N	\N	\N	1	1	pending	2026-11-06 06:46:13	2026-11-06 06:46:13	\N	\N	\N	\N	\N	\N
-54	94	71	\N	72	\N	11	Utilis versus voluntarius termes amplexus paulatim cinis abbas.	40,23,58,17,57,49,52,32,77,74,61,22,33,7,76,69,35,48,54,24,10,63,42,71,29,16,75,62,34,15,56,70,20,36,50,4,30,64,55,67,37	Virginia	Tabernus tener trepide carpo argumentum quae.	\N	\N	\N	\N	1	1	pending	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	\N	\N	\N	\N	\N
 55	95	59	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-11-09 17:55:40	2026-11-09 17:55:40	\N	\N	\N	\N	\N	\N
 57	102	59	\N	62	\N	6	\N	1,2,3,4,5,7,9,10,13	Multi language singer	\N	\N	\N	\N	\N	1	0	pending	2026-11-13 14:53:43	2026-11-23 15:52:49	\N	\N	2026-11-23 15:52:49	\N	\N	\N
 58	115	86	\N	88	\N	\N	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	Multiple language performer	\N	artist-registrations/rLGYBfdOBc7HMzdxAId6vZnM42VpBkT3wgvpybBk.png	\N	\N	\N	1	1	pending	2026-11-26 17:31:42	2026-11-26 17:31:42	\N	\N	2026-11-26 17:31:42	\N	\N	\N
@@ -4620,13 +4581,16 @@ COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subg
 60	140	71	\N	72	\N	\N	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-28 21:18:41	2026-11-28 21:18:41	\N	\N	2026-11-28 21:18:41	\N	\N	\N
 62	142	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-30 17:47:23	2026-11-30 17:47:50	\N	\N	2026-11-30 17:47:50	\N	\N	\N
 61	141	71	\N	73	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/usqaAbCz38zgbDwpQqfVeBkbCScxY8TC89R048fL.jpg	\N	\N	\N	1	1	pending	2026-11-29 18:49:14	2026-12-02 17:43:34	Harish Sharma	\N	2026-12-02 17:43:34	\N	\N	\N
+5	25	86	\N	89	\N	44	Curis voro vapulus amo turba ea solium.	1,2,10,6,8,15,4,5,9	rtist Statement	Coruscus crastinus cursim tandem quaerat vindico utilis templum.	artists/goAbD1EEK5LbeDEprecs03MvJkiCqP6M2C4Ke4jG.png	\N	kyc/artists/iJSXoWFvB18AYIhhYweDnR020Rkl94eZST1wY3RW.pdf	colo coepi nulla	1	1	pending	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	\N	\N	\N	\N	\N
 11	31	71	\N	72	\N	14	Dolorum amet molest	2	Perferendis aut adipisci labore eveniet aut facilis sunt officiis perferendis deleniti eius nulla voluptates magna velit aliqua	Mollitia et vel corr	artists/Nv3LkXpJCP3AcrsFX7K85cTKcJur5FNV5y8Xwp4t.png	\N	kyc/artists/Q0I1RT4X8K4BSNGMO5BNSTHXRlbiUJe9XM6sJ38q.pdf	\N	1	1	rejected	2026-10-26 06:12:29	2026-11-04 06:32:35	\N	\N	\N	\N	\N	\N
 20	58	71	\N	72	\N	5	Dummy teacher	1,2	Connecting cultural leaders and creative communities under India's BRICS Chairship 2026.	\N	artists/Wg7yj3Wl3D7RUPAcbJ4SlbumXbDVhtxjToqLTQCa.png	\N	kyc/artists/IlnmtHmgccAqXkgakQzrqdEt8mdxnNPSuokDwONw.pdf	\N	1	1	pending	2026-10-28 06:37:49	2026-10-28 08:26:12	\N	\N	\N	\N	\N	\N
 64	146	59	\N	65	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/FVLivQDaOsARLRhva3zDJcpOR4pqQEFQLqKazwJh.jpg	\N	kyc/artist-registrations/j3Z2z21UAbX6td1AhlfBpvgnU2ffTTGdCJpEPew4.pdf	\N	1	1	pending	2026-12-08 11:28:45	2026-12-08 11:56:22	Sunil	\N	2026-12-08 11:56:22	Voter ID	\N	\N
 65	147	59	\N	62	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/7atKnFJJm1CcidClE7G0YWNfcaAoOD8ETO5TgnJV.jpg	\N	kyc/artist-registrations/7iteZSfcCmi2Au3jTff5yobb5I7ugiYS0YwEevnU.pdf	\N	1	1	pending	2026-12-14 15:36:06	2026-12-14 15:36:06	Krishna	\N	2026-12-14 15:36:06	Voter ID	1,2,3,4,5,6,7,8,9,10,11,12,13	\N
 63	145	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg	\N	kyc/artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf	\N	1	1	pending	2026-12-04 15:30:03	2026-12-16 16:32:00	Ajay	\N	2026-12-16 16:32:00	Voter ID	\N	\N
-2	19	91	\N	\N	\N	13	Consequatur coadunatio reprehenderit tumultus volva impedit.	39,17,52	Ohio	Teres spectaculum denuncio acies ex tempore.	artists/yXHnCdiFzt1DoPtUiShFQIRlKq968826CefeSKo1.png	https://moc.tagbin.in/	kyc/artists/ho6UhiGbhqbvmZqyCBXhZ5lpt9bFiGD7K7qc2ttk.pdf	delego minima color	1	1	pending	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	\N	\N	\N	\N	\N
-5	25	86	\N	89	\N	44	Curis voro vapulus amo turba ea solium.	39,40,23,60,58,41,57,1,77,44,53,22,33,35,2,48,68,31,24,10,42,66,71,29,16,6,65,45,8,15,36,4,5,30,46,9,64,27,38,67,37	rtist Statement	Coruscus crastinus cursim tandem quaerat vindico utilis templum.	artists/goAbD1EEK5LbeDEprecs03MvJkiCqP6M2C4Ke4jG.png	\N	kyc/artists/iJSXoWFvB18AYIhhYweDnR020Rkl94eZST1wY3RW.pdf	colo coepi nulla	1	1	pending	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	\N	\N	\N	\N	\N
+13	36	71	\N	\N	\N	41	Adimpleo sit cado aegre.	\N	Coniuratio ab calamitas turbo quisquam. Confero audio eligendi blanditiis aestivus amita depraedor. Benigne civitas provident sub sursum deleniti dens triumphus.	Barba consectetur suscipio clementia velit arma confero cibus validus volva.	\N	\N	\N	\N	0	1	pending	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	\N	\N	\N	\N	\N
+52	92	59	\N	\N	\N	93	Patria cena defluo.	10,12,8,9	Mississippi	Subvenio fuga callide totidem.	\N	\N	\N	\N	1	1	pending	2026-11-05 12:48:18	2026-11-05 12:48:18	\N	\N	\N	\N	\N	\N
+54	94	71	\N	72	\N	11	Utilis versus voluntarius termes amplexus paulatim cinis abbas.	7,10,15,4	Virginia	Tabernus tener trepide carpo argumentum quae.	\N	\N	\N	\N	1	1	pending	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	\N	\N	\N	\N	\N
+2	19	91	\N	\N	\N	13	Consequatur coadunatio reprehenderit tumultus volva impedit.	\N	Ohio	Teres spectaculum denuncio acies ex tempore.	artists/yXHnCdiFzt1DoPtUiShFQIRlKq968826CefeSKo1.png	https://moc.tagbin.in/	kyc/artists/ho6UhiGbhqbvmZqyCBXhZ5lpt9bFiGD7K7qc2ttk.pdf	delego minima color	1	1	pending	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	\N	\N	\N	\N	\N
 \.
 
 
@@ -4695,14 +4659,15 @@ COPY public.assets (id, url, size, created_at, updated_at) FROM stdin;
 46	uploads/gallery/1794549054_folk-troupe-performance.jpg	43992	2026-11-13 11:20:54	2026-11-13 11:20:54
 47	uploads/gallery/1794549054_wedding-sangeet-reel.jpg	41663	2026-11-13 11:20:54	2026-11-13 11:20:54
 48	uploads/gallery/1794549054_live-sufi-night.jpg	149325	2026-11-13 11:20:54	2026-11-13 11:20:54
-51	uploads/images/banners/1794564513_passionate-qawwali-under-lantern-light.png	2408732	2026-11-13 15:38:33	2026-11-13 15:38:33
-52	uploads/images/banners/1794564587_mountain-village-music-ensemble.png	2351775	2026-11-13 15:39:47	2026-11-13 15:39:47
-53	uploads/images/banners/1794564650_heritage-in-motion-indian-classical-performance-2.png	2107235	2026-11-13 15:40:50	2026-11-13 15:40:50
-54	uploads/images/banners/1794564724_vibrant-indian-folk-festival-performance-4.png	2540416	2026-11-13 15:42:04	2026-11-13 15:42:04
 55	uploads/images/banners/1796041518_1-banner.jpeg	295255	2026-11-30 17:55:18	2026-11-30 17:55:18
 57	uploads/images/banners/1796041952_3jpg.jpeg	775442	2026-11-30 18:02:34	2026-11-30 18:02:34
 58	uploads/images/banners/1796042069_4jpg.jpeg	501222	2026-11-30 18:04:29	2026-11-30 18:04:29
 56	uploads/images/banners/1796043676_oph-banner-2-1850x500.jpg	442473	2026-11-30 18:00:21	2026-11-30 18:31:17
+51	uploads/images/banners/1797935979_banner-1-yuva-nirthya-utsav.png	1059220	2026-11-13 15:38:33	2026-12-22 16:09:39
+52	uploads/images/banners/1797936006_banner-2-kathakali-festival.png	1068914	2026-11-13 15:39:47	2026-12-22 16:10:06
+53	uploads/images/banners/1797936053_banner-3-folk-festival.png	1131273	2026-11-13 15:40:50	2026-12-22 16:10:54
+54	uploads/images/banners/1797936071_banner-4-kala-mela.png	951618	2026-11-13 15:42:04	2026-12-22 16:11:11
+59	uploads/images/banners/1797936101_banner-5-sunadam-festival.png	1252136	2026-12-22 16:11:41	2026-12-22 16:11:41
 \.
 
 
@@ -4711,14 +4676,15 @@ COPY public.assets (id, url, size, created_at, updated_at) FROM stdin;
 --
 
 COPY public.banners (id, priority_ordering, assets_id, title, active, created_by, created_at, updated_at) FROM stdin;
-7	5	51	Passionate Qawwali Under Lantern Light	0	1	2026-11-13 15:38:33	2026-11-30 18:20:54
 15	4	58	\N	1	1	2026-11-30 18:04:29	2026-12-01 14:52:07
 11	1	55	\N	1	1	2026-11-30 17:55:18	2026-11-30 18:05:22
 12	2	56	\N	1	1	2026-11-30 18:00:21	2026-11-30 18:05:22
 13	3	57	\N	1	1	2026-11-30 18:02:35	2026-11-30 18:05:22
-8	6	52	Mountain Village Music Ensemble	0	1	2026-11-13 15:39:47	2026-11-30 18:05:22
-9	7	53	Heritage in Motion Indian Classical Performance	0	1	2026-11-13 15:40:50	2026-11-30 18:05:22
-10	8	54	Vibrant Indian Folk Festival Performance	0	1	2026-11-13 15:42:04	2026-11-30 18:05:22
+9	7	53	\N	0	1	2026-11-13 15:40:50	2026-12-22 16:10:54
+16	9	59	\N	0	1	2026-12-22 16:11:41	2026-12-22 16:11:41
+10	8	54	\N	0	1	2026-11-13 15:42:04	2026-12-22 16:12:09
+7	5	51	\N	0	1	2026-11-13 15:38:33	2026-12-22 16:53:49
+8	6	52	\N	0	1	2026-11-13 15:39:47	2026-12-22 16:54:05
 \.
 
 
@@ -4801,10 +4767,10 @@ COPY public.contents (id, menu_id, slug, title, content, is_active, created_by, 
 3	35	terms-conditions	Terms & Conditions	<p><strong>Opportunity Hub – For Indian Artists</strong><br>Ministry of Culture, Government of India</p><p>Welcome to Opportunity Hub, a digital platform designed to connect Indian artists, artist groups and organisations.</p><ol><li data-list-item-id="e33ed4486b6047c95c1e1ea24c3650d70"><strong>Registration:</strong> Users must provide correct and complete information during registration.</li><li data-list-item-id="e57b7eae8060e4da61feb52a0621b1cf2"><strong>Account Security:</strong> Users are responsible for keeping their login credentials confidential.</li><li data-list-item-id="e8d5985ba1efebe3acd7bedd5610d0c8e"><strong>Artist Profiles:</strong> Artists can create and manage their profiles, upload photographs and provide details of their artistic experience.</li><li data-list-item-id="ec2be6be928d1815a7b91f6caf97a9929"><strong>Verification:</strong> Artist profiles may be verified by authorised officials. Registration does not guarantee approval or accreditation.</li><li data-list-item-id="e972d2c902aaf08a5c54b1b4a40919f5d"><strong>Opportunities &amp; Bookings:</strong> Organisations can post cultural opportunities and send booking requests. Artists can accept, reject or request changes to bookings.</li><li data-list-item-id="eaa6aa192991db781a985816b0cdfb8e4"><strong>User Responsibilities:</strong> Users must not upload false information, inappropriate content or misuse the portal.</li><li data-list-item-id="e6fa023bbaf7196e8e65d3e8b4b9c818a"><strong>Portal Services:</strong> Opportunity Hub provides a platform for connecting artists and organisers but does not guarantee bookings or employment.</li><li data-list-item-id="ead28c345be1d0cc9bbdc2e37135e63a8"><strong>Changes:</strong> Portal services and these Terms &amp; Conditions may be updated when required.</li></ol><p>By using Opportunity Hub, users agree to follow the applicable rules and guidelines of the portal.</p><p><i>Disclaimer: This content is for demonstration purposes only and is not an officially approved government policy.</i></p>	1	56	2026-09-09 06:42:32	2026-12-10 16:59:58
 43	51	zonal-cultural-centres-zcc	About Zonal Cultural Centres (ZCCs)	<p>The <strong>Zonal Cultural Centres (ZCCs)</strong> were established in the mid-1980s as autonomous organisations with the objective of preserving, promoting and developing India's rich and diverse cultural heritage. These centres play a significant role in safeguarding traditional art forms, including folk arts, tribal arts, traditional dance, music, theatre, handicrafts and other regional cultural expressions.</p><p>India has <strong>seven Zonal Cultural Centres</strong>, each dedicated to promoting cultural activities and strengthening the cultural identity of different regions. Through various cultural programmes, festivals, exhibitions and artist development initiatives, ZCCs encourage cultural exchange and foster a spirit of national integration and unity in diversity.</p><h2>Objectives of Zonal Cultural Centres</h2><p>The major objectives of the Zonal Cultural Centres are as follows:</p><ul><li data-list-item-id="e4a6283af06123fb4fedc4654ed5d3b79">To preserve, promote and protect India's rich and diverse cultural heritage.</li><li data-list-item-id="e151732688531ed8fbb8f798b819263bd">To encourage and promote regional, folk, tribal and traditional art forms.</li><li data-list-item-id="eded8f50f27e68cff30f5f1eeb602672a">To identify, support and encourage young and talented artists.</li><li data-list-item-id="ed3eeac227f1706347f451af8a1295ab7">To safeguard rare, endangered and disappearing traditional art forms.</li><li data-list-item-id="e66d10255c6d94431ed8b30b196454e76">To facilitate cultural exchange and interaction among different regions of India.</li><li data-list-item-id="e44926f78c0ffbaa94c9b51b94b6af6ff">To promote awareness and appreciation of India's cultural diversity among future generations.</li></ul><h2>Zonal Cultural Centres in India</h2><p>India has seven Zonal Cultural Centres operating across different geographical regions of the country. Their names and respective headquarters are listed below:</p><figure class="table"><table><thead><tr><th>S. No.</th><th>Zonal Cultural Centre</th><th>Headquarters</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>North Zone Cultural Centre (NZCC)</td><td>Patiala</td></tr><tr><td><strong>2</strong></td><td>Eastern Zonal Cultural Centre (EZCC)</td><td>Kolkata</td></tr><tr><td><strong>3</strong></td><td>South Zone Cultural Centre (SZCC)</td><td>Thanjavur</td></tr><tr><td><strong>4</strong></td><td>West Zone Cultural Centre (WZCC)</td><td>Udaipur</td></tr><tr><td><strong>5</strong></td><td>South Central Zone Cultural Centre (SCZCC)</td><td>Nagpur</td></tr><tr><td><strong>6</strong></td><td>North Central Zone Cultural Centre (NCZCC)</td><td>Prayagraj</td></tr><tr><td><strong>7</strong></td><td>North East Zone Cultural Centre (NEZCC)</td><td>Dimapur</td></tr></tbody></table></figure><h2>Major Schemes and Programmes</h2><p>To achieve their objectives, Zonal Cultural Centres implement various schemes and programmes aimed at supporting artists, preserving traditional knowledge and promoting India's cultural heritage.</p><figure class="table"><table><thead><tr><th>Scheme / Programme</th><th>Purpose and Key Activities</th></tr></thead><tbody><tr><td><strong>Award to Young Talented Artistes</strong></td><td>Recognises and encourages promising young artists for their contribution to traditional and contemporary art forms.</td></tr><tr><td><strong>Guru Shishya Parampara</strong></td><td>Preserves traditional art forms by facilitating training and knowledge transfer from experienced Gurus to deserving disciples.</td></tr><tr><td><strong>Theatre Rejuvenation</strong></td><td>Encourages theatre activities through performances, training programmes, workshops and other theatrical initiatives.</td></tr><tr><td><strong>Research and Documentation</strong></td><td>Supports research, documentation and preservation of rare, traditional and disappearing art forms.</td></tr><tr><td><strong>Shilpgram</strong></td><td>Provides a platform for promoting folk arts, traditional handicrafts, rural artisans and indigenous craftsmanship.</td></tr><tr><td><strong>Octave</strong></td><td>Showcases and promotes the rich cultural heritage, traditions, music and dance of North-Eastern India.</td></tr><tr><td><strong>National Cultural Exchange Programme</strong></td><td>Promotes interaction and cultural exchange among different regions through festivals, exhibitions and artistic performances.</td></tr></tbody></table></figure><h2>Role and Contributions of Zonal Cultural Centres</h2><p>Zonal Cultural Centres provide valuable opportunities for artists, folk performers, traditional artisans and cultural organisations to showcase their talent and creativity at regional, national and international platforms.</p><p>Through cultural festivals, exhibitions, workshops, seminars, training programmes and live performances, these centres help preserve India's traditional knowledge and artistic practices. They also encourage the participation of younger generations in cultural activities and create opportunities for the sustainable development of traditional art forms.</p><p>By bringing together diverse cultural traditions from different parts of the country, ZCCs strengthen mutual understanding, promote national integration and contribute significantly to preserving India's identity as a nation of rich cultural diversity.</p>	1	1	2026-11-27 17:49:49	2026-12-14 17:58:56
 44	56	centre-for-cultural-resources-and-training-ccrt	Centre for Cultural Resources and Training (CCRT)	<p>Comming Soon</p>	1	1	2026-12-14 18:02:57	2026-12-14 18:02:57
-46	58	national-school-of-drama-nsd	National School of Drama (NSD)	<p>Comming Soon</p>	1	1	2026-12-14 18:08:58	2026-12-14 18:08:58
 47	59	sangeet-natak-akademi-sna	Sangeet Natak Akademi (SNA)	<p>Comming Soon</p>	1	1	2026-12-14 18:09:22	2026-12-14 18:09:22
 42	27	faq	Frequently Asked Questions	<h3>What is Opportunity Hub?</h3><p>Opportunity Hub is a platform of the Ministry of Culture, Government of India, that connects Indian artists, artist groups and cultural institutions with performance opportunities at events, festivals, hotels and government programmes.</p><h3>Who can register?</h3><p>Individual artists, artist groups and organisations / institutes can register. Choose the matching account type on the Register page.</p><h3>Is registration free?</h3><p>Yes. Registering and maintaining a profile on Opportunity Hub is free of charge.</p><h3>How do I complete my profile?</h3><p>After you sign in, open <strong>My Profile</strong> from the top-right menu, fill in your details, art forms, location and work samples, and save.</p><h3>How long does verification take?</h3><p>Your registration is reviewed by the department. You can see the current status (Under review, Verified or Rejected) on your My Profile page.</p><h3>I forgot my password. What should I do?</h3><p>Use the <strong>Forgot Password</strong> link on the login page to reset it with your registered email address.</p><h3>Who do I contact for help?</h3><p>Please see the <a href="/help-centre">Help Centre</a> or the <a href="/contact-us">Contact Us</a> page.</p>	1	\N	2026-11-20 15:16:34	2026-11-20 15:16:34
 45	57	kalakshetra-foundation	Kalakshetra Foundation	<p>Comming Soon</p>	1	1	2026-12-14 18:07:49	2026-12-17 13:18:29
+46	58	national-school-of-drama-nsd	National School of Drama (NSD)	<p>The National School of Drama is one of the foremost theatre training institutions in the world and the only one of its kind in India. It was set up by the Sangeet Natak Akademi as one of its constituent units in 1959. In 1975, it became an independent entity and was registered as an autonomous organization under the Societies Registration Act XXI of 1860, fully financed by the Ministry of Culture, Government of India.</p><p>Training in the School is highly intensive and is based on a thorough, comprehensive, carefully planned syllabus which covers every aspect of theatre and in which theory is related to practice. As a part of their training, students are required to produce plays which are then performed before the public.</p>	1	1	2026-12-14 18:08:58	2026-12-22 12:52:01
 \.
 
 
@@ -5895,6 +5861,7 @@ COPY public.email_otps (id, email, purpose, otp_hash, attempts, expires_at, last
 23	ghfghfghfghfgh@gma.com	registration	$2y$12$kJeTwUT0UUcl4trQLpMjUu1WpJqRmr2KJgrEBO.05OPYlJ50Ki0oG	0	2026-11-28 19:53:27	2026-11-28 19:43:27	2026-11-28 19:43:41	2026-11-28 19:43:27	2026-11-28 19:43:41
 24	dfdgdfgfd@gma.in	registration	$2y$12$iKazGhxXpOseuuy6PazCwu.M5TjvEVUzcewttAtMYFemeahhZ6dly	0	2026-11-28 20:57:58	2026-11-28 20:47:58	2026-11-28 20:48:07	2026-11-28 20:47:58	2026-11-28 20:48:07
 33	dfgjkdfghjdfj@gdfg.fgh	registration	$2y$12$sKOLnhQunywo7WCCWze8jePMiM3dzR3rPPRMebhdzjZa4E.geGPVu	0	2026-12-02 15:10:57	2026-12-02 15:00:57	2026-12-02 15:01:02	2026-12-02 14:59:48	2026-12-02 15:01:02
+94	singhom896@gmail.com	account_deletion	$2y$12$Kk28U0NRP8c4K0Px9fKPnOZE1nnoIpNg3e95S808qYXs76QNW.B.m	0	2026-12-22 17:34:56	2026-12-22 17:24:56	\N	2026-12-22 17:24:56	2026-12-22 17:24:56
 \.
 
 
@@ -6462,6 +6429,7 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 477	155	OH-ZCC-00155	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 16:09:15	\N	2026-12-18 16:09:15	2026-12-18 16:09:15
 476	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 15:00:28	2026-12-18 17:16:20	2026-12-18 15:00:28	2026-12-18 17:16:20
 479	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-21 14:54:48	\N	2026-12-21 14:54:48	2026-12-21 14:54:48
+480	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-22 10:56:05	\N	2026-12-22 10:56:05	2026-12-22 10:56:05
 412	147	OH-AI-00076	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:32:23	2026-12-14 15:36:32	2026-12-14 15:32:23	2026-12-14 15:36:32
 420	150	OH-AG-00079	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:00:42	2026-12-14 17:08:50	2026-12-14 17:00:42	2026-12-14 17:08:50
 427	145	OH-AI-00074	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 18:30:32	2026-12-14 18:30:46	2026-12-14 18:30:32	2026-12-14 18:30:46
@@ -6478,6 +6446,7 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 467	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-17 13:03:43	\N	2026-12-17 13:03:43	2026-12-17 13:03:43
 470	114	OH-EP-00058	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 11:12:49	2026-12-18 12:36:31	2026-12-18 11:12:49	2026-12-18 12:36:31
 471	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 11:32:00	2026-12-18 12:57:08	2026-12-18 11:32:00	2026-12-18 12:57:08
+481	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-22 11:01:06	\N	2026-12-22 11:01:06	2026-12-22 11:01:06
 413	148	OH-AG-00077	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:39:52	\N	2026-12-14 15:39:52	2026-12-14 15:39:52
 421	145	OH-AI-00074	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:08:50	2026-12-14 17:09:03	2026-12-14 17:08:50	2026-12-14 17:09:03
 422	150	OH-AG-00079	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:09:03	2026-12-14 17:09:31	2026-12-14 17:09:03	2026-12-14 17:09:31
@@ -6686,6 +6655,9 @@ COPY public.migrations (id, migration, batch) FROM stdin;
 89	2026_12_21_000002_email_templates_to_html	73
 90	2026_12_21_000003_sync_message_templates	74
 91	2026_12_21_000004_renumber_message_templates	75
+92	2026_12_22_000001_bhashini_languages_only	76
+93	2026_12_22_000002_art_languages_sort_order	77
+94	2026_12_22_000003_art_languages_native_names	78
 \.
 
 
@@ -6712,6 +6684,7 @@ COPY public.mobile_otps (id, mobile, purpose, otp_hash, attempts, expires_at, la
 20	7878979879	registration	$2y$12$4n.lZT9Cw2APdT08WC6O0.1G8i7K1u2T9OH6dmXUgWbSw.FVD/tq2	0	2026-12-02 15:09:39	2026-12-02 14:59:39	2026-12-02 14:59:55	2026-12-02 14:59:39	2026-12-02 14:59:55
 31	7987972323	registration	$2y$12$QHFZeffxOh7XTqj19sOTvegKi74tdbQdBLJKBrMW9JfnM/JyYHznK	0	2026-12-21 16:58:42	2026-12-21 16:48:42	2026-12-21 16:48:48	2026-12-21 16:48:22	2026-12-21 16:48:48
 32	6675675675	registration	$2y$12$nPJZLvhkvNr4viaY2dT6IO9SZTa/mZQjEszqW2M/2bOcqo5L1hOdm	0	2026-12-21 16:59:06	2026-12-21 16:49:06	2026-12-21 16:49:11	2026-12-21 16:49:06	2026-12-21 16:49:11
+33	7835945603	account_deletion	$2y$12$CvCRjFSrSuPr9Po.BLPm/eHvmxhSmONCvAMS.j8k6iCOgwYxp0lBu	0	2026-12-22 17:35:44	2026-12-22 17:25:44	\N	2026-12-22 17:25:44	2026-12-22 17:25:44
 \.
 
 
@@ -7207,6 +7180,7 @@ COPY public.site_visits (id, visited_on, hits, created_at, updated_at) FROM stdi
 67	2026-12-17	13	2026-12-17 10:28:32	2026-12-17 17:03:22
 80	2026-12-18	6	2026-12-18 10:51:53	2026-12-18 14:13:37
 86	2026-12-21	5	2026-12-21 10:22:26	2026-12-21 12:17:17
+91	2026-12-22	4	2026-12-22 10:35:59	2026-12-22 11:17:17
 \.
 
 
@@ -8359,7 +8333,6 @@ COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, e
 154	OH-CC-00154	12	104	\N	New Delhi	NSD Approver	eyJpdiI6IktKK0kxNTVYOThYSUdLS2JscDkwUFE9PSIsInZhbHVlIjoiR3pzVHlIa0dBSURHRGROSDdWNFZmUTJqeHdyemFTWFhleE1qcHBFMGsxMD0iLCJtYWMiOiIyOTBlNmE1ZjIyNmQwYWI4OWEyYjMyNjgyODhlNmM1MDViNDk1NGRlNWY4M2QzOWU1ODJlMjVkNjQwM2RmMmExIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$/hN78riJNh5JRN6n4F3TEeCsuBYwGZz/0B9Ax/Ctu6kIFeIEAx7wa	2026-12-14 18:49:53	\N	1	1	\N	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	NSD	Approver	\N	\N	National School of Drama (NSD)	\N	\N	\N	\N	f	10	0	\N	\N	\N	\N	\N	81df82db40e58729e165274bf0bd6c6b491d9aff2717138a6e1e9775e1b01a17	\N	\N	\N	\N	\N	\N
 155	OH-CC-00155	12	104	\N	New Delhi	SNA Approver	eyJpdiI6IjNYMk9SQmo2cHVmT3lkTllUeEk3R3c9PSIsInZhbHVlIjoiSkNlQ0JVWkZaZ2Ivem5ZYW83bjVFcXlaZlhMbWcxcjcvcnJncFg1ZVhpWT0iLCJtYWMiOiJmYTM3ZjNhMjI0ZTJjNWQ1MWNlYzgyYTNhOWU3ZjIwMTA5MzEyOWE4NmNlMzUzMjcyNWNmNDA5MWFkZGNkNTRmIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$LE2n4PBpyRUQU2.M2AybEemxF4aXukgaH8NToNEWz383Wfud.8M2y	2026-12-14 18:49:53	\N	1	1	2026-12-18 16:09:15	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	SNA	Approver	\N	\N	Sangeet Natak Akademi (SNA)	\N	\N	\N	\N	f	11	0	\N	\N	\N	\N	\N	aa07c80205c3bef148edad2f1f297d3b881b482ccd2afc3b663d5244d606a309	\N	\N	\N	\N	\N	\N
 160	OH-AI-00081	5	104	25	dfgdfg	sdfdg dfgfdgd	eyJpdiI6IkNIalJxMDlxVjh4V3pNRVMrUUNER0E9PSIsInZhbHVlIjoibjlVM1J4UEd2eXVZT2xEMGI1T1F4ZmwwWEp5QTBDaUM3VisxNXY0WHpMbz0iLCJtYWMiOiI5ZTc1YWFkZGI4OGQzOGUzMDM5YjYxZmM0NGMxMjk5MDEzZTcwNWNiZGE3MGVkZDA0MDZjMDEzZmJhNjg1ZjdkIiwidGFnIjoiIn0=	eyJpdiI6IjlxVXBZbHFJWlZXUWQxR3RJS01JNkE9PSIsInZhbHVlIjoieWNmUHltL08wYkJSRzZJTDBxQU5LQT09IiwibWFjIjoiYWRjMDVjMzM0OWU0MjZkMTg1MjY0NjlkOTgzOTU1Y2FjMWJhYTI5MTQ2YWRkZjJjNGI4M2EyZjAxYTZkMGQzNCIsInRhZyI6IiJ9	\N	\N	\N	\N	456456	$2y$12$qlP3.LlL6LpP8HEndtqOVu.7LRhZCUJZ3oQDyKPc.alyQqaGvey2S	2026-12-21 12:35:18	2026-12-21 12:35:18	1	0	\N	\N	\N	2026-12-21 12:35:18	2026-12-21 12:35:18	\N	sdfdg	dfgfdgd	26	741	\N	\N	2026-12-21 12:35:18	2026-12-21 12:35:18	1.0	f	\N	0	\N	\N	\N	\N	\N	1bb8133d6c76b3a9be4b01f24a589cae87804d8f4bc6e39c02661675088aeb1e	d08242d17321cf1540cd90d398095ae27fd6b8b3e13c18fc8931464de9dafe03	\N	\N	\N	\N	\N
-1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	eyJpdiI6IjdIbXhVY1pJSWNOdnlIeTdROUZaWnc9PSIsInZhbHVlIjoiL3gycEF4cDcxZkpvK3cvQ2swaEtsTFFzVzFTb2hpbFh0TGtoS21CMHVEcz0iLCJtYWMiOiI0MDBmMjdkZWY3NmQ2Nzk0ODk2Y2MxNDEwNjNkZjM3Y2FkZjE4MjIzYTdhZTkwYTY5ZTQzYjQ5N2MzYjk4Y2E1IiwidGFnIjoiIn0=	eyJpdiI6ImNQdkpUbmlvVHBFdmNnOUZuMVRSV2c9PSIsInZhbHVlIjoiMCtlZU1MRDIvTWYvbjkrTWh4dXhXdz09IiwibWFjIjoiN2I5OGVjOWZmMmQ2NjQzNDRhNzg1YmRhODg4NjMzYjRlZGU2MWRkYjgzZDRmY2ExYjBlYjdlYTY3ZjZkOGNhMyIsInRhZyI6IiJ9	eyJpdiI6IjVOTTArbUZBdzdSVlpoOG9FYzRJdGc9PSIsInZhbHVlIjoidWFCMVhuRy90TGxoRlhhWG1iaDl6dz09IiwibWFjIjoiMTA5Yzc5ODNhZGE5Y2ZmYmNhMTU5M2YyNDE1YTFlZDExY2VhYjBhN2JmNWFiYTE0ZjRlMjA1MDcxNjg3M2Y0MiIsInRhZyI6IiJ9	eyJpdiI6InB1TGgwc21HYUF6RmRjWGlnQ01mcEE9PSIsInZhbHVlIjoiS05KR2tUN0dzV2FlZzk4VkxmVFh5UT09IiwibWFjIjoiYjU0MzMyM2E0ZWFhNzE2MTU0ZDE5MzA3NDk1MjcwZjk2OGM5MDE5MmY2NjFhMGUyNTQzYjM3ZWY4MDIzMmJjZCIsInRhZyI6IiJ9	Designation	eyJpdiI6IlBTYW0vWWlnZTh1V1pkMUd2bW9oSkE9PSIsInZhbHVlIjoiWUZORnRHUzRxRWNjQjVuekZhWVRGam5zcGFPREF3SUg5R0NtUEpLRUcveExPeWgyaTRpY0IwN2VXRnRBVHNGVyIsIm1hYyI6ImVmMzVlYzcyMWZkMjYzYTQwNzdmZmI2OTdlZGIwZmI1MTVjMmMzZDk3NTZlMzIyNjkzMzM4N2U0MGRjYzc5MWUiLCJ0YWciOiIifQ==	110001	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-21 14:54:48	\N	1	2025-12-23 05:29:08	2026-12-21 14:54:48	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	4b5a396894c778da61f19ee6faaa53a98a4f1bc3c4d4f140ae13cd7ec7e44c68	feff8f16a021e20b35dea981f8367e3a24106ad670671cb8f5fa1ec57f22b9e3	\N	\N	\N	\N	\N
 2	IND-A-00001	2	104	\N	\N	Admin	eyJpdiI6IjV0SWdudlhZRlN2QnNpV1kyUVJHRnc9PSIsInZhbHVlIjoiNngwYy9pYzVlczk4K2NYOVpwQTcyZz09IiwibWFjIjoiZmQ0Yjk2MzQwMjNmNTIwNzg5NjBhNGVjZDc2NmE5ZDJiYjM1YWVmODkyOTI0MjIyMDcyYjk0OTNiZTg0N2FhMCIsInRhZyI6IiJ9	eyJpdiI6IlhpS3pBTml5bnBtbDJKd2dZeDlrOFE9PSIsInZhbHVlIjoiRGtmZXVOTHBhZjAxVXFxemNPdDhuZz09IiwibWFjIjoiMGQ0NmJiZWJkNjczMDljYmRiZjMyYjdlYjcyNWFlNDY4MzM1NjkyOTljYTNmYWU3Njc2YWQ2Zjg1YWYyMzI1YiIsInRhZyI6IiJ9	eyJpdiI6InVRbmpmRjQrOWg4QTRISjlaUmlGd2c9PSIsInZhbHVlIjoiL3VUbzA2UEc4cCsvU1BON0g1Zjl6UT09IiwibWFjIjoiY2M3MWVjZTU0MWE4ZDA0OGU4OTA3MTNkZDg3ZDhmYmY1NmRhOWY3YWM2MGVmNWFlMWFjMTNiNWEzMWQ1NzkwOCIsInRhZyI6IiJ9	eyJpdiI6ImVLNzQ5bGZiRnA0dWlBaDRETG9yRHc9PSIsInZhbHVlIjoiRkx2YksxYlpyNWthSDZaNEYrT293dz09IiwibWFjIjoiZThmY2E1MTRjMzQ4ZTk4NDk1YTNiNTllZjdkY2ViZWNjM2Y4YjdjMjZkYTA2ZWI0MzI2NTc0MjIzODcwOGNjMyIsInRhZyI6IiJ9	\N	\N	\N	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	\N	\N	1	2025-12-23 12:17:03	2026-12-14 15:08:06	\N	Rahul	Kumar	7	77	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	0308f13cec71af20614ff64ddf782fedba376be5c0c25b5ada24ac1b42a5026a	01b71ca13e6b204ccb1d43a10356ad42128031af7b1363fe379f2be704e7b3d9	\N	\N	\N	\N	\N
 3	IND-M-00001	3	104	\N	New Delhi	Manoj Kumar	eyJpdiI6Im9DQWorcTdRRjh3azZoVW4vaWNWQWc9PSIsInZhbHVlIjoiWlRGZGF0MTFLUVd2U0dhQkxjaXE2djhhUytzb1BiS2JHM0dKUVdpK2JrUT0iLCJtYWMiOiJhYjAwY2JmYjg4NWFkM2EwOGVjZmU2MWU0MDFlYWEzMWQyMjk4NDUwMjMyZGFkMDIxMTVjODU3NzYxYmM4OWNjIiwidGFnIjoiIn0=	eyJpdiI6IkVNU01TSzNQSlQzTStTOHdrUHJNYUE9PSIsInZhbHVlIjoidUlPNVZVSnB4RDVTS2Y1dGVualR2Zz09IiwibWFjIjoiMjc4Y2FmMDBjYWM2MjhjMmU5N2M4ZTBkMjJjNjE1NDA4MDIzZmQzNzU0NzVjYjU5NzRlM2IwNGUyODI4ODYzNyIsInRhZyI6IiJ9	eyJpdiI6Im5YZGQweFVvaHoxMEI5SmVpVFdOYmc9PSIsInZhbHVlIjoiUkdLQm4zekxzcVBaT05lY0VRNDRPUT09IiwibWFjIjoiNmFlOWI3M2ZkYTQ3NDUzZmJiMGMwNjk2ZTViNzRjYzI5NDBhMWY1M2U3NWQxNDE1Njg4ODBmMmZkNTBhN2U2YSIsInRhZyI6IiJ9	eyJpdiI6IndMQ2pMQjUxVU9LVkJXUVhDOUl5dHc9PSIsInZhbHVlIjoiYVl2S1dITy9VZ0xFUHB6MFNrL0dlQT09IiwibWFjIjoiYjczZTdjMzY1MjJhMmIxODY0Y2YwMjdiZjRlYTJhZmJmNmUxNDYxY2ZmNjdkZThmOTdkNDkxOGQ0NDY5Yzg2MCIsInRhZyI6IiJ9	\N	\N	\N	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-17 11:07:56	\N	3	2025-12-30 06:16:34	2026-12-17 13:23:44	test father name	Manoj	Kumar	7	80	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	276761040840c302fb56c9f0c7c69205bd5c027b0f40a1eaad27cbd692638312	22ffe96345c70f335c5418f21bd7c98760d3a3e5dd7477df52292c665e8cd593	\N	\N	\N	\N	\N
 4	IND-D-00001	4	104	\N	\N	Dadmin	eyJpdiI6IjFFb1J6S2NRbEM0VFhVckJldzhQNFE9PSIsInZhbHVlIjoiOG5vU3hJU2JkdDlkblcyR3RzRlk4UFliYVRoMFRLREZsTG00ZUxmNWlwVT0iLCJtYWMiOiIzMmZjM2QwMDg3ZTQyZTRkMzFjODUyODUwMDZjNzUzMzM2ZDBjYjk3NmFmNjY2YjNlOWE4ZTY1MTQyM2I1ZDkyIiwidGFnIjoiIn0=	eyJpdiI6IjZmQlEyNFNwUm5Oc2x5RjlVQ000VWc9PSIsInZhbHVlIjoibmNNcjU1VTFOeGY0MHNrWGNzeXNmZz09IiwibWFjIjoiYTcwZmUxOTFkNTA2NWE5OTg5ZjBjMzZlNDA3NGVlNTRkYjgwYmQ2MDJiZWZjYmYzZTYwNmMyNDVmNTQ4MDc5OSIsInRhZyI6IiJ9	eyJpdiI6ImVxaXRVVEowcVp3bFFnZnZLMmVmbmc9PSIsInZhbHVlIjoiYks0OWl5Umt1U2lxdUlsdnZ2cUZLQT09IiwibWFjIjoiNzlhMDc2MTBlNzk2OGMwYzQ5YTI2NDczZDU1MGY2MGU5MzM2MDJmZmRiODQ5YjY5MTZkYzY3YjBhMWMyZDBkYiIsInRhZyI6IiJ9	\N	\N	\N	\N	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	\N	\N	1	2026-01-22 09:48:34	2026-12-14 15:08:06	\N	Raju	Kumar	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	8a83ab3d162d2f4638e9c90be5f49c75033161c1d8618541dd3fa094c5edd240	ec383bba21067bfba69865b0a811a48ad207ba4c1164f572420fda9ada6e45a2	\N	\N	\N	\N	\N
@@ -8432,8 +8405,8 @@ COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, e
 140	OH-AI-00070	5	104	10	Testing	Amit Kumar Singh	eyJpdiI6Ik1seW9uNkpublNqSzdrRGtHdFZpWlE9PSIsInZhbHVlIjoicVF2MlY5Sm4yTmF1dVBKejJmbkl0eEgrZkdKQ0wrRG9LcDJaaStVMllhWT0iLCJtYWMiOiJlNmRlNGFlMjM3ZjQ2YTViNzVkY2Q1ODg2OTFjOTY0YWFlMDFiOGVlZTYwZDZkN2RhODE5ODhkMWZiNmQ0NTc4IiwidGFnIjoiIn0=	eyJpdiI6IkpBQW51Z2ZXaXdvRjJibjhGN0c4UVE9PSIsInZhbHVlIjoiNUljSWFJaWxJLzhrWVlIbTJkaTdEZz09IiwibWFjIjoiYWI4MjVhOTE3MmEyZGQ3YWEwZmM3YjVkYjhkNGQ3YTdhMjI3YzM2ZjMwNjhhOWE0NTZhZDE4NDczOTcxNGM3YiIsInRhZyI6IiJ9	\N	\N	\N	\N	767666	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-28 21:16:28	2026-11-28 21:16:28	1	1	2026-11-30 12:30:13	\N	128	2026-11-28 21:16:28	2026-12-14 15:08:06	\N	Amit	Kumar Singh	10	210	\N	\N	2026-11-28 21:16:28	2026-11-28 21:16:28	1.0	t	\N	0	\N	\N	\N	\N	\N	09a85669a135a6d406d340001911be93b06c826b302e8688c8903aff50067b1e	e4644c8e7e6831c0be4998833ed1224b2df6b80ed12d6b9a89d3f55670da145a	\N	\N	\N	\N	\N
 142	OH-AI-00072	5	104	9	Aligarh	Dishank Sharma	eyJpdiI6IlJQZlFaQTRieGVLb2ptYkRKNWxRMVE9PSIsInZhbHVlIjoiTy9XYmdmTGkwL2dyUlV5VzBNL1liZzZRL1NoWUx4UWJGai9NMUNObDhWRT0iLCJtYWMiOiIwZTcyOTQ2ODAzODIzOTg0M2ZkYTI5YmY2YzI2NmM3YTg2ZWY3Nzg1NTE2ZmZjMWFjMjE4YjVkNzA2YzM2ZDVjIiwidGFnIjoiIn0=	eyJpdiI6ImdyeHdTTVBYWklmZDhYOFpvMjBkeHc9PSIsInZhbHVlIjoiZzE0d0dSWXBVWUNXd1JOcTNIWnVqZz09IiwibWFjIjoiYzRhZWIyYTZlMzE1ZGFkNWQzZDgzNmNiODQ1NzlkMjM1NjU0YTMxMTI0N2ExOGYyNWYxYWNmZmNkZGY1ZjA5OSIsInRhZyI6IiJ9	\N	\N	\N	\N	646546	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-30 17:45:25	2026-11-30 17:45:25	1	1	2026-11-30 17:45:57	\N	128	2026-11-30 17:45:25	2026-12-14 15:08:06	\N	Dishank	Sharma	9	136	\N	\N	2026-11-30 17:45:25	2026-11-30 17:45:25	1.0	t	\N	0	\N	\N	\N	\N	\N	47bc715882e66413713965d8477d8fc87b4a7241bc1b9e1f29b52b7be3be8aed	fcbd1ab4932ebdb072cecd1679b3009e7e8ab1cfb2424ffa62c4a0367f85d55d	\N	\N	\N	\N	\N
 143	OH-AI-00073	5	104	9	Gunjarpar	OP Singh	eyJpdiI6ImhGSDEybU45dWo1RStKdnhlT3NpOUE9PSIsInZhbHVlIjoiSDVMWHkwbWVobFVZeFVncVZzQXZYUFhuQUNjQndBUHl5cC9pVHNaM25Pbz0iLCJtYWMiOiJkMDQyNTEwYjliOTc5OTI0YTk2YjRiNDZmYzNlM2YzYTU5ZTAxY2NmNTVjYjQ1MmY0OWVlYjhmOGMxNjRkZTZhIiwidGFnIjoiIn0=	eyJpdiI6IjBZY09rV09hNGdqSUVjdjFFUEMwaGc9PSIsInZhbHVlIjoiZ3lZckVVWG0yTktqMnhtTWYvNkllZz09IiwibWFjIjoiMTIxZmE5ZDk3OGNhMDc1NjJhMTc3MjNhYWJkMGFjMDIzNjBhZWZiMmQ4ZDM2MzY5YWYyN2M5YTQxNTJlZDQyNCIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-01 11:10:07	2026-12-01 11:10:07	1	0	2026-12-01 11:10:29	\N	\N	2026-12-01 11:10:07	2026-12-14 15:08:06	\N	OP	Singh	9	140	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:07	1.0	f	\N	0	\N	\N	\N	\N	\N	d5c708877c63308a2956f9dae342783e929a6b043b501e1a11cf1ce79da65c25	c1f5e720c15c19d21037cbee14b9a374c9917c1631a95ec05b257b77eeab405e	\N	\N	\N	\N	\N
+145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	eyJpdiI6IjR0QUp3bTZYMDZUS0p0MFJxUzBhR3c9PSIsInZhbHVlIjoiY2pEVEt3bWtEUU5FQlFmTjc3ajVnUHpZandNMkRiV2QrdXNLeEdjVFFhcz0iLCJtYWMiOiI1YTk2YTFkNTkyYWMwMzgyZWZlMjI0NDBlYzFjNTZiYzY3MjdjOTQ0MmY1ZTA5YzY5YTVlZTNhNzJjYWVlZjI3IiwidGFnIjoiIn0=	eyJpdiI6Im1KeFpFaFdRNThKVlJGaXZKSlJwU2c9PSIsInZhbHVlIjoiSWtxS2ZPSTZiUkNCYWl3UGlFQ3kzQT09IiwibWFjIjoiNGUzMzk2NTdmNzU0MDQyMTYwNTNjYWVkMDMyOWY5N2NlNzI1MjVjY2IzZjBiZTQ5YzE5YTk2MzA0YjZhOWEyNiIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-22 10:56:05	\N	128	2026-12-04 15:08:48	2026-12-22 10:56:05	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N	\N	\N	7e00c160acde7e9dd7e577a7c96bf1b1f7de568639c211f378ba59da6adc9772	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
 141	OH-AI-00071	5	104	10	Demo	Harish Kumar Sharma	eyJpdiI6ImZjMlJNVysyN2QrNG9ScjhaUVN2Y1E9PSIsInZhbHVlIjoiTXJ0ZmJUdGlaZ2RYdmZSRUlVeWYwcVh1Q09Bb2VOeDZVS1dQY29DdVI1bz0iLCJtYWMiOiI3M2I3N2ZmMGYxMmQyOGE4ZDczYTkyOTI2N2ZjOTI1MWFlMWM1NTY4NzAyMjM0Yjc5NjAxNzRmOTU3ZTdlNGRjIiwidGFnIjoiIn0=	eyJpdiI6Ik85b0N1SVJGb21TaUUrSnVXVlFXVEE9PSIsInZhbHVlIjoiRkNLbS90SnYra0dMSkRvRSs0VVpRQT09IiwibWFjIjoiODAwMTE1OGI3M2QzMmEyNjFiOGYyNWIxZGFjNGU3MWRhMTBmMTg4MGNmYjNhYmM1Zjg5Y2JiMzgzZmFiNDJjOSIsInRhZyI6IiJ9	\N	\N	\N	\N	575757	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-29 18:36:53	2026-11-29 18:36:53	1	1	2026-12-14 16:29:45	\N	1	2026-11-29 18:36:53	2026-12-18 15:02:44	\N	Harish	Kumar Sharma	10	210	\N	\N	2026-11-29 18:36:53	2026-11-29 18:36:53	1.0	t	\N	0	\N	\N	\N	\N	\N	1be16490f0c3d69042bb6ad59a9bca250d436ac964f3c9153a191cd665dcdb11	befdc0a7bfa9f71a236a1cc0a3fdfcc846bc9917a038910687bf5752398a272f	\N	\N	\N	\N	\N
-145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	eyJpdiI6IjR0QUp3bTZYMDZUS0p0MFJxUzBhR3c9PSIsInZhbHVlIjoiY2pEVEt3bWtEUU5FQlFmTjc3ajVnUHpZandNMkRiV2QrdXNLeEdjVFFhcz0iLCJtYWMiOiI1YTk2YTFkNTkyYWMwMzgyZWZlMjI0NDBlYzFjNTZiYzY3MjdjOTQ0MmY1ZTA5YzY5YTVlZTNhNzJjYWVlZjI3IiwidGFnIjoiIn0=	eyJpdiI6Im1KeFpFaFdRNThKVlJGaXZKSlJwU2c9PSIsInZhbHVlIjoiSWtxS2ZPSTZiUkNCYWl3UGlFQ3kzQT09IiwibWFjIjoiNGUzMzk2NTdmNzU0MDQyMTYwNTNjYWVkMDMyOWY5N2NlNzI1MjVjY2IzZjBiZTQ5YzE5YTk2MzA0YjZhOWEyNiIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-18 17:17:10	\N	128	2026-12-04 15:08:48	2026-12-18 17:17:10	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N	\N	\N	7e00c160acde7e9dd7e577a7c96bf1b1f7de568639c211f378ba59da6adc9772	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
 146	OH-AI-00075	5	104	9	Aligarh	Sunil Sharma	eyJpdiI6IkxlNVg2VnFhUkpxSG43NTBkTFNNanc9PSIsInZhbHVlIjoieHd5QWxaN0x0dzFrS0wyUkxBeDhNUT09IiwibWFjIjoiODdkNGU3OGZmZTY2MGM3OTU3YjRhYWMzNzNlMjgxYTE2MTJkZDViYWM3Yjc3ZWExMzIyOGIwMTM0YTE0MGY1NiIsInRhZyI6IiJ9	eyJpdiI6IkZPUjNZUnlJK1JXbGk3TVR0TW5xRkE9PSIsInZhbHVlIjoieDdOVStScldiTTlqUGtQK0V2czBrdz09IiwibWFjIjoiZjdhMWFjMDVkMTAxNTUyNmY5OGIxMTU1YjdkZmU5NjZkZjlmMWUwZmQ4ZGRkNjNiM2U2NjUzM2M3YzYyZGZiNSIsInRhZyI6IiJ9	eyJpdiI6IjI4U2lXM1ZpM3doNEExeERvSkR5ZHc9PSIsInZhbHVlIjoib1phdEpBYmdCTDl6WGZGcldHaWQ0QT09IiwibWFjIjoiZTVmZTJkYmY5ZTNkMDRhM2NhOTE0NWU4ODdjODlhOGIxMDdlNzgwZmE3M2EzNTAxNTNiYmUyYTcyMDczN2M2YiIsInRhZyI6IiJ9	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-08 11:25:26	2026-12-08 11:25:26	1	0	2026-12-08 12:08:24	\N	146	2026-12-08 11:25:26	2026-12-14 15:08:06	\N	Sunil	Sharma	9	136	\N	\N	2026-12-08 11:25:26	2026-12-08 11:25:26	1.0	t	\N	0	\N	\N	\N	\N	\N	e7086ed8f3cfce64065bd4c32d8ee20a142def3285f9032d8a3ffd05d5cd9a09	d7a2afa294a6fc05c3fa97c58ea2ab1c434c04b48bf184fa23be75839287820d	\N	\N	\N	\N	\N
 147	OH-AI-00076	5	104	9	Mubarkpur	Krishn Kant	eyJpdiI6Ii9VU1JWbDlSOEZaYUpjV3p3bnI3NHc9PSIsInZhbHVlIjoiNXB1VjVOYlh0a045bWRQbXFZbkx3bWkrWlRicG5Da2FZeU41NzEzbDkxMD0iLCJtYWMiOiIxY2ZjYWQ0NzFlNDgyNzI5NzdlYTYxNGQyNDAxNTBkOWY0ZGJlMDkwZWNmODBkMWZkNjI1NjU4MWFhMzM5N2VmIiwidGFnIjoiIn0=	eyJpdiI6IldKUVhUT1dMMDNobFNnZkZIczJxZlE9PSIsInZhbHVlIjoiUlBJamNneTRXbG9oWTBkY25paHZWZz09IiwibWFjIjoiMjc2OGJhOTNiZDM4OTE2MmFiNTRhZGMzZWZjOTRmNzVmNjU5ZTBjOTcyNzZjNzI1MzhjNjY2ZGFiYmYyNDZiNCIsInRhZyI6IiJ9	eyJpdiI6Ik9LWTJVanNTUmkyN3crN0tWaE1kMmc9PSIsInZhbHVlIjoiMnlqSVRTRXY2K3JtSjYwWmx1Yml5QT09IiwibWFjIjoiMzUzYWEzYWRiY2U1YzEwMmFlNjE1OGE3NWYzYjQzYzhmYzM0YTgzNTMzZGRmNDk3ZDEwZWVlMzRmMzY0ZjlmNCIsInRhZyI6IiJ9	\N	\N	\N	276404	$2y$12$P6bGT7YWzcmPV/wRbpnGL.p1mQOvhXyWbINF4whDEuyd6v7JXrIGK	2026-12-14 15:31:25	2026-12-14 15:31:25	1	1	2026-12-14 15:32:23	\N	128	2026-12-14 15:31:25	2026-12-14 16:59:22	\N	Krishn	Kant	9	140	\N	\N	2026-12-14 15:31:25	2026-12-14 15:31:25	1.0	t	\N	0	\N	\N	\N	\N	\N	26f020d5cc057095ed49826550fbe59e2a6d2ae59ac1782f48878964a72c60b8	ad62ac0c3616732ef5f67a478b12684206f30b85dd85ebc5d3a41762f581d082	\N	\N	\N	\N	\N
 148	OH-AG-00077	6	104	9	Mubarakpur	Krishna Pandey	eyJpdiI6IlY1NkJ6cDc2Y2RabWFWY0J1amFRakE9PSIsInZhbHVlIjoiQVlwUXoyMXhpT3NZQ2hDZXduYU9hMXc1cjlodys1WUcvajZIY2NibkFIWT0iLCJtYWMiOiJiZjFhYThlZmZiNGI5YjE3M2U0MWY3MTRmOThmN2I4ZTNmZjVhYWZmYmQ1MDgxNzgxZGE5NTVjMWUxMWJkYWQ0IiwidGFnIjoiIn0=	eyJpdiI6ImpRLzBnblRlN1lsYXFuR2tzMGhzMkE9PSIsInZhbHVlIjoiQ1BGZEQ4Vk1PZTBYd2ZLanlTV0dyUT09IiwibWFjIjoiZmZiM2I1ZGZlMzQzYTg5ZTIzNzJjMGY3ZGVhMTY3YTk4NmZjYWI4ZDQyN2UzOTQzMjkzYWU2OTM4OTRmNDBkNiIsInRhZyI6IiJ9	\N	\N	Group Leader	eyJpdiI6IlRoUDlyWVp1MUJNWGZCRG1PM3F4T2c9PSIsInZhbHVlIjoieitIOElPTXRPVjdmQm9EVlJEd21yTG5UcDBKYVUwQWFBYTduTm94eTd2cz0iLCJtYWMiOiJjN2IwMDEyYjExMDdhNmQyY2QwNzY0M2EyZGNmZThhMTdiODU0NzFmNzhjNDhhYzYwZDdiMjM4ZmQ4NDAxNDMwIiwidGFnIjoiIn0=	276404	$2y$12$x7fmQ7UZD/0/QaBUuMd7ZuSEBaVN4lP1ZK6BZNQLOjwcJlZp706ki	2026-12-14 15:38:54	2026-12-14 15:38:54	1	1	2026-12-14 15:39:52	\N	128	2026-12-14 15:38:54	2026-12-14 16:56:35	\N	Krishna	Pandey	9	140	Song Dance Group 1	\N	2026-12-14 15:38:54	2026-12-14 15:38:54	1.0	t	\N	0	\N	\N	\N	\N	\N	16e8a45d3802449b88b283054b82b5ecc32526b892c8700211c444b68ff4fe1d	b497cb3dbd3f302593901017ca4c1484ce823b03fba4e60b52b730d84b17c623	\N	\N	\N	\N	\N
@@ -8441,6 +8414,7 @@ COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, e
 128	OH-ZCC-00128	8	104	\N	Prayagraj	Shri Abhinav Rai	eyJpdiI6IkFGSU5IWlg1ejhnVDJyZTNwdU1FVnc9PSIsInZhbHVlIjoiK2sxeFY1NnFWdlpFZWNRVXZvem5oUVh4WVROdkNic2lCUjdjbUwrYWY1bz0iLCJtYWMiOiI5ZWJmNTJhNTljZTE5OThjMzQ1ZTkyZDExMGQ5MjliMmY1MjUxM2NlZTNiZGRiM2UxOGMyMjA3ODU4OWQ1NTljIiwidGFnIjoiIn0=	eyJpdiI6IjBRUFdXeGMzYVB3Tk1rMVhmaWIrV1E9PSIsInZhbHVlIjoiQkZ0SHRSeDhGZER5VzJ0L0dqaEJ3QT09IiwibWFjIjoiMjA2NTBiMTg1NjJiOWFkYWFkMWJhODQ3NzdlMzBmMTViMDk5Y2Q1YzFhMGE1OGM0ZmFiNmY4MzhlMDRjOWJiMSIsInRhZyI6IiJ9	\N	\N	Assistant (Admin.)	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	2026-12-18 12:44:56	\N	\N	2026-11-28 08:07:26	2026-12-18 12:44:56	\N	Abhinav	Rai	\N	\N	North Central Zone Cultural Centre (NCZCC)	\N	\N	\N	\N	f	6	0	\N	\N	\N	\N	\N	b689a1a6240833a2f2209c6e2ddc8193e96c05b83067e575906ad4ff291cfec0	2f98e94163c187adb318b86724e3c9e3c2942ee4acea4b8073ae3b93c3b8361b	\N	\N	\N	\N	\N
 152	OH-CC-00152	12	104	\N	New Delhi	CCRT Approver	eyJpdiI6Ikg3UHhrWUREdnZENGdKSnI2aUhiNXc9PSIsInZhbHVlIjoiZW9KakEvOTlPSXFPeThIUFBLM0JhMEY1R3c2WmF1WlRmcVdNdWxXUDk3ST0iLCJtYWMiOiIwMDkxOGVkZTFiMWMzYjRiOGIwMTY0MDEyMGI3YjdhNDRjNDE1NmJiZjY4MjE2ZGMxNjRlODlmMzJjOTMwYTZmIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$KKNMK9ACZqCFTKgvXi9VTes.nXutiAl6Q34yWN44hGa1ElKir9h6i	2026-12-14 18:49:52	\N	1	1	\N	\N	\N	2026-12-14 18:49:52	2026-12-18 16:45:34	\N	CCRT	Approver	\N	\N	Centre for Cultural Resources and Training (CCRT)	\N	\N	\N	\N	f	8	0	\N	\N	\N	\N	\N	cc25ea326146e35eb6b5a82d97ec8f96ae9c8985763ca5037c7e7d3fc0e0ce94	\N	\N	\N	\N	\N	\N
 153	OH-CC-00153	12	104	\N	Chennai	KF Approver	eyJpdiI6IlcrME84dlZFcml6Unlaais0ZkVoNWc9PSIsInZhbHVlIjoidzhXZEZ1dXAzNWZrY3l2RWtJdlZtcE1wNkRQZGJ0eWd5RkN4Mnl1ZmN6RT0iLCJtYWMiOiIwOGEyZDIyNGQyZTI5NWQ1ZDdiNjAxYjdhMTc5MTlhZmYzYWNjOTgwODZmZGEwZWIwY2I3ZDg2YmJmM2Q1ZjhjIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$1zpDQzaQJesO5FrLhAum1OF/lalhk8LlVkEEPHpMp02ju8xfEywCm	2026-12-14 18:49:52	\N	1	1	\N	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	KF	Approver	\N	\N	Kalakshetra Foundation (KF)	\N	\N	\N	\N	f	9	0	\N	\N	\N	\N	\N	5746ab9ef241acc4eb728a8d74ff981eee7941bf4f5ca545c5b31315fe490ed3	\N	\N	\N	\N	\N	\N
+1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	eyJpdiI6IjdIbXhVY1pJSWNOdnlIeTdROUZaWnc9PSIsInZhbHVlIjoiL3gycEF4cDcxZkpvK3cvQ2swaEtsTFFzVzFTb2hpbFh0TGtoS21CMHVEcz0iLCJtYWMiOiI0MDBmMjdkZWY3NmQ2Nzk0ODk2Y2MxNDEwNjNkZjM3Y2FkZjE4MjIzYTdhZTkwYTY5ZTQzYjQ5N2MzYjk4Y2E1IiwidGFnIjoiIn0=	eyJpdiI6ImNQdkpUbmlvVHBFdmNnOUZuMVRSV2c9PSIsInZhbHVlIjoiMCtlZU1MRDIvTWYvbjkrTWh4dXhXdz09IiwibWFjIjoiN2I5OGVjOWZmMmQ2NjQzNDRhNzg1YmRhODg4NjMzYjRlZGU2MWRkYjgzZDRmY2ExYjBlYjdlYTY3ZjZkOGNhMyIsInRhZyI6IiJ9	eyJpdiI6IjVOTTArbUZBdzdSVlpoOG9FYzRJdGc9PSIsInZhbHVlIjoidWFCMVhuRy90TGxoRlhhWG1iaDl6dz09IiwibWFjIjoiMTA5Yzc5ODNhZGE5Y2ZmYmNhMTU5M2YyNDE1YTFlZDExY2VhYjBhN2JmNWFiYTE0ZjRlMjA1MDcxNjg3M2Y0MiIsInRhZyI6IiJ9	eyJpdiI6InB1TGgwc21HYUF6RmRjWGlnQ01mcEE9PSIsInZhbHVlIjoiS05KR2tUN0dzV2FlZzk4VkxmVFh5UT09IiwibWFjIjoiYjU0MzMyM2E0ZWFhNzE2MTU0ZDE5MzA3NDk1MjcwZjk2OGM5MDE5MmY2NjFhMGUyNTQzYjM3ZWY4MDIzMmJjZCIsInRhZyI6IiJ9	Designation	eyJpdiI6IlBTYW0vWWlnZTh1V1pkMUd2bW9oSkE9PSIsInZhbHVlIjoiWUZORnRHUzRxRWNjQjVuekZhWVRGam5zcGFPREF3SUg5R0NtUEpLRUcveExPeWgyaTRpY0IwN2VXRnRBVHNGVyIsIm1hYyI6ImVmMzVlYzcyMWZkMjYzYTQwNzdmZmI2OTdlZGIwZmI1MTVjMmMzZDk3NTZlMzIyNjkzMzM4N2U0MGRjYzc5MWUiLCJ0YWciOiIifQ==	110001	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-22 11:01:06	\N	1	2025-12-23 05:29:08	2026-12-22 11:01:06	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	4b5a396894c778da61f19ee6faaa53a98a4f1bc3c4d4f140ae13cd7ec7e44c68	feff8f16a021e20b35dea981f8367e3a24106ad670671cb8f5fa1ec57f22b9e3	\N	\N	\N	\N	\N
 \.
 
 
@@ -8584,7 +8558,7 @@ SELECT pg_catalog.setval('public.account_status_histories_id_seq', 30, true);
 -- Name: activity_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.activity_logs_id_seq', 120, true);
+SELECT pg_catalog.setval('public.activity_logs_id_seq', 137, true);
 
 
 --
@@ -8633,7 +8607,7 @@ SELECT pg_catalog.setval('public.art_institution_types_id_seq', 12, true);
 -- Name: art_languages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.art_languages_id_seq', 79, true);
+SELECT pg_catalog.setval('public.art_languages_id_seq', 87, true);
 
 
 --
@@ -8738,14 +8712,14 @@ SELECT pg_catalog.setval('public.artist_status_histories_id_seq', 32, true);
 -- Name: assets_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.assets_id_seq', 58, true);
+SELECT pg_catalog.setval('public.assets_id_seq', 59, true);
 
 
 --
 -- Name: banners_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.banners_id_seq', 15, true);
+SELECT pg_catalog.setval('public.banners_id_seq', 16, true);
 
 
 --
@@ -8794,7 +8768,7 @@ SELECT pg_catalog.setval('public.countries_id_seq', 251, false);
 -- Name: data_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.data_requests_id_seq', 8, true);
+SELECT pg_catalog.setval('public.data_requests_id_seq', 9, true);
 
 
 --
@@ -8815,7 +8789,7 @@ SELECT pg_catalog.setval('public.documents_id_seq', 13, false);
 -- Name: email_otps_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.email_otps_id_seq', 91, true);
+SELECT pg_catalog.setval('public.email_otps_id_seq', 94, true);
 
 
 --
@@ -8871,7 +8845,7 @@ SELECT pg_catalog.setval('public.institution_types_id_seq', 7, false);
 -- Name: login_histories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.login_histories_id_seq', 479, true);
+SELECT pg_catalog.setval('public.login_histories_id_seq', 481, true);
 
 
 --
@@ -8892,7 +8866,7 @@ SELECT pg_catalog.setval('public.message_templates_id_seq', 94, true);
 -- Name: migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.migrations_id_seq', 91, true);
+SELECT pg_catalog.setval('public.migrations_id_seq', 94, true);
 
 
 --
@@ -8906,7 +8880,7 @@ SELECT pg_catalog.setval('public.ministers_id_seq', 4, false);
 -- Name: mobile_otps_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.mobile_otps_id_seq', 32, true);
+SELECT pg_catalog.setval('public.mobile_otps_id_seq', 33, true);
 
 
 --
@@ -8976,7 +8950,7 @@ SELECT pg_catalog.setval('public.schemes_id_seq', 1, false);
 -- Name: site_visits_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.site_visits_id_seq', 90, true);
+SELECT pg_catalog.setval('public.site_visits_id_seq', 94, true);
 
 
 --
@@ -9004,7 +8978,7 @@ SELECT pg_catalog.setval('public.user_consents_id_seq', 14, true);
 -- Name: user_notifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.user_notifications_id_seq', 255, true);
+SELECT pg_catalog.setval('public.user_notifications_id_seq', 259, true);
 
 
 --
@@ -10726,5 +10700,5 @@ ALTER TABLE ONLY public.zcc_transfers
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 3iKpJCGreIcWvLGCgkiPcjvjdH7EI5N6uGJRJzgqaFjVxF6iX4J8tdp6HOZhRaC
+\unrestrict Uf0JPdGdrFvP4bztuN4zh1t1TPhFTcbHZhK2dMgTNT53toe2jcqfGxzk2TxwLXF
 

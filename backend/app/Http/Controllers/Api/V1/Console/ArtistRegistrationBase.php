@@ -312,7 +312,7 @@ protected function artistList(array $filters, int $perPage = 15)
 
         $languageQuery = DB::table('art_languages')->where('status', 1);
         if (Schema::hasColumn('art_languages', 'country_id')) $languageQuery->where('country_id', $countryId);
-        $languages = $languageQuery->orderBy('name')->get(['id', 'name']);
+        $languages = $languageQuery->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
 
         $awardQuery = DB::table('art_award_masters')->where('status', 1);
         if (Schema::hasColumn('art_award_masters', 'country_id')) $awardQuery->where('country_id', $countryId);
@@ -673,7 +673,7 @@ protected function artistList(array $filters, int $perPage = 15)
             ? DB::table('art_languages')->whereIn('id', $languageIds)->pluck('name')
             : collect();
         $spokenIds = array_filter(explode(',', (string) ($individual->spoken_language_id ?? '')));
-        $spokenLanguages = $spokenIds ? DB::table('art_languages')->whereIn('id', $spokenIds)->orderBy('name')->pluck('name') : collect();
+        $spokenLanguages = $spokenIds ? DB::table('art_languages')->whereIn('id', $spokenIds)->orderBy('sort_order')->orderBy('name')->pluck('name') : collect();
         // Latest rejection reason for every registration type.
         $rejectionReason = DB::table('artist_status_histories')
             ->where('user_id', $artist->id)

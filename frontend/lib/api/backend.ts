@@ -19,7 +19,20 @@ type BackendInit = {
   search?: string;
   /** Visitor's IP (lib/api/client-ip.ts), sent as X-Forwarded-For so Laravel's per-IP limits apply per visitor. */
   clientIp?: string;
+  /** Give up after this many milliseconds and return the 503 envelope. No limit when left out. */
+  timeoutMs?: number;
 };
+
+/**
+ * Time limit for "use cache" calls. `next build` stops when filling a cache takes
+ * about 50 seconds, so a slow or unreachable API must give up well before that.
+ */
+const CACHED_FETCH_TIMEOUT_MS = 15_000;
+
+/** backendFetch for "use cache" functions: same result, with CACHED_FETCH_TIMEOUT_MS. */
+export function cachedBackendFetch<T = unknown>(path: string, init: BackendInit = {}): Promise<BackendResult<T>> {
+  return backendFetch<T>(path, { timeoutMs: CACHED_FETCH_TIMEOUT_MS, ...init });
+}
 
 function failure(status: number, message: string, code: string): BackendResult<never> {
   const body: ApiFailure = { success: false, message, code };
@@ -52,12 +65,18 @@ export async function backendFetch<T = unknown>(path: string, init: BackendInit 
       body,
       cache: "no-store",
       redirect: "manual",
+      signal: init.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
     });
   } catch {
     return failure(503, "The server is unreachable. Please try again shortly.", "backend_unreachable");
   }
 
-  const text = await res.text();
+  let text: string;
+  try {
+    text = await res.text();
+  } catch {
+    return failure(503, "The server is unreachable. Please try again shortly.", "backend_unreachable");
+  }
   try {
     const json = JSON.parse(text);
     if (json && typeof json === "object" && "success" in json) return { status: res.status, body: json };

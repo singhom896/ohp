@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Collapse } from "bootstrap";
 import { megaLinkInfo, type NavItem, type NavLink } from "@/lib/data/site-navigation";
 import AuthActions from "@/components/site/AuthActions";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { SITE_NAME, SITE_TAGLINE_LINES } from "@/lib/site";
 
 /**
  * Main site navigation.
@@ -134,7 +134,7 @@ export default function Navbar({ items }: { items: NavItem[] }) {
           <Image className="brand-logo" src="/assets/console/oh-mark.png" alt="" width={112} height={122} priority />
           <span className="brand-copy">
             <strong>{SITE_NAME}</strong>
-            <span>{SITE_TAGLINE.toUpperCase()}</span>
+            <span>{SITE_TAGLINE_LINES.map((line, i) => <Fragment key={i}>{i > 0 && <br />}{line}</Fragment>)}</span>
           </span>
         </Link>
 

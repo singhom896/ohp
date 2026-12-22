@@ -98,7 +98,7 @@ header.site-header, header{background:#fff;border-bottom:1px solid #EAE6E0;posit
 .brand{display:flex;align-items:center;gap:10px;min-width:270px}
 .brand-mark{width:42px;height:42px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--wine);font-size:19px}
 .brand-copy strong{display:block;font-family:Georgia,serif;font-size:22px;line-height:1}
-.brand-copy span{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--wine)}
+.brand-copy span{display:block;margin-top:5px;line-height:1.35;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--wine)}
 .main-nav{display:flex;align-items:center;gap:2px;flex:1}
 .nav-item{border:0;background:transparent;padding:11px 10px;border-radius:9px;color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}
 .nav-item:hover,.nav-item.active{background:#FAF3E8;color:var(--wine)}

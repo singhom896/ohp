@@ -103,7 +103,7 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
           <img src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
           <span>
             <strong className="oh-brand-name">{SITE_NAME}</strong>
-            <span className="oh-brand-tag">{SITE_TAGLINE.toUpperCase()}</span>
+            <span className="oh-brand-tag">{SITE_TAGLINE}</span>
           </span>
         </Link>
 

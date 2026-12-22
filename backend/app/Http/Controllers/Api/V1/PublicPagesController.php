@@ -424,7 +424,7 @@ class PublicPagesController extends Controller
             'item' => $this->artistCard($a, $names, DB::table('states')->pluck('StateName', 'id')) + [
                 'about'     => $about,
                 'facts'     => collect($facts)->map(fn ($v, $k) => ['label' => $k, 'value' => (string) $v])->values(),
-                'languages' => $languageIds ? DB::table('art_languages')->whereIn('id', $languageIds)->orderBy('name')->pluck('name') : [],
+                'languages' => $languageIds ? DB::table('art_languages')->whereIn('id', $languageIds)->orderBy('sort_order')->orderBy('name')->pluck('name') : [],
                 'links'     => $links,
                 'social_links' => $socialLinks,
                 'awards'    => $awards,

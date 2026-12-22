@@ -42,6 +42,7 @@ class EmailOtpMail extends Mailable
             'email_change' => config('portal.name').' - Email Change Verification OTP',
             'opportunity_verification' => config('portal.name').' - Verify Contact Email for Your Opportunity',
             'two_step_login' => config('portal.name').' - Login Verification Code',
+            'account_deletion' => config('portal.name').' - Account Deletion Request OTP',
             default => config('portal.name').' - Email Verification',
         };
 

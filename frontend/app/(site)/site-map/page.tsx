@@ -20,6 +20,8 @@ const ACCOUNT: MapLink[] = [
   { label: "Register", href: "/register", external: false },
   { label: "Login", href: "/login", external: false },
   { label: "Forgot Password", href: "/forgot-password", external: false },
+  // Linked from here only (DPDP right to erasure without signing in).
+  { label: "Delete Account", href: "/delete-account", external: false },
 ];
 
 export default function SiteMapPage() {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountDeletionController;
 use App\Http\Controllers\Api\V1\Artist\ArtistApplicationController;
 use App\Http\Controllers\Api\V1\Artist\ArtistProfileController;
 use App\Http\Controllers\Api\V1\Artist\CalendarController;
@@ -120,6 +121,12 @@ Route::prefix('v1')->group(function () {
         Route::post('verify', 'verify')->middleware('throttle:30,1');
         Route::get('unsubscribe', 'unsubscribeInfo')->middleware('throttle:30,1');
         Route::post('unsubscribe', 'unsubscribe')->middleware('throttle:30,1');
+    });
+
+    // DPDP right to erasure without signing in (Next.js /delete-account, linked from the Site Map).
+    Route::prefix('public/delete-account')->controller(AccountDeletionController::class)->group(function () {
+        Route::post('otp', 'sendOtp')->middleware('throttle:6,1');
+        Route::post('/', 'submit')->middleware('throttle:10,1');
     });
 
     // Website visitor counter (footer; no login).

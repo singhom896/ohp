@@ -202,7 +202,7 @@ class PublicController extends MobileController
                     'organisation' => $detail->institution_description ?? null,
                 },
                 'facts' => collect($facts)->map(fn ($v, $k) => ['label' => $k, 'value' => (string) $v])->values(),
-                'languages' => $languageIds ? DB::table('art_languages')->whereIn('id', $languageIds)->orderBy('name')->pluck('name') : [],
+                'languages' => $languageIds ? DB::table('art_languages')->whereIn('id', $languageIds)->orderBy('sort_order')->orderBy('name')->pluck('name') : [],
                 'links' => $links('artist_portfolio_links', 'portfolio_link'),
                 // Platform + handle / link -> clickable URL (a handle becomes the platform's profile URL), as the website.
                 'social_links' => DB::table('artist_social_links')->where('registration_type', $a->role_id)->where('registration_id', $detail->id)

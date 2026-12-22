@@ -7,7 +7,26 @@
 // see backend/config/portal.php.
 
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Opportunity Hub";
-export const SITE_TAGLINE = process.env.NEXT_PUBLIC_SITE_TAGLINE || "For Indian Artists";
+/**
+ * Tagline lines for the header. A <br> in NEXT_PUBLIC_SITE_TAGLINE sets the break;
+ * without one, a tagline longer than 24 characters is split in two at the space
+ * nearest its middle.
+ */
+export const SITE_TAGLINE_LINES = splitTagline(process.env.NEXT_PUBLIC_SITE_TAGLINE || "For Indian Artists");
+
+function splitTagline(text: string): string[] {
+  const lines = text.split(/<br\s*\/?>/i).map((s) => s.trim()).filter(Boolean);
+  if (lines.length !== 1 || lines[0].length <= 24) return lines;
+  const line = lines[0];
+  const middle = line.length / 2;
+  let cut = -1;
+  for (let i = line.indexOf(" "); i !== -1; i = line.indexOf(" ", i + 1)) {
+    if (cut === -1 || Math.abs(i - middle) < Math.abs(cut - middle)) cut = i;
+  }
+  return cut === -1 ? lines : [line.slice(0, cut).trim(), line.slice(cut + 1).trim()];
+}
+/** The tagline on one line, for titles and captions. */
+export const SITE_TAGLINE = SITE_TAGLINE_LINES.join(" ");
 export const MINISTRY_NAME = process.env.NEXT_PUBLIC_MINISTRY_NAME || "Ministry of Culture";
 export const MINISTRY_NAME_HI = process.env.NEXT_PUBLIC_MINISTRY_NAME_HI || "संस्कृति मंत्रालय";
 export const GOVERNMENT_NAME = process.env.NEXT_PUBLIC_GOVERNMENT_NAME || "Government of India";

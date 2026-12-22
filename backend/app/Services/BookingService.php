@@ -67,7 +67,7 @@ class BookingService
             'states'          => DB::table('states')->orderBy('StateName')->get(['id', 'StateName as name']),
             'districts'       => DB::table('districts as d')->join('states as s', 's.StateCode', '=', 'd.StateCode')
                 ->orderBy('d.DistrictName')->get(['d.id', 's.id as state_id', 'd.DistrictName as name']),
-            'languages'       => DB::table('art_languages')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->orderBy('name')->get(['id', 'name']),
+            'languages'       => DB::table('art_languages')->where('country_id', ArtistProfileService::INDIA)->where('status', 1)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'programme_types' => ArtistProfileService::PROGRAMME_TYPES,
             'audience_sizes'  => ArtistProfileService::AUDIENCE_SIZES,
             'artist_types'    => collect(self::ARTIST_TYPES)->map(fn ($l, $v) => ['value' => (string) $v, 'label' => $l])->values(),
