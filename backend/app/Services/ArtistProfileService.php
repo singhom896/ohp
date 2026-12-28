@@ -230,7 +230,7 @@ class ArtistProfileService
         $type = $this->typeFor($user);
         $table = self::TABLES[$type];
         $before = $this->snapshotFor($user);
-        $v = $snapshot['values'];
+        $v = $this->upgradeValues($snapshot['values']);
 
         DB::transaction(function () use ($user, $type, $table, $v, $snapshot, $actorId) {
             DB::table('users')->where('id', $user->id)->update($this->userData($user, $type, $v, $actorId));
@@ -323,20 +323,16 @@ class ArtistProfileService
     /** Percent of the main profile fields filled in. */
     public function completion(array $snapshot): int
     {
-        $v = $snapshot['values'];
+        $v = $this->upgradeValues($snapshot['values']);
         $keys = match ($snapshot['type']) {
-            'individual'   => ['full_name', 'mobile', 'state_id', 'district_id', 'art_form_id', 'subgenre_id', 'biography', 'language_ids', 'portfolio_links', 'dob', 'gender', 'city', 'id_proof_type'],
+            'individual'   => ['full_name', 'mobile', 'state_id', 'district_id', 'art_form_id', 'subgenre_ids', 'biography', 'portfolio_links', 'dob', 'gender', 'city', 'id_proof_type'],
             'group'        => ['group_name', 'group_type_id', 'total_members', 'primary_art_form_id', 'group_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'language_ids', 'portfolio_links', 'id_proof_type'],
             default       => ['institution_name', 'category', 'institution_description', 'full_name', 'designation', 'mobile', 'address', 'state_id', 'district_id', 'hosts_programmes', 'art_form_ids', 'language_ids', 'portfolio_links', 'id_proof_type'],
         };
         // A category without sub-categories (Theatre, Exhibitions...) has no specific art form to fill.
         if ($snapshot['type'] === 'individual' && ! empty($v['art_form_id'])
             && ! DB::table('art_forms')->where('parent_id', (int) $v['art_form_id'])->where('status', 1)->exists()) {
-            $keys = array_values(array_diff($keys, ['subgenre_id']));
-        }
-        // Performance languages are asked of individual artists only for a vocal art form.
-        if ($snapshot['type'] === 'individual' && ! self::isVocalSub($v['subgenre_id'] ?? null)) {
-            $keys = array_values(array_diff($keys, ['language_ids']));
+            $keys = array_values(array_diff($keys, ['subgenre_ids']));
         }
         $filled = count(array_filter($keys, fn ($k) => ! empty($v[$k])));
         $photo = $snapshot['files']['profile_photo'] ?? $snapshot['files']['institution_logo'] ?? null;
@@ -344,13 +340,18 @@ class ArtistProfileService
         return (int) round(100 * ($filled + ($photo ? 1 : 0)) / (count($keys) + 1));
     }
 
-    /** True for a vocal sub category (BookingService::VOCAL_SUB_ART_FORMS): Hindustani / Carnatic Vocal. */
-    public static function isVocalSub(mixed $subgenreId): bool
+    /**
+     * Sub Art Forms of an individual: subgenre_ids, a list of ids and 'other'. Snapshots saved before
+     * multiple sub art forms (pending update requests) and older app builds carry one subgenre_id.
+     */
+    public function upgradeValues(array $v): array
     {
-        $id = (int) $subgenreId;
+        if (! array_key_exists('subgenre_ids', $v) && array_key_exists('subgenre_id', $v)) {
+            $v['subgenre_ids'] = filled($v['subgenre_id']) ? [(string) $v['subgenre_id']] : [];
+        }
+        unset($v['subgenre_id']);
 
-        return $id > 0 && DB::table('art_forms')->where('id', $id)->where('parent_id', '>', 0)
-            ->whereIn(DB::raw('LOWER(TRIM(name))'), BookingService::VOCAL_SUB_ART_FORMS)->exists();
+        return $v;
     }
 
     // =================================================================== comparison
@@ -363,6 +364,8 @@ class ArtistProfileService
     {
         $type = $after['type'] ?? $before['type'];
         $lookups = $this->lookups();
+        $before['values'] = $this->upgradeValues($before['values'] ?? []);
+        $after['values'] = $this->upgradeValues($after['values'] ?? []);
         $rows = [];
         foreach ($this->fieldLabels($type) as $field => [$label, $section]) {
             $b = $this->display($field, $before['values'][$field] ?? null, $before['values'], $lookups);
@@ -422,7 +425,8 @@ class ArtistProfileService
             'district_id'   => (string) ($lk['districts'][(int) $value] ?? ''),
             'zcc_id'        => (string) ($lk['zccs'][(int) $value] ?? ''),
             'art_form_id', 'primary_art_form_id' => (string) ($lk['art_forms'][(int) $value] ?? ''),
-            'subgenre_id'   => $value === 'other' ? 'Other: '.($values['other_subgenre'] ?? '') : (string) ($lk['art_forms'][(int) $value] ?? ''),
+            'subgenre_ids'  => collect((array) $value)->map(fn ($id) => $id === 'other' ? 'Other: '.($values['other_subgenre'] ?? '') : ($lk['art_forms'][(int) $id] ?? null))
+                ->filter()->sort()->implode(', '),
             'other_art_form_ids', 'art_form_ids' => $names($lk['art_forms'], $value),
             'language_ids', 'spoken_language_ids' => $names($lk['languages'], $value),
             'group_type_id' => (string) ($lk['groups'][(int) $value] ?? ''),
@@ -461,16 +465,16 @@ class ArtistProfileService
         return match ($type) {
             'individual' => [
                 'full_name' => ['Full Name', 'Identity'], 'stage_name' => ['Stage Name', 'Identity'], 'dob' => ['Date of Birth', 'Identity'],
-                'gender' => ['Gender', 'Identity'], 'art_form_id' => ['Art Form', 'Profile'], 'subgenre_id' => ['Sub Art Form', 'Profile'],
+                'gender' => ['Gender', 'Identity'], 'art_form_id' => ['Art Form', 'Profile'], 'subgenre_ids' => ['Sub Art Form', 'Profile'],
                 'art_tradition' => ['Art Form Details / Tradition', 'Profile'], 'years_of_practice' => ['Years of Practice', 'Profile'],
                 'teacher_guru' => ['Guru Name', 'Profile'], 'gharana' => ['Gharana', 'Profile'],'spoken_language_ids' => ['Spoken Languages', 'Profile'],
                 'biography' => ['Artist Introduction', 'Profile'], 'institutional_affiliation' => ['Affiliation', 'Profile'],
-            ] + $contact + $common,
+            ] + $contact + array_diff_key($common, ['language_ids' => true]), // no "Languages Used in Performance"
             'group' => [
                 'group_name' => ['Group Name', 'Group'], 'group_type_id' => ['Group Type', 'Group'], 'other_group_type' => ['Other Group Type', 'Group'],
                 'establishment_year' => ['Year of Establishment', 'Group'], 'registration_number' => ['Registration Number', 'Group'],
                 'total_members' => ['Total Members', 'Group'], 'primary_art_form_id' => ['Primary Art Form', 'Group'],
-                'other_art_form_ids' => ['Other Art Forms', 'Group'], 'group_description' => ['Group Description', 'Group'],
+                'other_art_form_ids' => ['Art Forms', 'Group'], 'group_description' => ['Group Description', 'Group'],
                 'full_name' => ['Representative Name', 'Representative'], 'designation' => ['Designation / Role', 'Representative'],
                 'address' => ['Address', 'Contact & Location'],
             ] + $contact + $common,
@@ -535,6 +539,10 @@ class ArtistProfileService
 
         // Details already on record (identity, State / UT, District) cannot be changed: kept as they are.
         $request->merge($this->lockedValues($user));
+        // Older app builds send a single subgenre_id.
+        if ($type === 'individual' && ! $request->has('subgenre_ids') && filled($request->input('subgenre_id'))) {
+            $request->merge(['subgenre_ids' => [(string) $request->input('subgenre_id')]]);
+        }
         $stateCode = DB::table('states')->where('id', $request->integer('state_id'))->value('StateCode');
 
         $rules = [
@@ -599,13 +607,15 @@ class ArtistProfileService
             'awards.*.name.in'      => 'Select an award from the list.',
             'awards.*.certificate.mimes' => 'The certificate must be a PDF file.',
             'awards.*.certificate.max'   => 'The certificate may not be larger than 1 MB.',
-            'other_subgenre.required_if' => 'Enter the name of your art form.',
+            'other_subgenre.required'    => 'Enter the name of your art form.',
+            'subgenre_ids.required'      => 'Select at least one sub art form.',
             'regex'                 => 'The :attribute contains characters that are not allowed.',
             'programme_types.required' => 'Select the types of programmes you host.',
         ];
 
         if ($type === 'individual') {
             $artFormId = $request->integer('art_form_id');
+            unset($rules['language_ids'], $rules['language_ids.*']);
             $rules += [
                 'full_name'       => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::NAME_REGEX],
                 'stage_name'      => ['nullable', 'string', 'max:150'],
@@ -613,17 +623,19 @@ class ArtistProfileService
                 'gender'          => ['nullable', Rule::in(array_keys(genderOptions()))],
                 'art_form_id'     => ['required', 'integer', $topArtForm],
                 // Art forms without sub art forms (e.g. Theatre, Exhibitions) take none.
-                'subgenre_id'     => [Rule::requiredIf(fn () => DB::table('art_forms')->where('parent_id', $artFormId)->where('status', 1)->exists()), 'nullable', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
+                // One or more; 'other' with other_subgenre for one that is not listed.
+                'subgenre_ids'    => [Rule::requiredIf(fn () => DB::table('art_forms')->where('parent_id', $artFormId)->where('status', 1)->exists()), 'nullable', 'array', 'max:20'],
+                'subgenre_ids.*'  => ['distinct', function (string $attr, mixed $value, Closure $fail) use ($artFormId) {
                     if ($value === 'other') {
                         return;
                     }
                     $ok = ctype_digit((string) $value) && DB::table('art_forms')->where('id', (int) $value)
                         ->where('parent_id', $artFormId)->where('status', 1)->exists();
                     if (! $ok) {
-                        $fail('Select a sub art form of the selected art form.');
+                        $fail('Select sub art forms of the selected art form.');
                     }
                 }],
-                'other_subgenre'  => ['nullable', 'required_if:subgenre_id,other', 'string', 'max:150'],
+                'other_subgenre'  => [Rule::requiredIf(fn () => in_array('other', (array) $request->input('subgenre_ids', []), true)), 'nullable', 'string', 'max:150'],
                 'art_tradition'   => ['nullable', 'string', 'max:255'],
                 'years_of_practice' => ['required', 'integer', 'between:0,100'],
                 'teacher_guru'    => ['nullable', 'string', 'max:255', 'regex:'.self::NAME_REGEX],
@@ -741,7 +753,7 @@ class ArtistProfileService
     {
         return [
             'full_name' => 'full name', 'stage_name' => 'stage name', 'dob' => 'date of birth',
-            'art_form_id' => 'art form', 'subgenre_id' => 'sub art form', 'other_subgenre' => 'art form name',
+            'art_form_id' => 'art form', 'subgenre_ids' => 'sub art form', 'subgenre_ids.*' => 'sub art form', 'other_subgenre' => 'art form name',
             'art_tradition' => 'art form details / tradition', 'biography' => 'artist introduction',
             'state_id' => 'State / Union Territory', 'district_id' => 'district', 'city' => 'city / town / village',
             'zcc_id' => 'Zonal Cultural Centre',
@@ -787,8 +799,15 @@ class ArtistProfileService
     /** Same types everywhere: ids as ints, lists sorted for ids, '' for empty text, real booleans. */
     private function normalizeValues(array $v): array
     {
+        $v = $this->upgradeValues($v);
         foreach ($v as $k => $value) {
-            if (in_array($k, self::BOOLEAN_VALUES, true)) {
+            if ($k === 'subgenre_ids') {
+                // ids sorted, then 'other'
+                $items = array_values(array_unique(array_map('strval', (array) $value)));
+                $ids = array_map('intval', array_filter($items, fn ($x) => ctype_digit($x) && (int) $x > 0));
+                sort($ids);
+                $v[$k] = array_merge(array_map('strval', $ids), in_array('other', $items, true) ? ['other'] : []);
+            } elseif (in_array($k, self::BOOLEAN_VALUES, true)) {
                 $v[$k] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
             } elseif (in_array($k, ['language_ids', 'spoken_language_ids', 'other_art_form_ids', 'art_form_ids'], true)) {
                 $ids = array_values(array_unique(array_map('intval', (array) $value)));
@@ -847,7 +866,10 @@ class ArtistProfileService
                 'dob'               => $user->dob ? substr((string) $user->dob, 0, 10) : '',
                 'gender'            => $user->gender !== null ? (string) $user->gender : '',
                 'art_form_id'       => isset($detail->art_form_id) ? (string) $detail->art_form_id : '',
-                'subgenre_id'       => isset($detail->subgenre_id) ? (string) $detail->subgenre_id : (! empty($detail->other_subgenre) ? 'other' : ''),
+                'subgenre_ids'      => array_merge(
+                    array_map('strval', $ids(($detail->subgenre_ids ?? null) ?: ($detail->subgenre_id ?? null))),
+                    ! empty($detail->other_subgenre) ? ['other'] : [],
+                ),
                 'other_subgenre'    => (string) ($detail->other_subgenre ?? ''),
                 'art_tradition'     => (string) ($detail->art_tradition ?? ''),
                 'years_of_practice' => isset($detail->years_of_practice) ? (string) $detail->years_of_practice : '',
@@ -965,17 +987,18 @@ class ArtistProfileService
         }
 
         if ($type === 'individual') {
-            $other = ($v['subgenre_id'] ?? '') === 'other';
+            $subs = (array) ($v['subgenre_ids'] ?? []);
+            $other = in_array('other', $subs, true);
+            $subIds = array_values(array_filter(array_map('intval', $subs)));
 
             return $uploads + [
                 'stage_name'        => $blank($v['stage_name']),
                 'art_form_id'       => (int) $v['art_form_id'] ?: null,
-                'subgenre_id'       => $other ? null : ((int) ($v['subgenre_id'] ?? 0) ?: null),
+                'subgenre_id'       => $subIds[0] ?? null, // first one, for single-value readers
+                'subgenre_ids'      => $csv($subIds),
                 'other_subgenre'    => $other ? $blank($v['other_subgenre']) : null,
                 'art_tradition'     => $blank($v['art_tradition']),
                 'years_of_practice' => $v['years_of_practice'] !== '' ? (int) $v['years_of_practice'] : null,
-                // Only a vocal art form (Hindustani / Carnatic Vocal) records performance languages.
-                'language_id'       => self::isVocalSub($v['subgenre_id'] ?? null) ? $csv($v['language_ids']) : null,
                 'teacher_guru'      => $blank($v['teacher_guru'] ?? null),
                 'gharana'           => $blank($v['gharana'] ?? null),
                 'spoken_language_id' => $csv($v['spoken_language_ids'] ?? []),

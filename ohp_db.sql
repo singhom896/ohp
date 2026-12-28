@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Uf0JPdGdrFvP4bztuN4zh1t1TPhFTcbHZhK2dMgTNT53toe2jcqfGxzk2TxwLXF
+\restrict 5X2sICGeKaobg4hZsGcpywxbDSw6fneF4KC4aUzznAyLsPqJhKopwMwidSW5yo3
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -926,7 +926,8 @@ CREATE TABLE public.artist_registrations (
     declaration_accepted_at timestamp(0) without time zone,
     id_proof_type character varying(30),
     spoken_language_id character varying(500),
-    gharana character varying(255)
+    gharana character varying(255),
+    subgenre_ids character varying(500)
 );
 
 
@@ -3269,6 +3270,16 @@ COPY public.account_status_histories (id, user_id, action, old_status, new_statu
 18	141	restored	revoked	active	\N	\N	1	1	2026-12-18 15:02:44
 29	114	suspended	active	suspended	Testing	\N	155	12	2026-12-18 16:56:53
 30	114	reinstated	suspended	active	\N	\N	155	12	2026-12-18 16:57:14
+31	150	suspended	active	suspended	Testing	\N	128	8	2026-12-23 18:04:02
+32	150	reinstated	suspended	active	\N	\N	128	8	2026-12-23 18:08:51
+33	150	suspended	active	suspended	adsds	\N	128	8	2026-12-23 18:09:07
+34	150	reinstated	suspended	active	\N	\N	128	8	2026-12-23 18:11:18
+35	150	suspended	active	suspended	sdfsd	\N	1	1	2026-12-23 18:11:45
+36	150	reinstated	suspended	active	\N	\N	1	1	2026-12-23 18:11:52
+37	150	suspended	active	suspended	gh	\N	128	8	2026-12-23 18:16:50
+38	150	reinstated	suspended	active	\N	\N	128	8	2026-12-23 18:17:27
+39	145	suspended	active	suspended	Suspend Testing	\N	128	8	2026-12-23 18:18:32
+40	145	reinstated	suspended	active	\N	\N	1	1	2026-12-24 16:02:15
 \.
 
 
@@ -3302,6 +3313,11 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 133	1	1	updated	banners	10	Updated banners #10	{"client": "web", "fields": ["title", "ordering", "status"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:12:09
 134	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:12:16
 135	1	1	updated	banners	8	Updated banners #8 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:12:21
+138	128	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	192.168.56.1	node	2026-12-23 10:30:49
+143	103	7	created	artist/group-members	\N	Created artist › group members	{"client": "web", "fields": ["regno", "member_role"], "status": 201}	POST	/api/v1/artist/group-members	10.18.97.186	node	2026-12-23 12:46:58
+144	103	7	created	artist/group-members	\N	Created artist › group members	{"client": "web", "fields": ["regno", "member_role"], "status": 201}	POST	/api/v1/artist/group-members	10.18.97.186	node	2026-12-23 12:47:05
+145	145	5	updated	privacy	\N	Updated privacy (directory)	{"client": "web", "fields": ["enabled"], "status": 200}	POST	/api/v1/privacy/directory	::1	node	2026-12-23 12:49:28
+146	145	5	updated	privacy	\N	Updated privacy (directory)	{"client": "web", "fields": ["enabled"], "status": 200}	POST	/api/v1/privacy/directory	::1	node	2026-12-23 12:49:37
 92	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:56:55
 93	155	12	reinstated	account-status	114	Reinstated the account #114	{"role": 11}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-18 16:57:14
 98	1	1	updated	message-templates	8	Updated message templates #8	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	PUT	/api/v1/message-templates/{id}	127.0.0.1	Symfony	2026-12-21 15:28:34
@@ -3312,6 +3328,7 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 122	1	1	updated	masters/artist-languages	2	Updated masters › artist languages #2	{"client": "web", "fields": ["country_id", "name", "iso_code", "status", "id", "created_at", "updated_at", "sort_order"], "status": 200}	POST	/api/v1/masters/artist-languages/{id}	192.168.56.1	node	2026-12-22 11:14:07
 136	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:53:48
 137	1	1	updated	banners	8	Updated banners #8 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:54:05
+139	128	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	192.168.56.1	node	2026-12-23 11:47:24
 43	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:38
 44	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:43
 45	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:25:46
@@ -3325,6 +3342,16 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 62	1	1	restored	account-status	141	Restored the account #141	{"role": 5}	POST	/api/v1/account-status/{id}	192.168.56.1	node	2026-12-18 15:02:44
 67	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-18 16:05:48
 68	128	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:07:04
+147	145	5	updated	artist/opportunities	25	Updated artist › opportunities #25 (feedback)	{"client": "web", "fields": ["performed", "rating", "feedback"], "status": 200}	POST	/api/v1/artist/opportunities/{id}/feedback	::1	node	2026-12-23 12:53:00
+148	145	5	updated	privacy	\N	Updated privacy (requests)	{"client": "web", "fields": ["type", "confirm"], "status": 201}	POST	/api/v1/privacy/requests	::1	node	2026-12-23 12:55:32
+149	1	1	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 12:56:59
+150	1	1	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 12:57:35
+152	128	8	viewed	data-requests	10	Viewed data requests #10	{"client": "web", "status": 200}	GET	/api/v1/data-requests/{id}	192.168.56.1	node	2026-12-23 12:59:43
+153	128	8	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 13:00:30
+159	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:09:28
+160	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:09:56
+161	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:09:58
+162	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:10:00
 49	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:35:45
 50	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-18 14:36:05
 51	128	8	viewed	artists	148	Viewed artists #148	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-18 14:50:46
@@ -3344,6 +3371,18 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 112	1	1	updated	message-templates	2	Updated message templates #2 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 15:48:16
 116	1	1	updated	message-templates	27	Updated message templates #27 (preview)	{"client": "web", "fields": ["subject", "body", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-21 16:17:07
 126	1	1	updated	banners	7	Updated banners #7 (status)	{"client": "web", "fields": ["status"], "status": 200}	PATCH	/api/v1/banners/{id}/status	192.168.56.1	node	2026-12-22 16:00:00
+140	103	7	created	artist/profile	\N	Created artist › profile	{"client": "web", "fields": ["full_name", "mobile", "state_id", "district_id", "city", "pincode", "language_ids", "id_proof_type", "declaration", "privacy", "designation", "address", "institution_name", "category", "sub_category", "establishment_year", "website", "institution_description", "hosts_programmes", "programme_types", "authorisation", "social_links", "action", "identity_document"], "status": 200}	POST	/api/v1/artist/profile	10.18.97.186	node	2026-12-23 12:26:45
+151	128	8	viewed	artists	146	Viewed artists #146	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 12:58:55
+154	145	5	updated	privacy	10	Updated privacy #10 (withdraw)	{"client": "web", "status": 200}	POST	/api/v1/privacy/requests/{id}/withdraw	::1	node	2026-12-23 13:01:22
+163	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:10:05
+171	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:31
+172	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:33
+173	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:36
+174	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:52
+175	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:55
+176	128	8	viewed	profile-updates	26	Viewed profile updates #26	{"client": "web", "status": 200}	GET	/api/v1/profile-updates/{id}	10.18.97.186	node	2026-12-23 18:02:44
+177	128	8	updated	profile-updates	26	Updated profile updates #26 (decision)	{"client": "web", "fields": ["decision", "remarks"], "status": 200}	POST	/api/v1/profile-updates/{id}/decision	10.18.97.186	node	2026-12-23 18:02:53
+178	128	8	viewed	profile-updates	26	Viewed profile updates #26	{"client": "web", "status": 200}	GET	/api/v1/profile-updates/{id}	10.18.97.186	node	2026-12-23 18:02:55
 52	1	1	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-18 14:55:43
 54	128	8	suspended	account-status	145	Suspended the account #145	{"role": 5, "reason": "sdfsdf"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-18 14:58:11
 58	128	8	viewed	artists	141	Viewed artists #141	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-18 15:01:19
@@ -3358,11 +3397,66 @@ COPY public.activity_logs (id, user_id, role, event, area, subject_id, descripti
 128	1	1	updated	banners	7	Updated banners #7	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:09:39
 129	1	1	updated	banners	8	Updated banners #8	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 200}	POST	/api/v1/banners/{id}	192.168.56.1	node	2026-12-22 16:10:06
 132	1	1	created	banners	\N	Created banners	{"client": "web", "fields": ["title", "ordering", "status", "file"], "status": 201}	POST	/api/v1/banners	192.168.56.1	node	2026-12-22 16:11:41
+141	103	7	created	artist/group-members	\N	Created artist › group members	{"client": "web", "fields": ["regno", "member_role"], "status": 201}	POST	/api/v1/artist/group-members	10.18.97.186	node	2026-12-23 12:31:25
+142	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 12:44:04
+155	1	1	updated	message-templates	83	Updated message templates #83 (preview)	{"client": "web", "fields": ["body", "dlt_template_id", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-23 14:46:02
 81	155	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:41:16
 83	155	8	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:45:32
 84	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:45:56
 85	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:46:32
+156	1	1	updated	message-templates	82	Updated message templates #82 (preview)	{"client": "web", "fields": ["body", "dlt_template_id", "active"], "status": 200}	POST	/api/v1/message-templates/{id}/preview	192.168.56.1	node	2026-12-23 14:50:17
+157	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 14:51:49
+158	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:00:52
 89	155	12	viewed	engagement-partners	114	Viewed engagement partners #114	{"client": "web", "status": 200}	GET	/api/v1/engagement-partners/{id}	10.18.97.186	node	2026-12-18 16:47:31
+164	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:10:56
+165	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:11:04
+166	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:11:08
+167	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:11:18
+168	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:11:51
+169	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:12
+170	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-23 15:12:17
+179	128	8	viewed	profile-updates	27	Viewed profile updates #27	{"client": "web", "status": 200}	GET	/api/v1/profile-updates/{id}	10.18.97.186	node	2026-12-23 18:03:07
+180	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:03:31
+181	128	8	suspended	account-status	150	Suspended the account #150	{"role": 6, "reason": "Testing"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:04:02
+182	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:06:17
+183	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:08:28
+184	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:08:42
+185	128	8	reinstated	account-status	150	Reinstated the account #150	{"role": 6}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:08:51
+186	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:08:53
+187	128	8	suspended	account-status	150	Suspended the account #150	{"role": 6, "reason": "adsds"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:09:07
+188	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:09:51
+189	128	8	reinstated	account-status	150	Reinstated the account #150	{"role": 6}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:11:18
+190	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:11:24
+191	1	1	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 18:11:37
+192	1	1	suspended	account-status	150	Suspended the account #150	{"role": 6, "reason": "sdfsd"}	POST	/api/v1/account-status/{id}	192.168.56.1	node	2026-12-23 18:11:45
+193	1	1	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 18:11:48
+194	1	1	reinstated	account-status	150	Reinstated the account #150	{"role": 6}	POST	/api/v1/account-status/{id}	192.168.56.1	node	2026-12-23 18:11:52
+195	1	1	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-23 18:11:54
+196	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:16:17
+197	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:16:43
+198	128	8	suspended	account-status	150	Suspended the account #150	{"role": 6, "reason": "gh"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:16:50
+199	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:16:51
+200	128	8	reinstated	account-status	150	Reinstated the account #150	{"role": 6}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:17:27
+201	128	8	viewed	artists	150	Viewed artists #150	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:17:30
+202	128	8	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:17:59
+204	128	8	suspended	account-status	145	Suspended the account #145	{"role": 5, "reason": "Suspend Testing"}	POST	/api/v1/account-status/{id}	10.18.97.186	node	2026-12-23 18:18:32
+205	128	8	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	10.18.97.186	node	2026-12-23 18:18:35
+206	145	5	updated	privacy	\N	Updated privacy (directory)	{"client": "web", "fields": ["enabled"], "status": 200}	POST	/api/v1/privacy/directory	::1	node	2026-12-23 18:20:50
+207	145	5	updated	privacy	\N	Updated privacy (directory)	{"client": "web", "fields": ["enabled"], "status": 200}	POST	/api/v1/privacy/directory	::1	node	2026-12-23 18:20:53
+208	1	1	updated	content	44	Updated content #44	{"client": "web", "fields": ["title", "menu", "cktext", "status", "id"], "status": 200}	POST	/api/v1/content/{id}	192.168.56.1	node	2026-12-24 13:00:41
+209	1	1	updated	content	47	Updated content #47	{"client": "web", "fields": ["title", "menu", "cktext", "status", "id"], "status": 200}	POST	/api/v1/content/{id}	192.168.56.1	node	2026-12-24 13:03:14
+210	1	1	updated	content	45	Updated content #45	{"client": "web", "fields": ["title", "menu", "cktext", "status", "id"], "status": 200}	POST	/api/v1/content/{id}	192.168.56.1	node	2026-12-24 13:08:31
+211	1	1	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-24 16:02:10
+212	1	1	reinstated	account-status	145	Reinstated the account #145	{"role": 5}	POST	/api/v1/account-status/{id}	192.168.56.1	node	2026-12-24 16:02:15
+213	1	1	viewed	artists	145	Viewed artists #145	{"client": "web", "status": 200}	GET	/api/v1/artists/{id}	192.168.56.1	node	2026-12-24 16:02:16
+214	145	5	created	artist/profile	\N	Created artist › profile	{"client": "web", "fields": ["full_name", "mobile", "state_id", "district_id", "city", "pincode", "id_proof_type", "public_profile", "declaration", "privacy", "stage_name", "art_form_id", "subgenre_ids", "years_of_practice", "spoken_language_ids", "biography", "social_links", "action"], "status": 200}	POST	/api/v1/artist/profile	::1	node	2026-12-24 16:02:35
+215	1	1	viewed	profile-updates	28	Viewed profile updates #28	{"client": "web", "status": 200}	GET	/api/v1/profile-updates/{id}	192.168.56.1	node	2026-12-24 16:10:13
+216	1	1	updated	profile-updates	28	Updated profile updates #28 (decision)	{"client": "web", "fields": ["decision", "remarks"], "status": 200}	POST	/api/v1/profile-updates/{id}/decision	192.168.56.1	node	2026-12-24 16:10:19
+217	1	1	viewed	profile-updates	28	Viewed profile updates #28	{"client": "web", "status": 200}	GET	/api/v1/profile-updates/{id}	192.168.56.1	node	2026-12-24 16:10:21
+218	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-24 16:11:30
+219	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-24 16:11:44
+220	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-24 16:11:56
+221	1	1	updated	permissions	\N	Updated permissions	{"client": "web", "fields": ["role_id", "module_id", "permission", "status"], "status": 200}	PATCH	/api/v1/permissions	192.168.56.1	node	2026-12-24 16:12:26
 \.
 
 
@@ -3426,611 +3520,1323 @@ COPY public.art_centres (id, name, centre_type, state_id, district_id, city, add
 --
 
 COPY public.art_forms (id, parent_id, country_id, name, description, status, created_at, updated_at, sort_order) FROM stdin;
-91	0	104	Exhibitions	Curated exhibitions.	0	2026-11-28 18:09:02	2026-11-28 20:13:35	70
-69	59	104	Yakshgana	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	100
-72	71	104	Hindustani Vocal	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	10
-73	71	104	Hindustani Instrumental	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	20
-75	71	104	Carnatic Instrumental	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	40
-77	76	104	Thumri/Dadra/Kajri, Ghazal, Geet, Bhajan, Sufi etc.	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	10
-79	76	104	Devotional	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	30
-81	76	104	Fusion/Jugalbandi/Talvadhya	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	50
-82	76	104	Orchestra/Choral	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	60
-83	76	104	Rock Band/Jazz	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	70
-84	76	104	Others	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	80
-87	86	104	Folk Music	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	10
-89	86	104	Folk Theatre/Nautanki	\N	1	2026-11-28 18:09:02	2026-11-28 18:09:02	30
-59	0	104	Classical & Traditional Dance	Indian classical and traditional dance forms.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	1
-62	59	104	Bharatanatyam	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	1
-67	59	104	Chhau	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	2
-92	59	104	Gotipua	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-93	59	104	Goudiya Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-60	59	104	Kathak	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	5
-64	59	104	Kathakali	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	6
-94	59	104	Kharswan Chhau	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-95	59	104	Kittiyattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-63	59	104	Kuchipudi	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	9
-96	59	104	Mahari	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-97	59	104	Manbhum Chhau	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-65	59	104	Manipuri	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	12
-98	59	104	Manthrankam & Nangiarkoothu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-99	59	104	Mayurbhanj Chhau	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	14
-66	59	104	Mohiniyattam	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	15
-61	59	104	Odissi	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	16
-100	59	104	Ottan Thullal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	17
-101	59	104	Purulia Chhau	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	18
-68	59	104	Sattriya	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	19
-102	59	104	Seraikella Chhau	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	20
-71	0	104	Classical Music	Hindustani and Carnatic classical music, vocal and instrumental.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	2
-74	71	104	Carnatic Vocal	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	1
-103	71	104	Classical Music	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-104	71	104	Classical Vocal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-105	71	104	Dhurpad vocal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-106	71	104	Flute	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-107	71	104	Jal Tarang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-108	71	104	Mirudhangam concert	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-109	71	104	Sarod Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-110	71	104	Satriya Sangit	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-111	71	104	Sitar Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-112	71	104	Tabla Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-113	71	104	Tala Vag Kachehri	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	12
-114	71	104	Veena Recital	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-115	71	104	Violin Recital	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	14
-86	0	104	Folk Art	Folk music, dance, theatre and puppetry traditions.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	3
-116	86	104	Aalah Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-117	86	104	Aalha Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-118	86	104	Adiwasi Gair Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-119	86	104	Alkup Gaan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-120	86	104	Angi Ger	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-121	86	104	Animal Mask Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-122	86	104	Ashtijam Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-123	86	104	Awadh Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-124	86	104	Awadhi Folk Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-125	86	104	Awadhi Lokgeet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-126	86	104	Badai Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-127	86	104	Badhai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	12
-128	86	104	Badhai / Norta Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-129	86	104	Bagarumba	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	14
-130	86	104	Baghali Geet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	15
-131	86	104	Bagheli Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	16
-132	86	104	Bahrupiya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	17
-133	86	104	Baiga Karma (M.P)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	18
-134	86	104	BAJASHAL (ODISHA)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	19
-135	86	104	Balti	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	20
-136	86	104	Bamrasiya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	21
-137	86	104	Banch Nagma	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	22
-138	86	104	Band and Bommai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	23
-139	86	104	Banjara Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	24
-140	86	104	Bansuri Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	25
-141	86	104	Bardoi shikala	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	26
-142	86	104	Baredi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	27
-143	86	104	Baredi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	28
-144	86	104	Bathukamma	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	29
-145	86	104	Bazigar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	30
-146	86	104	Beda Rass	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	31
-147	86	104	Been Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	32
-148	86	104	Been-Jogi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	33
-149	86	104	Beesu Kamsale	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	34
-150	86	104	Bengal Folk dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	35
-151	86	104	Bengali Folk	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	36
-152	86	104	Bhag & Ghoomer	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	37
-153	86	104	Bhand Pather – Folk Theatre	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	38
-154	86	104	Bhandiya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	39
-155	86	104	Bhangra	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	40
-156	86	104	Bhangra & Gidha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	41
-157	86	104	Bhangra, Jindua	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	42
-158	86	104	Bhapang Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	43
-159	86	104	Bharalta Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	44
-160	86	104	Bharat Milap Bundeli Ramayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	45
-161	86	104	Bharatalila	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	46
-162	86	104	Bharud Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	47
-163	86	104	Bharudh	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	48
-164	86	104	Bhavai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	49
-165	86	104	Bhavai Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	50
-166	86	104	Bhojpuri	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	51
-167	86	104	Bhojpuri Lokgeet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	52
-168	86	104	Bhovada Mask Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	53
-169	86	104	Bhutiya Janjatiya Lok Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	54
-170	86	104	Bihar ki Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	55
-171	86	104	Bihu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	56
-172	86	104	Birha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	57
-173	86	104	Bommai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	58
-174	86	104	Bommalattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	59
-175	86	104	Bonalu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	60
-176	86	104	Bonalu Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	61
-177	86	104	Bordhulia	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	62
-178	86	104	Boro/ Dausari Delai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	63
-179	86	104	Bou Nach (WEST BENGAL)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	64
-180	86	104	Budiyat	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	65
-181	86	104	Bundeli Folk Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	66
-182	86	104	Bundelkhandi Lokgayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	67
-183	86	104	Buttabommulu and Puliveshalu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	68
-184	86	104	Chadheya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	69
-185	86	104	Chadheya Nata	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	70
-186	86	104	Chaiti Utsav Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	71
-187	86	104	Chakhesang Chele Pheta	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	72
-188	86	104	Chakrati Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	73
-189	86	104	Chakri	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	74
-190	86	104	Chakri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	75
-191	86	104	Chang Dhamal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	76
-192	86	104	Changai Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	77
-193	86	104	Chapeli Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	78
-194	86	104	Chapeli Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	79
-195	86	104	Chari & Ghoomar Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	80
-196	86	104	Chari Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	81
-197	86	104	Chari, Bhawai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	82
-198	86	104	Chari/ Mangniyar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	83
-199	86	104	Charkula/ Barsane ki Holi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	84
-200	86	104	Chau & Paika Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	85
-201	86	104	Chelipili Combe	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	86
-202	86	104	Chenda Melam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	87
-203	86	104	Cheraw	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	88
-204	86	104	Cheti Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	89
-205	86	104	Chhapeli, Ghasiari, Thadia Choufla	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	90
-206	86	104	Chhatisgarh Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	91
-207	86	104	Chindu Yakshgan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	92
-208	86	104	Cholar Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	93
-209	86	104	Choliya Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	94
-210	86	104	Cholom Jagoi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	95
-211	86	104	Chrew Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	96
-212	86	104	Classical Instrument & Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	97
-213	86	104	Daang Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	98
-214	86	104	Dalkhai dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	99
-215	86	104	Danda Nacha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	100
-216	86	104	Dandiya Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	101
-217	86	104	Dandiya Raas	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	102
-218	86	104	Dangali Dhola Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	103
-219	86	104	Dangari Gaja (M.S)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	104
-220	86	104	Dangi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	105
-221	86	104	Dappu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	106
-222	86	104	Dappu (Ladies)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	107
-223	86	104	Dayra Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	108
-224	86	104	Dedhiya Purvi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	109
-225	86	104	Dediya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	110
-226	86	104	Dediya Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	111
-227	86	104	Dekhani Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	112
-228	86	104	Deosri Delai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	113
-229	86	104	Deru Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	114
-230	86	104	Desert Symphony	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	115
-231	86	104	Devarattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	116
-232	86	104	Devi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	117
-233	86	104	Dhadhi Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	118
-234	86	104	Dhakki Badya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	119
-235	86	104	Dhamal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	120
-236	86	104	Dhamali / Dhambali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	121
-237	86	104	Dhangda Dhangidi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	122
-238	86	104	Dharkari Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	123
-239	86	104	Dhemsa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	124
-240	86	104	Dhimeryai Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	125
-241	86	104	Dhobiya Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	126
-242	86	104	Dhol Tasha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	127
-243	86	104	Dhumpa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	128
-244	86	104	Dimsa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	129
-245	86	104	Diwari	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	130
-246	86	104	Dogri , Kud	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	131
-247	86	104	Dogri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	132
-248	86	104	Dogri Singing	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	133
-249	86	104	Dogri, Jagrana, Pahadi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	134
-250	86	104	Dollu Kunitha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	135
-251	86	104	Dollu Kunitha / Veeragasi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	136
-252	86	104	Domkach Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	137
-253	86	104	Dummy Horse Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	138
-254	86	104	Dummy Horse, Karagam, Kavadi, Oyilattam and Nyandimelam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	139
-255	86	104	Durha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	140
-256	86	104	Fag & Jhumar Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	141
-257	86	104	Farwahi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	142
-258	86	104	Folk Band	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	143
-88	86	104	Folk Dance	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	144
-259	86	104	Folk Dance and songs	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	145
-260	86	104	Folk Instrumental	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	146
-261	86	104	Folk Orchestra of Punjab	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	147
-262	86	104	Folk Singing of Uttarakhand	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	148
-263	86	104	Folk Theatre – Bhagat, Bhantra	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	149
-264	86	104	Folk Theatre – Naqal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	150
-265	86	104	Gaddi Natti	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	151
-266	86	104	Gair Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	152
-267	86	104	Gangor Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	153
-268	86	104	Gangoue Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	154
-269	86	104	Garade Gombe	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	155
-270	86	104	Garagalu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	156
-271	86	104	Garba & Dandiya Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	157
-272	86	104	Garba Dandiya Raas	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	158
-273	86	104	Garba Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	159
-274	86	104	Gargalu / Veernatyam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	160
-275	86	104	Garhwali Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	161
-276	86	104	Gatha Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	162
-277	86	104	Gavri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	163
-278	86	104	Gedi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	164
-279	86	104	Gedi Dance / Kaksar Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	165
-280	86	104	Geetru	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	166
-281	86	104	Ger Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	167
-282	86	104	Ghanta Mrudanga Badya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	168
-283	86	104	Ghanta Murdanga	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	169
-284	86	104	Ghat, Pooja Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	170
-285	86	104	Ghoda Nacha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	171
-286	86	104	Ghode Modni Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	172
-287	86	104	Ghoomar & Bhawai Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	173
-288	86	104	Ghoomar Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	174
-289	86	104	Ghoomar Haryana Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	175
-290	86	104	Ghoomar, Chakri Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	176
-291	86	104	Ghoomar, Phag	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	177
-292	86	104	Ghoomar- Bhavai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	178
-293	86	104	Ghubkudu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	179
-294	86	104	Ghumat Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	180
-295	86	104	Ghumura Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	181
-296	86	104	Giddha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	182
-297	86	104	Gojri Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	183
-298	86	104	Gondhal Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	184
-299	86	104	Goragara Kunitha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	185
-300	86	104	Goria	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	186
-301	86	104	Gour Madiya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	187
-302	86	104	Guduka	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	188
-303	86	104	Gudum Baja	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	189
-304	86	104	Gudumbaaja Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	190
-305	86	104	Gurumulu Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	191
-306	86	104	Gussadi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	192
-307	86	104	Guwalini Dance (Kush Rasbonshi Tribe)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	193
-308	86	104	Halu Vesha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	194
-309	86	104	Harikadhai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	195
-310	86	104	Harul Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	196
-311	86	104	Haryanavi Folk Singing	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	197
-312	86	104	Haryanavi Folk Theatre – Swang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	198
-313	86	104	Himachal Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	199
-314	86	104	Himachali Giddha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	200
-315	86	104	Himachali Lok Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	201
-316	86	104	Hojagiri	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	202
-317	86	104	Holi Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	203
-318	86	104	Irai Nadanam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	204
-319	86	104	Islamic Kolkali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	205
-320	86	104	J&K Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	206
-321	86	104	Jabro, Flower, Sandol	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	207
-322	86	104	Jaghrana	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	208
-323	86	104	Jagran, Jogwa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	209
-324	86	104	Jangam-Jogi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	210
-325	86	104	Jaunsari & Tandi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	211
-326	86	104	Jaunsari, Harul Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	212
-327	86	104	Jhamakra	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	213
-328	86	104	Jharkhand Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	214
-329	86	104	Jhijhia Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	215
-330	86	104	Jhoomar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	216
-331	86	104	Jhumar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	217
-332	86	104	Jikkattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	218
-333	86	104	Jimbalamelam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	219
-334	86	104	Jjat Jatin	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	220
-335	86	104	Jodi Sankha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	221
-336	86	104	Jogathi Niruthya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	222
-337	86	104	Juja Jaja	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	223
-338	86	104	Kaaliyatam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	224
-339	86	104	Kabir Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	225
-340	86	104	Kachhi Ghodi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	226
-341	86	104	Kajari Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	227
-342	86	104	Kajri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	228
-343	86	104	Kajri Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	229
-344	86	104	Kalbelia	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	230
-345	86	104	Kalbelia, Langa/Mangniar Singing	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	231
-346	86	104	Kalibai (Rajasthan)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	232
-347	86	104	Kaliyattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	233
-348	86	104	Kamar Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	234
-349	86	104	Kangda Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	235
-350	86	104	Kangeelu Kunitha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	236
-351	86	104	Kaniyan Koothu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	237
-352	86	104	Karagam, Kavadi, Dummy Horse and Oyilattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	238
-353	86	104	Karanataka Gondholu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	239
-354	86	104	Karma Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	240
-355	86	104	Karsa Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	241
-356	86	104	Kashad Mastieh	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	242
-357	86	104	Kashad –Masti	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	243
-358	86	104	Kashmiri Pandit Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	244
-359	86	104	Kathi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	245
-360	86	104	Kathputali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	246
-361	86	104	Kattaikalattam/ Oyilattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	247
-362	86	104	Kavadi, Pambai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	248
-363	86	104	Keharwa Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	249
-364	86	104	Kerala Natyam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	250
-365	86	104	Kerela Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	251
-366	86	104	Khodia Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	252
-367	86	104	Kinnauri Natti	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	253
-368	86	104	Kinnauri Veena Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	254
-369	86	104	Kodagu Folk Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	255
-370	86	104	Kolattam Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	256
-371	86	104	Koli Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	257
-372	86	104	Kolkali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	258
-373	86	104	Kombu Koya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	259
-374	86	104	Kombu Vadhyam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	260
-375	86	104	Kommu Koya Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	261
-376	86	104	Kuchamani Khayal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	262
-377	86	104	Kud	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	263
-378	86	104	Kui Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	264
-379	86	104	Kumauni Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	265
-380	86	104	Kummati Kali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	266
-381	86	104	Kummi & Kollattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	267
-382	86	104	Kushan Gaan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	268
-383	86	104	Lai Haraoba	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	269
-384	86	104	Lakhey Mask	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	270
-385	86	104	Lal Angi Gair Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	271
-386	86	104	Lambadi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	272
-387	86	104	Lambani	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	273
-388	86	104	Langa Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	274
-389	86	104	Langa Manganihar Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	275
-390	86	104	Langkhun Dance (Tewa Tribe)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	276
-391	86	104	Lanjia Soura Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	277
-392	86	104	Launda Naach	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	278
-393	86	104	Lavani Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	279
-394	86	104	Lawa Tana Dance (Hazong Tribe)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	280
-395	86	104	Lebang Bumani Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	281
-396	86	104	Lezim	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	282
-397	86	104	Lingo Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	283
-398	86	104	Lok Gatha Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	284
-399	86	104	Lok Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	285
-400	86	104	Lok Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	286
-401	86	104	Lok Nritya of Maharashtra (Transgender)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	287
-402	86	104	Loor Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	288
-403	86	104	Luddi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	289
-404	86	104	Maadu Mayil	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	290
-405	86	104	Madhuri / Dhimsa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	291
-406	86	104	Madhya Pradesh Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	292
-407	86	104	Magala Isai	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	293
-408	86	104	Magniyar Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	294
-409	86	104	Magniyar Symphony	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	295
-410	86	104	Maharashtra Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	296
-411	86	104	Mahilla Veeragasi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	297
-412	86	104	Mahusu Nati	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	298
-413	86	104	Maithali Gaan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	299
-414	86	104	Malwai Giddha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	300
-415	86	104	Mamita Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	301
-416	86	104	Mand Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	302
-417	86	104	Manganiyar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	303
-418	86	104	Manipur Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	304
-419	86	104	Mappila Kolkkali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	305
-420	86	104	Marakkal Attam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	306
-421	86	104	Mardana Jhumair	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	307
-422	86	104	Mardani Jumar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	308
-423	86	104	Marfa Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	309
-424	86	104	Margamkali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	310
-425	86	104	Maruni Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	311
-426	86	104	Mashak Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	312
-427	86	104	Mata Nanda Devi Jatra	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	313
-428	86	104	Mathuri &Dhimsa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	314
-429	86	104	Mathuri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	315
-430	86	104	Matki / Panihari	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	316
-431	86	104	Mayur Charkula	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	317
-432	86	104	Mayur Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	318
-433	86	104	Meria Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	319
-434	86	104	Mewasi Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	320
-435	86	104	Mewasi Dance / Rathwa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	321
-436	86	104	Mukho Naach	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	322
-437	86	104	Mundari Jhumar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	323
-438	86	104	Mundari nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	324
-439	86	104	Naal Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	325
-440	86	104	Nachar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	326
-441	86	104	Nad Wadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	327
-442	86	104	Naga War Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	328
-443	86	104	Nagada Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	329
-444	86	104	Nagaland Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	330
-445	86	104	Nagari	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	331
-446	86	104	Nagpuri Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	332
-447	86	104	Nandhikole	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	333
-448	86	104	Nashik Dhol	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	334
-449	86	104	Natua Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	335
-450	86	104	Natwa Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	336
-451	86	104	Nautanki	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	337
-452	86	104	Nimari Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	338
-453	86	104	Nivari And Maruni Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	339
-454	86	104	North- East Band	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	340
-455	86	104	Nzanta	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	341
-456	86	104	Oggu Dholu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	342
-457	86	104	Orang Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	343
-458	86	104	Oyilattam, Thappattam, Kummi, Kolattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	344
-459	86	104	Pad Dangal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	345
-460	86	104	Paidanda	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	346
-461	86	104	Paika	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	347
-462	86	104	Pala	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	348
-463	86	104	Pamabai and Sivan Parvati Vesham	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	349
-464	86	104	Pandawa Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	350
-465	86	104	Pandwani Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	351
-466	86	104	Panthi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	352
-467	86	104	Paraiyattam / Thappattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	353
-468	86	104	Parijakali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	354
-469	86	104	Pawari Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	355
-470	86	104	Periyamelam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	356
-471	86	104	Phaag	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	357
-472	86	104	Pong Cholam & Dhol cholam Laiharoba	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	358
-473	86	104	Pooja Kunita	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	359
-474	86	104	Powada Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	360
-475	86	104	Powada Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	361
-476	86	104	Prahalad Natak	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	362
-477	86	104	Prahallada Nataka	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	363
-478	86	104	Prayag Dhol Vrand Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	364
-479	86	104	Puliattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	365
-480	86	104	Pung Cholam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	366
-90	86	104	Puppetry	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	367
-481	86	104	Raas Garaba Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	368
-482	86	104	Radha Prema Lila	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	369
-483	86	104	Radha Premlila	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	370
-484	86	104	Ragini	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	371
-485	86	104	Ragni Folk Singing	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	372
-486	86	104	Rai Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	373
-487	86	104	Rai Sayra Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	374
-488	86	104	Raibenshe	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	375
-489	86	104	Rajasthan ka Garasiya Gair Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	376
-490	86	104	Rajasthani Lok Geet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	377
-491	86	104	Rajasthani Lokgeet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	378
-492	86	104	Ramayan Prasang Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	379
-493	86	104	Ramleela	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	380
-494	86	104	Ranapa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	381
-495	86	104	Rasleela	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	382
-496	86	104	Rathwa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	383
-497	86	104	Rathwa Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	384
-498	86	104	Ravan Hattha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	385
-499	86	104	Reena Shaila Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	386
-500	86	104	Rikhampada	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	387
-501	86	104	Rikhiya Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	388
-502	86	104	Rouf Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	389
-503	86	104	Saang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	390
-504	86	104	Saatakuchi Attam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	391
-505	86	104	Safed Aangi Gair	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	392
-506	86	104	Saharia Swang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	393
-507	86	104	Sahariya Swang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	394
-508	86	104	Sahi Yatra	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	395
-509	86	104	Saila Karma	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	396
-510	86	104	Sama chakewa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	397
-511	86	104	Samai Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	398
-512	86	104	Sambalpuri Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	399
-513	86	104	Sammi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	400
-514	86	104	Sangrai Mog	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	401
-515	86	104	Sangrain	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	402
-516	86	104	Sannai Melam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	403
-517	86	104	Sanskar Geet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	404
-518	86	104	Santhali dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	405
-519	86	104	Sarangi Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	406
-520	86	104	Sarlamki	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	407
-521	86	104	Sehariya Swang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	408
-522	86	104	Sevaiyattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	409
-523	86	104	Shank Vadan/ Rannappa	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	410
-524	86	104	Shankh Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	411
-525	86	104	Shariya Swang	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	412
-526	86	104	Shikari Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	413
-527	86	104	Shiv Stuti, Panihari	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	414
-528	86	104	Shivan Parvathy Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	415
-529	86	104	Shreekhol Badan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	416
-530	86	104	Siddhi Dhamal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	417
-531	86	104	Sidi Goma Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	418
-532	86	104	Sidi Guma Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	419
-533	86	104	Singari Melam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	420
-534	86	104	Singi Chham	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	421
-535	86	104	Sirmouri Nati	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	422
-536	86	104	Solaki Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	423
-537	86	104	Songi Mukhawate	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	424
-538	86	104	Stick Walker	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	425
-539	86	104	Stick Walker, Puppet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	426
-540	86	104	Suminagavar Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	427
-541	86	104	Sundari Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	428
-542	86	104	Talvar Raas	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	429
-543	86	104	Talwar Rass Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	430
-544	86	104	Tamang Selo	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	431
-545	86	104	Tamil Folk Songs	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	432
-546	86	104	Tappeta gollu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	433
-547	86	104	Tarpa Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	434
-548	86	104	Telangana Lok Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	435
-549	86	104	Terahtali & Bhawai Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	436
-550	86	104	Terahtali Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	437
-551	86	104	Thayyam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	438
-552	86	104	Theog Nati	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	439
-553	86	104	Thepatta Gollu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	440
-554	86	104	Therukoothu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	441
-555	86	104	Theyyam, Thira, Mayooranritham and Chendamelam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	442
-556	86	104	Thiruvathiraikali / Oppana	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	443
-557	86	104	Tholpaavaikoothu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	444
-558	86	104	Tholu Bommalata	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	445
-559	86	104	Thudumbattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	446
-560	86	104	Tiger Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	447
-561	86	104	Tribal Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	448
-562	86	104	Tripura Ke Loknritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	449
-563	86	104	Tura Kalangi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	450
-564	86	104	Tutari Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	451
-565	86	104	Uttar Pradesh Lok Nritya	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	452
-566	86	104	Vadan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	453
-567	86	104	Valli Kummi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	454
-568	86	104	Vasawa Dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	455
-569	86	104	Veeragaase	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	456
-570	86	104	Veernatyam (A.P)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	457
-571	86	104	Villupaatu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	458
-572	86	104	Waghya Murali	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	459
-573	86	104	Wangala	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	460
-574	86	104	Yakshagana	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	461
-575	0	104	Literature & Recitation	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-576	575	104	Kamba Ramayanam Recital	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-577	575	104	Kavya Path	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-578	575	104	Mantraocharan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-579	575	104	Mushayra (M.P, M.S, Guj.)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-580	575	104	Panchanga Sravanam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-581	575	104	Sahityakar	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-582	575	104	Swastivachan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-70	0	104	Modern / Contemporary Dance	Modern, experimental and contemporary dance.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	5
-583	70	104	Contemporary	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-584	70	104	Creative dance	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-76	0	104	Semi-Classical, Light & Modern Music	Semi-classical, light, devotional and modern music.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	6
-585	76	104	Bhajan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-586	76	104	Chirutala Bhajana	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-587	76	104	Classical Vocal & Bhakti Sangeet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-588	76	104	Devaram	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-589	76	104	Devotional songs	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-590	76	104	Dhivyaprabhandam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-591	76	104	Fusion	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-592	76	104	Fusion Song of Rajasthan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-593	76	104	Ganesh Vandana	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-594	76	104	Ghazal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-595	76	104	Gurbani	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-596	76	104	Kabir/ Nirgun Bhajan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	12
-597	76	104	Kachhi Bhajan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-598	76	104	Kashmiri Sufi & Folk Music	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	14
-599	76	104	Laya Madhuraa (Divine Ensemble)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	15
-600	76	104	Lok Sangeet & Bhajan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	16
-601	76	104	Natyageet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	17
-602	76	104	Nazrul Geeti	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	18
-603	76	104	Punjabi Folk/ Sufi Singing	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	19
-78	76	104	Qawwali	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	20
-80	76	104	Rabindra Sangeet	\N	1	2026-11-28 18:09:02	2026-12-10 13:54:06	21
-604	76	104	Semi-Classical Vocal	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	22
-605	76	104	Sufi Gayan	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	23
-606	76	104	Sugam Sangeet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	24
-85	0	104	Theatre	Theatre and dramatic performance.	1	2026-11-28 18:09:02	2026-12-10 13:54:06	7
-607	85	104	Amrapali Dance Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-608	85	104	Chakrvihu Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-609	85	104	Dance Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-610	85	104	Demonstration of Surabhi Natakam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-611	85	104	He Bandh Reshmache Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-612	85	104	Historical Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-613	85	104	Mythological Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-614	85	104	Nritya Natika	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-615	85	104	Nukkad Natak	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-616	85	104	Pavalakodi Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-617	85	104	Tamil Drama	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-618	85	104	Tathagat Drama / Tharigatha	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	12
-619	85	104	Theatre	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-620	0	104	Traditional Martial & Physical Arts	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-621	620	104	Bundelkhandi Marshal Arts	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-622	620	104	Dan Patta & Mardani Khel	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-623	620	104	Gatka	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-624	620	104	Kai Silambam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-625	620	104	Kalaripayattu	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-626	620	104	Malkhamb	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-627	620	104	Paika Akada (Odisha)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-628	620	104	Silambattam	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-629	620	104	Thangta Cheral Jagoi	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-630	620	104	Thangta Group (Manipur)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-631	620	104	Yoga	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-632	0	104	Visual Arts, Crafts & Handloom	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-633	632	104	Bamboo Craft	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	1
-634	632	104	Bhitti Chitra Painting (Mural Art)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	2
-635	632	104	Cherial Mask Making	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	3
-636	632	104	Cheriyal Mask	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	4
-637	632	104	Chitrakala	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	5
-638	632	104	Clay Molding, sculpture & Mask	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	6
-639	632	104	Craft (Bihar)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	7
-640	632	104	Craft (Tripura)	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	8
-641	632	104	Dokra crafts	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	9
-642	632	104	Dry Flowers	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	10
-643	632	104	Embroidered & Crochet	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	11
-644	632	104	Gond Painting	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	12
-645	632	104	Handloom	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	13
-646	632	104	Jhabua Dolls Making	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	14
-647	632	104	Kasth Shilp	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	15
-648	632	104	Kila Making	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	16
-649	632	104	Loha Shilp	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	17
-650	632	104	Mandna painting	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	18
-651	632	104	Mitti Shilp	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	19
-652	632	104	Murtikala	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	20
-653	632	104	Painting	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	21
-654	632	104	Paitkar Painting	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	22
-655	632	104	Photography	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	23
-656	632	104	Rangoli	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	24
-657	632	104	Terracotta	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	25
-658	632	104	Terracotta Craft & Clay Modelling	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	26
-659	632	104	Traditional Mask	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	27
-660	632	104	Tribal Craft	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	28
-661	632	104	Tribal Huts Making	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	29
-662	632	104	Warli Painting	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	30
-663	632	104	Woollen Clothes	\N	1	2026-12-10 13:54:06	2026-12-10 13:54:06	31
+1	0	104	Classical & Traditional Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+2	0	104	Classical Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+3	0	104	Folk Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+4	0	104	Literature & Recitation	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+5	0	104	Modern / Contemporary Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+6	0	104	Semi-Classical, Light & Modern Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+7	0	104	Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+8	0	104	Traditional Martial & Physical Arts	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+9	0	104	Visual Arts, Crafts & Handloom	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+10	1	104	Banaras Gharana Kathak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+11	1	104	Bharatanatyam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+12	1	104	Jaipur Gharana Kathak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+13	1	104	Kathak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+14	1	104	Kathakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+15	1	104	Kuchipudi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+16	1	104	Lucknow Gharana Kathak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+17	1	104	Manipuri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+18	1	104	Mohiniyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+19	1	104	Odissi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+20	1	104	Sattriya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+21	1	104	Chhau	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+22	1	104	Chilkigarh Chhau	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+23	1	104	Gotipua Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+24	1	104	Khamba Thoibi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+25	1	104	Leima Jagoi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+26	1	104	Mahari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+27	1	104	Manipuri Ras Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+28	1	104	Aangi Gair	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+29	1	104	Aati Kalanja	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+30	1	104	Ahir Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+31	1	104	Ahir Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+32	1	104	Ahirai Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+33	1	104	Badhai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+34	1	104	Bagha Nacha (tiger body paint)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+35	1	104	Baghai Shinnai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+36	1	104	Bajnia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+37	1	104	Bam Rasiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+38	1	104	Bamboo Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+39	1	104	Banati Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	30
+40	1	104	Banchari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	31
+41	1	104	Bangrori	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	32
+42	1	104	Barada Nati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	33
+43	1	104	Baredi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	34
+44	1	104	Bash Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	35
+45	1	104	Baunsa Rani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	36
+46	1	104	Beda Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	37
+47	1	104	Bhagoria	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	38
+48	1	104	Bharni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	39
+49	1	104	Bhawada/Bohada Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	40
+50	1	104	Bhojpuri Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	41
+51	1	104	Bhortal Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	42
+52	1	104	Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	43
+53	1	104	Brahmanippattu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	44
+54	1	104	Bull Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	45
+55	1	104	Bundeli Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	46
+56	1	104	Chadheiya-Chadheiyani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	47
+57	1	104	Chaibari Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	48
+58	1	104	Chakri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	49
+59	1	104	Chanchari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	50
+60	1	104	Chang Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	51
+61	1	104	Changu Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	52
+62	1	104	Chari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	53
+63	1	104	Charkula	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	54
+64	1	104	Chena Guda Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	55
+65	1	104	Chhapeli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	56
+66	1	104	Chhathi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	57
+67	1	104	Chhilolai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	58
+68	1	104	Chitkor	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	59
+69	1	104	Chutkay	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	60
+70	1	104	Chutku Chuta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	61
+71	1	104	Community Harvest Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	62
+72	1	104	Dala mankudi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	63
+73	1	104	Dalkhai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	64
+74	1	104	Danda	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	65
+75	1	104	Dandari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	66
+76	1	104	Dandiya Gair	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	67
+77	1	104	Dangi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	68
+78	1	104	Daph Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	69
+79	1	104	Dauri Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	70
+80	1	104	Dekhani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	71
+81	1	104	Deru Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	72
+82	1	104	Devarattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	73
+83	1	104	Dhakke Bali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	74
+84	1	104	Dhalo Fugdi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	75
+85	1	104	Dhamail	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	76
+86	1	104	Dhamal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	77
+87	1	104	Dhamali Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	78
+88	1	104	Dhana Koila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	79
+89	1	104	Dhana Koila (Kalatirtha, Badamba)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	80
+90	1	104	Dhangeda - Dhangigedi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	81
+91	1	104	Dhap	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	82
+92	1	104	Dhap Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	83
+93	1	104	Dhobiya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	84
+94	1	104	Dhol Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	85
+95	1	104	Dhuduki Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	86
+96	1	104	Dinda Dhangedi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	87
+97	1	104	Diwari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	88
+98	1	104	Dollu Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	89
+99	1	104	Domkach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	90
+100	1	104	Domphu Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	91
+101	1	104	Dondahalia Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	92
+102	1	104	Dubu Duba Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	93
+103	1	104	Dudra Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	94
+104	1	104	Dulduli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	95
+105	1	104	Dulha Biha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	96
+106	1	104	Edaya nritham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	97
+107	1	104	Fagua Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	98
+108	1	104	Fire Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	99
+109	1	104	Folk Wedding Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	100
+110	1	104	Gabharu Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	101
+111	1	104	Gair	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	102
+112	1	104	Gair Ghoomra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	103
+113	1	104	Gamira Khel	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	104
+114	1	104	Gangaur	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	105
+115	1	104	Garadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	106
+116	1	104	Garba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	107
+117	1	104	Garhwali Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	108
+118	1	104	Gaur Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	109
+119	1	104	Gha To Kito	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	110
+120	1	104	Ghat Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	111
+121	1	104	Ghode Modni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	112
+122	1	104	Ghoomar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	113
+123	1	104	Ghudka	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	114
+124	1	104	Ghumura	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	115
+125	1	104	Giddha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	116
+126	1	104	Gindad	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	117
+127	1	104	Goff	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	118
+128	1	104	Gola Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	119
+129	1	104	Gola Nata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	120
+130	1	104	Gopal Laudi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	121
+131	1	104	Grida Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	122
+132	1	104	Gujjar Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	123
+133	1	104	Hanoghora Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	124
+134	1	104	Haran Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	125
+135	1	104	Harvest	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	126
+136	1	104	Haryanvi Ghoomar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	127
+137	1	104	Hengdang Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	128
+138	1	104	Holi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	129
+139	1	104	Hudak Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	130
+140	1	104	Hudo Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	131
+141	1	104	Huma Bouli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	132
+142	1	104	Humo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	133
+143	1	104	Husori Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	134
+144	1	104	Jaiphula	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	135
+145	1	104	Jamera Ghoda Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	136
+146	1	104	Janhiphula	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	137
+147	1	104	Jat Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	138
+148	1	104	Jat-Jatin	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	139
+149	1	104	Jawara Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	140
+150	1	104	Jeng Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	141
+151	1	104	Jhijhiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	142
+152	1	104	Jhipa nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	143
+153	1	104	Jhoomer	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	144
+154	1	104	Jhora	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	145
+155	1	104	Jhumar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	146
+156	1	104	Jhumeila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	147
+157	1	104	Jodu Haligi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	148
+158	1	104	Jura Juri Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	149
+159	1	104	Kachhi Ghodi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	150
+160	1	104	Kaduva kali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	151
+161	1	104	Kaisilambu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	152
+162	1	104	Kajari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	153
+163	1	104	Kalakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	154
+164	1	104	Kalashi Fugdi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	155
+165	1	104	Kalbelia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	156
+166	1	104	Kalesi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	157
+167	1	104	Kalikettu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	158
+168	1	104	Kamrupi Dhuliya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	159
+169	1	104	Kanniyarkali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	160
+170	1	104	Karadi Majalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	161
+171	1	104	Kathi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	162
+172	1	104	Kaura	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	163
+173	1	104	Keisabadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	164
+174	1	104	Kela Keluni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	165
+175	1	104	Khanjani Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	166
+176	1	104	Khoria Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	167
+177	1	104	Khuliya Bhavaria	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	168
+178	1	104	Koch Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	169
+179	1	104	Kokkali kattai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	170
+180	1	104	Koli Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	171
+181	1	104	Koothamuriyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	172
+182	1	104	Krahenda	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	173
+183	1	104	Kud	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	174
+184	1	104	Kukri Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	175
+185	1	104	Kummi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	176
+186	1	104	Lahankari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	177
+187	1	104	Langkhon Fuja Mishawa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	178
+188	1	104	Langvir Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	179
+189	1	104	Lariha Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	180
+190	1	104	Laudi and Ogal Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	181
+191	1	104	Lava	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	182
+192	1	104	Lavani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	183
+193	1	104	Lehangi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	184
+194	1	104	Leto	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	185
+195	1	104	Loor	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	186
+196	1	104	Lota Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	187
+197	1	104	Luddi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	188
+198	1	104	Maadu aattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	189
+199	1	104	Machi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	190
+200	1	104	Madli Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	191
+201	1	104	Magahi Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	192
+202	1	104	Mahasu Nati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	193
+203	1	104	Malwai Giddha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	194
+204	1	104	Malwi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	195
+205	1	104	Mando	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	196
+206	1	104	Mangla Gauri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	197
+207	1	104	Maniharo Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	198
+208	1	104	Manjira Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	199
+209	1	104	Maruni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	200
+210	1	104	Matia Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	201
+211	1	104	Matki	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	202
+212	1	104	Mavalia (Kathori)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	203
+213	1	104	Mayilattam (Peacock Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	204
+214	1	104	Mayla Jada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	205
+215	1	104	Mayur Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	206
+216	1	104	Mer Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	207
+217	1	104	Moran Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	208
+218	1	104	Muan Dance (Paralakhemundi)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	209
+219	1	104	Nachar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	210
+220	1	104	Nachni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	211
+221	1	104	Nachnia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	212
+222	1	104	Nandikolu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	213
+223	1	104	Natua	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	214
+224	1	104	Natwari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	215
+225	1	104	Nepali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	216
+226	1	104	Newar Guti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	217
+227	1	104	Nimari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	218
+228	1	104	Norta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	219
+229	1	104	Nuni Bhuasen	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	220
+230	1	104	Oggu Dollu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	221
+231	1	104	Oppana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	222
+232	1	104	Oyilattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	223
+233	1	104	Painri Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	224
+234	1	104	Panihari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	225
+235	1	104	Panthi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	226
+236	1	104	Parbha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	227
+237	1	104	Parichakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	228
+238	1	104	Parichamuttu kali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	229
+239	1	104	Parva Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	230
+240	1	104	Pasumukha Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	231
+241	1	104	Patta kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	232
+242	1	104	Pawarai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	233
+243	1	104	Phag Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	234
+244	1	104	Phulpati Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	235
+245	1	104	Phummaniyan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	236
+246	1	104	Pitha khia Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	237
+247	1	104	Poikkal Kuthirai (Dummy Horse)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	238
+248	1	104	Porathukali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	239
+249	1	104	Puliyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	240
+250	1	104	Punjabi Bhangra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	241
+251	1	104	Rai Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	242
+252	1	104	Ranappa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	243
+253	1	104	Rasarkeli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	244
+254	1	104	Rasiya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	245
+255	1	104	Raut Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	246
+256	1	104	Rouf	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	247
+257	1	104	Sakhi Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	248
+258	1	104	Sama Chakeva	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	249
+259	1	104	Samai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	250
+260	1	104	Sammi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	251
+261	1	104	Samprada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	252
+262	1	104	Sanchar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	253
+263	1	104	Sangha kali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	254
+264	1	104	Shankariya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	255
+265	1	104	Sua Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	256
+266	1	104	Sufi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	257
+267	1	104	Suggi Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	258
+268	1	104	Sulaha Bharni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	259
+269	1	104	Surdha Gombe Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	260
+270	1	104	Suwa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	261
+271	1	104	Taali Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	262
+272	1	104	Tandi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	263
+273	1	104	Teej Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	264
+274	1	104	Terah Taali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	265
+275	1	104	Tertali Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	266
+276	1	104	Thabal Chongba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	267
+277	1	104	Thadiya Chaunphula	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	268
+278	1	104	Thali Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	269
+279	1	104	Thappattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	270
+280	1	104	Thappumela kali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	271
+281	1	104	Thavalakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	272
+282	1	104	Thiruvathirakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	273
+283	1	104	Tippani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	274
+284	1	104	Toka Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	275
+285	1	104	Tuila Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	276
+286	1	104	Tukel Ghumura	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	277
+287	1	104	Ujhar Naach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	278
+288	1	104	Vanya Nach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	279
+289	1	104	Vattakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	280
+290	1	104	Vela kali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	281
+291	1	104	Vithuchoriyal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	282
+292	1	104	Walar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	283
+293	1	104	Zimma Phugdi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	284
+294	1	104	Abuj Madia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	285
+295	1	104	Akhvù Kelashù	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	286
+296	1	104	Alley Yato	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	287
+297	1	104	Ango Tsüngsang (Fish Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	288
+298	1	104	Angushu Kighikile	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	289
+299	1	104	Antipong rara (Cock Fight)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	290
+300	1	104	Aphilo Kuwo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	291
+301	1	104	Atitidoh	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	292
+302	1	104	Bagurumba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	293
+303	1	104	Bahuwa Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	294
+304	1	104	Baidima	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	295
+305	1	104	Baiga Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	296
+306	1	104	Baiga Karma	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	297
+307	1	104	Baiga Pardhouni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	298
+308	1	104	Balti Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	299
+309	1	104	Bambalpita Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	300
+310	1	104	Banjara Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	301
+311	1	104	Barat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	302
+312	1	104	Bardwisikhla	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	303
+313	1	104	Bhil Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	304
+314	1	104	Bhotiya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	305
+315	1	104	Bhotiya Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	306
+316	1	104	Biju	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	307
+317	1	104	Bishu Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	308
+318	1	104	Bonda Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	309
+319	1	104	Buiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	310
+320	1	104	Buksa Tribal Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	311
+321	1	104	Chabskya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	312
+322	1	104	Chad Pliang	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	313
+323	1	104	Chad Sukra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	314
+324	1	104	Chai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	315
+325	1	104	Chalo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	316
+326	1	104	Chang Lo performance tradition	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	317
+327	1	104	Chawnglaizawn	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	318
+328	1	104	Cheraw	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	319
+329	1	104	Chheihlam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	320
+330	1	104	Chicken Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	321
+331	1	104	Chishok Lamshok	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	322
+332	1	104	Chomangkan Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	323
+333	1	104	Chu-Faat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	324
+334	1	104	Chyap-Brung	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	325
+335	1	104	Dailo Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	326
+336	1	104	Damor Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	327
+337	1	104	Dances of the Great Andamanese	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	328
+338	1	104	Dang Adivasi Holi Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	329
+339	1	104	Daosri Delai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	330
+340	1	104	Dar Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	331
+341	1	104	Deer Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	332
+342	1	104	Delong	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	333
+343	1	104	Deori Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	334
+344	1	104	Deori Bisu Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	335
+345	1	104	Dhangar Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	336
+346	1	104	Dhimsa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	337
+347	1	104	Dindi nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	338
+348	1	104	Ditna Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	339
+349	1	104	Domahi Kikan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	340
+350	1	104	Doralu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	341
+351	1	104	Durua Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	342
+352	1	104	Ematha Sharu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	343
+353	1	104	Eza-Za-Eh	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	344
+354	1	104	Farkanti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	345
+355	1	104	Firkal dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	346
+356	1	104	Flower Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	347
+357	1	104	Gaan-Ngai Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	348
+358	1	104	Gadaba Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	349
+359	1	104	Gaddi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	350
+360	1	104	Galamuchamo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	351
+361	1	104	Gangte Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	352
+362	1	104	Garasia Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	353
+363	1	104	Garia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	354
+364	1	104	Gaur Maria	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	355
+365	1	104	Gedi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	356
+366	1	104	Gojri Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	357
+367	1	104	Gojri Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	358
+368	1	104	Gond Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	359
+369	1	104	Gumrag So:nam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	360
+370	1	104	Gussadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	361
+371	1	104	Hahvet Moihman	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	362
+372	1	104	Hai-Hak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	363
+373	1	104	Hal Ngai Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	364
+374	1	104	Hamjar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	365
+375	1	104	Hanglei-Lim	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	366
+376	1	104	Hmar Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	367
+377	1	104	Ho-Ho Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	368
+378	1	104	Hojagiri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	369
+379	1	104	Hurkani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	370
+380	1	104	Idu Mishmi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	371
+381	1	104	Igo Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	372
+382	1	104	Irula Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	373
+383	1	104	Jabro	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	374
+384	1	104	Jakhamara	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	375
+385	1	104	Jakoi Bedanga	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	376
+386	1	104	Jakoi Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	377
+387	1	104	Jali Kikan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	378
+388	1	104	Jaunsari Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	379
+389	1	104	Jaunsari Harul	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	380
+390	1	104	Jaunsari Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	381
+391	1	104	Jhum Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	382
+392	1	104	Jhumur	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	383
+393	1	104	Jonbeel Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	384
+394	1	104	Juang Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	385
+395	1	104	Juju-Jaja	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	386
+396	1	104	Jujutsong	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	387
+397	1	104	Kaa Kingnara Kingnari (Peacock Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	388
+398	1	104	Kaa Kong Tou Kai (Cock Fight)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	389
+399	1	104	Kabui Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	390
+400	1	104	Kadar Nritham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	391
+401	1	104	Kagiuna Lin	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	392
+402	1	104	Kaherwa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	393
+403	1	104	Kaksar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	394
+404	1	104	Kamau Phom Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	395
+405	1	104	Kandha Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	396
+406	1	104	Karen Bamboo Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	397
+407	1	104	Karma Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	398
+408	1	104	Karma Saila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	399
+409	1	104	Kharia Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	400
+410	1	104	Khrokechü	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	401
+411	1	104	Khuallam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	402
+412	1	104	Khupele or Khupielili	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	403
+413	1	104	Kinnauri Nati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	404
+414	1	104	Kisan Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	405
+415	1	104	Kol Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	406
+416	1	104	Kom Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	407
+417	1	104	Kombat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	408
+418	1	104	Korba Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	409
+419	1	104	Korku Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	410
+420	1	104	Koya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	411
+421	1	104	Kudubi’s holi dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	412
+422	1	104	Kui Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	413
+423	1	104	Kunbi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	414
+424	1	104	Kurukh Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	415
+425	1	104	La La	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	416
+426	1	104	Laho / Lahoo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	417
+427	1	104	Lalilang Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	418
+428	1	104	Lambadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	419
+429	1	104	Lanjia Saura Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	420
+430	1	104	Lankhun Misawa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	421
+431	1	104	Lanur Tsüngsang (Youth Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	422
+432	1	104	Lebang Boomani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	423
+433	1	104	Leseri Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	424
+434	1	104	Lewatana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	425
+435	1	104	Lingo Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	426
+436	1	104	Lion and Peacock Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	427
+437	1	104	Litho Shele Pheta (Group Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	428
+438	1	104	Losar Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	429
+439	1	104	Luivat Pheizak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	430
+440	1	104	Maku Hi Nichi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	431
+441	1	104	Malhar Koli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	432
+442	1	104	Malsum Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	433
+443	1	104	Mamita	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	434
+444	1	104	Mangar Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	435
+445	1	104	Mao Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	436
+446	1	104	Maram Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	437
+447	1	104	Masak Sulmani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	438
+448	1	104	Mathuri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	439
+449	1	104	Mech Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	440
+450	1	104	Meena Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	441
+451	1	104	Melophita	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	442
+452	1	104	Mewasi Chandla Sagai Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	443
+453	1	104	Mhatho Shele Pheta (Working Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	444
+454	1	104	Mising Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	445
+455	1	104	Mulla Kurumba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	446
+456	1	104	Munda Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	447
+457	1	104	Mungyanta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	448
+458	1	104	Muriya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	449
+459	1	104	Muyimru	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	450
+460	1	104	Muzhajem Khwing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	451
+461	1	104	Müji-the	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	452
+462	1	104	Na Fisa Misawa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	453
+463	1	104	Na Gurnai Maswanai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	454
+464	1	104	Nagari Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	455
+465	1	104	Nat Lei	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	456
+466	1	104	Nayakpod	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	457
+467	1	104	Nicobarese Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	458
+468	1	104	Nongkrem dance-drama traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	459
+469	1	104	Nzanta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	460
+470	1	104	Ohjei-Shao	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	461
+471	1	104	Oklong kishon (bamboo)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	462
+472	1	104	Oraon Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	463
+473	1	104	Owa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	464
+474	1	104	Ozele	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	465
+475	1	104	Paite Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	466
+476	1	104	Par Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	467
+477	1	104	Paraja Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	468
+478	1	104	Paraja Saura Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	469
+479	1	104	Pasi Kongki	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	470
+480	1	104	Patara Saura	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	471
+481	1	104	Paudi Bhuyan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	472
+482	1	104	Pelegho	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	473
+483	1	104	Phom moonyiu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	474
+484	1	104	Phomla	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	475
+485	1	104	Phugri pinga	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	476
+486	1	104	Pochu Rula Kuzuwa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	477
+487	1	104	Ponung	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	478
+488	1	104	Pooja Karma	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	479
+489	1	104	Popir	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	480
+490	1	104	Prachü/Ruole	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	481
+491	1	104	Rabha Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	482
+492	1	104	Rabha Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	483
+493	1	104	Rajbanshi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	484
+494	1	104	Rallu Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	485
+495	1	104	Rata Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	486
+496	1	104	Rathwa Tribal Nritya/ Holi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	487
+497	1	104	Rayan Nritya- Garasia Gair	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	488
+498	1	104	Rechungma	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	489
+499	1	104	Ret kinong	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	490
+500	1	104	Reviving Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	491
+501	1	104	Rikhampada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	492
+502	1	104	Rikhyo Khen	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	493
+503	1	104	Rinjha Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	494
+504	1	104	Roppi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	495
+505	1	104	Ruga	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	496
+506	1	104	Rulawa Eh	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	497
+507	1	104	Ruoshü Pfhe	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	498
+508	1	104	Sahariya Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	499
+509	1	104	Saila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	500
+510	1	104	Salin Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	501
+511	1	104	Sangrai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	502
+512	1	104	Santhal Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	503
+513	1	104	Sapang Atuba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	504
+514	1	104	Sapit Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	505
+515	1	104	Sarhul	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	506
+516	1	104	Sarlamkai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	507
+517	1	104	Savara	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	508
+518	1	104	Shad Beh Sier	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	509
+519	1	104	Shad Kynthei	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	510
+520	1	104	Shad Mastieh	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	511
+521	1	104	Shad Nongkrem	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	512
+522	1	104	Shad Suk Mynsiem	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	513
+523	1	104	Shikari Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	514
+524	1	104	Shondol	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	515
+525	1	104	Sibnai Mwsanai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	516
+526	1	104	Siddi Dhamal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	517
+527	1	104	Singpho Traditional Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	518
+528	1	104	Solakia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	519
+529	1	104	Sololo solalo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	520
+530	1	104	Sonowal Bihu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	521
+531	1	104	Spawo Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	522
+532	1	104	Sükhunki	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	523
+533	1	104	Taapu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	524
+534	1	104	Tamang Selo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	525
+535	1	104	Tarpa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	526
+536	1	104	Tarpa Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	527
+537	1	104	Tashi Pa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	528
+538	1	104	Tati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	529
+539	1	104	Tendong Lho Rum Faat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	530
+540	1	104	Tenem Tsüngsang (Hornbill Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	531
+541	1	104	Terhüketa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	532
+542	1	104	Thadou Folk Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	533
+543	1	104	Tharu Buksa Tribal Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	534
+544	1	104	Tharu Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	535
+545	1	104	Theai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	536
+546	1	104	Thekhwe Rülou	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	537
+547	1	104	Thevü Pheta (Chicken Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	538
+548	1	104	Tlanglam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	539
+549	1	104	Toda Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	540
+550	1	104	Tokhu Sharu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	541
+551	1	104	Tribal dance of Tetisingi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	542
+552	1	104	Tsaho Kroko	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	543
+553	1	104	Tssoktsu Khen	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	544
+554	1	104	Tsupong-Ghotsutsongho	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	545
+555	1	104	Tsupongho Tsutsongho Chonwi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	546
+556	1	104	Ummattat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	547
+557	1	104	Waikep Lam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	548
+558	1	104	Wangala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	549
+559	1	104	Worochure	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	550
+560	1	104	Zeliang traditional performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	551
+561	1	104	Zeliangrong Butterfly Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	552
+562	1	104	Zo-Mal-Lok	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	553
+563	1	104	Aji Lhamu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	554
+564	1	104	Bagpa Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	555
+565	1	104	Behdienkhlam dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	556
+566	1	104	Bhoot Keli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	557
+567	1	104	Bhoot Keli Dance (Kasinagar)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	558
+568	1	104	Bonalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	559
+569	1	104	Chaiti Ghoda	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	560
+570	1	104	Christian Jagar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	561
+571	1	104	Danda Nata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	562
+572	1	104	Demon Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	563
+573	1	104	Denong-Neh-Nah	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	564
+574	1	104	Deodhani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	565
+575	1	104	Devi Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	566
+576	1	104	Dhangari Gaja	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	567
+577	1	104	Dhol Cholom	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	568
+578	1	104	Dhunuchi Naach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	569
+579	1	104	Gajan Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	570
+580	1	104	Garagalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	571
+581	1	104	Gawda Jagar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	572
+582	1	104	Ghanta Patua	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	573
+583	1	104	Ghantu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	574
+584	1	104	Gondhal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	575
+585	1	104	Goravara Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	576
+586	1	104	Gugga Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	577
+587	1	104	Jagar (Goa)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	578
+588	1	104	Jagar Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	579
+589	1	104	Jhamu Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	580
+590	1	104	Jogati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	581
+591	1	104	Kagyed Chham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	582
+592	1	104	Kalika Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	583
+593	1	104	Kalikapatri dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	584
+594	1	104	Kaliyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	585
+595	1	104	Kamdev Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	586
+596	1	104	Kamsale	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	587
+597	1	104	Karagattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	588
+598	1	104	Kartal Cholom	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	589
+599	1	104	Kavadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	590
+600	1	104	Khampti Mask Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	591
+601	1	104	Kherai Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	592
+602	1	104	Kummatti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	593
+603	1	104	Lai Haraoba	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	594
+604	1	104	Maibi Jagoi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	595
+605	1	104	Mask Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	596
+606	1	104	Mask Dance (Cham)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	597
+607	1	104	Medha Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	598
+608	1	104	Mudiyettu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	599
+609	1	104	Mukha Naach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	600
+610	1	104	Mukhota Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	601
+611	1	104	Naba Durga Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	602
+612	1	104	Nandi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	603
+613	1	104	Ojapali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	604
+614	1	104	Padayani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	605
+615	1	104	Pandav Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	606
+616	1	104	Pangtoed Chham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	607
+617	1	104	Pooja Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	608
+618	1	104	Potraj	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	609
+619	1	104	Pung Cholom	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	610
+620	1	104	Sabda Nrutya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	611
+621	1	104	Sevaiyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	612
+622	1	104	Singhi Chham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	613
+623	1	104	Soman Kunitha Dance Drama	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	614
+624	1	104	Somana Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	615
+625	1	104	Songi Mukhawate	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	616
+626	1	104	Ta-Shi-Yang-Ku	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	617
+627	1	104	Tejaji Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	618
+628	1	104	Theyyam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	619
+629	1	104	Vasudev	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	620
+630	1	104	Veerabhadra Kunitha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	621
+631	1	104	Veerabhadra Natyam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	622
+632	1	104	Veeragase	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	623
+633	1	104	Veeranatyam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	624
+634	1	104	Veerbhadra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	625
+635	1	104	Velichappadu thullal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	626
+636	1	104	Waghya Murali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	627
+637	1	104	Yak Chham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	628
+638	1	104	Arr Tsüngsang (War Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	629
+639	1	104	Chholiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	630
+640	1	104	Dandiya Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	631
+641	1	104	Dhal Talwar Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	632
+642	1	104	Dhal Thungri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	633
+643	1	104	Ha-o	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	634
+644	1	104	Kalanga Danda	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	635
+645	1	104	Kalki - Tura	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	636
+646	1	104	Karangolu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	637
+647	1	104	Kathi Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	638
+648	1	104	Kolattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	639
+649	1	104	Kolkali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	640
+650	1	104	Konyak War Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	641
+651	1	104	Kuchi Kolattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	642
+652	1	104	Laudi Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	643
+653	1	104	Naga Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	644
+654	1	104	Paika Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	645
+655	1	104	Riwhü Shele Pheta (War Dance)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	646
+656	1	104	Sangtam War Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	647
+657	1	104	Stick Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	648
+658	1	104	Wancho Warrior Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	649
+659	1	104	War Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	650
+660	1	104	Other Major Traditions of Dance and Dance Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	651
+661	2	104	Bansuri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+662	2	104	Bishnupur Dhrupad	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+663	2	104	Classical Flute Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+664	2	104	Classical Instrumental Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+665	2	104	Dhamar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+666	2	104	Dhrupad	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+667	2	104	Dhrupad-Dhamar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+668	2	104	Gwalior Gharana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+669	2	104	Hindustani Classical Vocal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+670	2	104	Hindustani Instrumental	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+671	2	104	Khayal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+672	2	104	Maihar Gharana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+673	2	104	Pakhawaj	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+674	2	104	Sarod	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+675	2	104	Sitar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+676	2	104	Tabla Solo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+677	2	104	Tarana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+678	2	104	Carnatic Instrumental	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+679	2	104	Carnatic Vocal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+680	3	104	Allah Song	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+681	3	104	Baul	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+682	3	104	Chautara Gayan (Nirguni hajan)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+683	3	104	Dahaka Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+684	3	104	Devi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+685	3	104	Devi Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+686	3	104	Devotional Jagar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+687	3	104	Dholki Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+688	3	104	Dhop Kirtan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+689	3	104	Gayan Bayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+690	3	104	Gorakhnathr Gaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+691	3	104	Jagar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+692	3	104	Jas Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+693	3	104	Kabir Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+694	3	104	Kachhi Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+695	3	104	Languria Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+696	3	104	Nirgun	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+697	3	104	Pachra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+698	3	104	Ramdevji Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+699	3	104	Sufi Folk Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+700	3	104	Viddapat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+701	3	104	Zikir	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+702	3	104	Aanchalik Lok Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+703	3	104	Angika Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+704	3	104	Bagheli Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+705	3	104	Baiga Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+706	3	104	Bajjika Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+707	3	104	Bamlehri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+708	3	104	Bhil Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+709	3	104	Bhojpuri Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	30
+710	3	104	Bhotiya Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	31
+711	3	104	Bidesia Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	32
+712	3	104	Bundeli Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	33
+713	3	104	Chhakri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	34
+714	3	104	Dadariya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	35
+715	3	104	Dahaka Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	36
+716	3	104	Davli Mand	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	37
+717	3	104	Dayro	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	38
+718	3	104	Dhobiya Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	39
+719	3	104	Folk Song	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	40
+720	3	104	Geetru	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	41
+721	3	104	Giti Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	42
+722	3	104	Goalpariya Lokageet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	43
+723	3	104	Gond Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	44
+724	3	104	Jadukalicha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	45
+725	3	104	Jaunsari Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	46
+726	3	104	Kachhiyai (Singing style in Bundelkhand Region)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	47
+727	3	104	Karadi Majalu Geet Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	48
+728	3	104	Kumaoni Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	49
+729	3	104	Magahi Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	50
+730	3	104	Maganer Gaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	51
+731	3	104	Maithili Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	52
+732	3	104	Male Gan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	53
+733	3	104	Malwi Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	54
+734	3	104	Marwari Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	55
+735	3	104	Mewari Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	56
+736	3	104	Mewati Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	57
+737	3	104	Morulo	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	58
+738	3	104	Nardi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	59
+739	3	104	Nimari Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	60
+740	3	104	Panihari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	61
+741	3	104	Perni Jagor	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	62
+742	3	104	Punjabi Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	63
+743	3	104	Purbi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	64
+744	3	104	Purbi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	65
+745	3	104	Ragini	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	66
+746	3	104	Rai Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	67
+747	3	104	Rasiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	68
+748	3	104	Saang Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	69
+749	3	104	Shekhawati Lokgeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	70
+750	3	104	Tarja	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	71
+751	3	104	Tharu Folk Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	72
+752	3	104	Tukka Gan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	73
+753	3	104	Western Music –Katra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	74
+754	3	104	Zot Sakarat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	75
+755	3	104	Badhai Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	76
+756	3	104	Bair	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	77
+757	3	104	Bajuband	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	78
+758	3	104	Banna-Banni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	79
+759	3	104	Barahmasa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	80
+760	3	104	Basanti Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	81
+761	3	104	Bhadu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	82
+762	3	104	Bhagoria Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	83
+763	3	104	Chaitwar Chait	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	84
+764	3	104	Chang Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	85
+765	3	104	Chhath Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	86
+766	3	104	Chhopati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	87
+767	3	104	Dewar Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	88
+768	3	104	Dhamal Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	89
+769	3	104	Dhankul Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	90
+770	3	104	Domkach Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	91
+771	3	104	Fagua	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	92
+772	3	104	Gangaur Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	93
+773	3	104	Garhwali Holi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	94
+774	3	104	Gari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	95
+775	3	104	Gorband	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	96
+776	3	104	Halia Geeta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	97
+777	3	104	Hichki	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	98
+778	3	104	Holi Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	99
+779	3	104	Jachcha Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	100
+780	3	104	Jantsaar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	101
+781	3	104	Jat-Jatin Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	102
+782	3	104	Jhijhiya Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	103
+783	3	104	Jhumar Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	104
+784	3	104	Jhumeila Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	105
+785	3	104	Karma Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	106
+786	3	104	Kesariya Balam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	107
+787	3	104	Khuded	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	108
+788	3	104	Kumaoni Holi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	109
+789	3	104	Kumar purnima Gita	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	110
+790	3	104	Lamtera (Singing style in Bundelkhand Region)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	111
+791	3	104	Loor Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	112
+792	3	104	Maipi Kandana Geeta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	113
+793	3	104	Malita Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	114
+794	3	104	Mangal Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	115
+795	3	104	Nangalee Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	116
+796	3	104	Nyoli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	117
+797	3	104	Ovi wedding songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	118
+798	3	104	Phag	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	119
+799	3	104	Phooldei Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	120
+800	3	104	Raja Doli Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	121
+801	3	104	Ritu Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	122
+802	3	104	Ropani Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	123
+803	3	104	Sama-Chakeva Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	124
+804	3	104	Samdaun	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	125
+805	3	104	Sanjha Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	126
+806	3	104	Sarhul Songs	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	127
+807	3	104	Shetkari Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	128
+808	3	104	Sohar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	129
+809	3	104	Sohar Khelwana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	130
+810	3	104	Teej Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	131
+811	3	104	Tokari & Dehebichar Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	132
+812	3	104	Traditional Mangalik geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	133
+813	3	104	Tusu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	134
+814	3	104	Been Jogi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	135
+815	3	104	Bhopa-Bhopi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	136
+816	3	104	Damami Singers	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	137
+817	3	104	Dholi Singers	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	138
+818	3	104	Jangam Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	139
+819	3	104	Jogi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	140
+820	3	104	Jogiya Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	141
+821	3	104	Langa Singing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	142
+902	4	104	Heed Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+822	3	104	Manganiyar / Langa Singing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	143
+823	3	104	Manganiyar Singing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	144
+824	3	104	Mirasi Singers	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	145
+825	3	104	Aadhimelam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	146
+826	3	104	Bajasal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	147
+827	3	104	Banabadi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	148
+828	3	104	Bans Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	149
+829	3	104	Bhapang Vadan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	150
+830	3	104	Bhor Dhol	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	151
+831	3	104	Bir Badya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	152
+832	3	104	Bir Badya (war time drumming)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	153
+833	3	104	Chendamelam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	154
+834	3	104	Chit mela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	155
+835	3	104	Daff (Traditional Instrument)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	156
+836	3	104	Daffumuttu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	157
+837	3	104	Damiyan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	158
+838	3	104	Dappu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	159
+839	3	104	Dhaki Naach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	160
+840	3	104	Dhepa Dhol	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	161
+841	3	104	Gudum Baja	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	162
+842	3	104	Halige Thuramyi Mela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	163
+843	3	104	Hejje Mela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	164
+844	3	104	Jimpla melam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	165
+845	3	104	Jodi Nagara	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	166
+846	3	104	Jodi Shankha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	167
+847	3	104	Joy Dhol	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	168
+848	3	104	Kamaycha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	169
+849	3	104	Kiupong (Traditional Instrument)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	170
+850	3	104	Kombu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	171
+851	3	104	Nagada Wadan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	172
+852	3	104	Naiyandi melam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	173
+853	3	104	Naumati	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	174
+854	3	104	Naumati Baza	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	175
+855	3	104	Pambai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	176
+856	3	104	Periyamelam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	177
+857	3	104	Ravanhatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	178
+858	3	104	Singarimelam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	179
+859	3	104	Singha Badya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	180
+860	3	104	Surna	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	181
+861	3	104	Tribal Drum Performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	182
+862	3	104	Tribal Instrumental Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	183
+863	3	104	Turri Barot instruments	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	184
+864	3	104	Udukkai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	185
+865	3	104	Other Major Traditions of Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	186
+866	3	104	Adiwasi Powani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	187
+867	3	104	Baiga Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	188
+868	3	104	Bhilala Tribal Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	189
+869	3	104	Gugga Pir Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	190
+870	3	104	Kathodi Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	191
+871	3	104	Meo Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	192
+872	3	104	Musahar Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	193
+873	3	104	Other Traditional/Folk/Tribal Music/Dance and Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	194
+874	3	104	Raji Oral Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	195
+875	3	104	Raji Tribal Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	196
+876	3	104	Sahariya Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	197
+877	3	104	Van Gujjar Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	198
+878	3	104	Wagad Folk Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	199
+879	3	104	Bhagoria Festival Traditions	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	200
+880	3	104	Mamulia (A flower festival in Bundelkhand Region)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	201
+881	3	104	Marbat (Nagpur)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	202
+882	4	104	Gorakh Bani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+883	4	104	Ramcharitmanas Path	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+884	4	104	Alha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+885	4	104	Bach-e-Nagma	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+886	4	104	Bhakhan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+887	4	104	Bharotri Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+888	4	104	Bhartari Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+889	4	104	Birha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+890	4	104	Chandravali Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+891	4	104	Char Bait (Tonk)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+892	4	104	Dhadi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+893	4	104	Dhola Maru	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+894	4	104	Dhuduki Geeta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+895	4	104	Dhumpa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+896	4	104	Dhumpa Song	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+897	4	104	Galaleng Gatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+898	4	104	Gangi and Mona Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+899	4	104	Gondwana Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+900	4	104	Gugga Pir Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+901	4	104	Harul	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+903	4	104	Jikhadi Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+904	4	104	Kavishri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+905	4	104	Kendara Gita	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+906	4	104	Kissa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+907	4	104	Kissa Chandraval	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+908	4	104	Kissa Gopichand	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+909	4	104	Kissa Puranmal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+910	4	104	Kissa Raja Harishchandra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+911	4	104	Lok Gatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	30
+912	4	104	Lorigayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	31
+913	4	104	Pabuji Ki Katha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	32
+914	4	104	Pandav Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	33
+915	4	104	Pandavani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	34
+916	4	104	Pandun ka Kada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	35
+917	4	104	Powada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	36
+918	4	104	Raja Gopichand ke Bharat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	37
+919	4	104	Shivji ka Yavla	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	38
+920	4	104	Tal Bandi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	39
+921	4	104	Tejaji ki Bharat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	40
+922	4	104	Vagadi lok Gayan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	41
+923	4	104	Baindla Kathalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	42
+924	4	104	Batposhi (Story Telling)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	43
+925	4	104	Battu Kathalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	44
+926	4	104	Bhopa-Bhopi Performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	45
+927	4	104	Burrakatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	46
+928	4	104	Dasakathia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	47
+929	4	104	Dastangoi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	48
+930	4	104	Devnarayan Ki Phad Performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	49
+931	4	104	Folk Storytelling	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	50
+932	4	104	Goawan Khanhani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	51
+933	4	104	Gondi Oral Storytelling	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	52
+934	4	104	Harikatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	53
+935	4	104	Kakipadigela patam katha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	54
+936	4	104	Kaniyan Koothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	55
+937	4	104	Kathi Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	56
+938	4	104	Katho Katha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	57
+939	4	104	Katipapalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	58
+940	4	104	Maan Bhat Akhyan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	59
+941	4	104	Oggu Katha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	60
+942	4	104	Pabuji ki Phad	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	61
+943	4	104	Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	62
+944	4	104	Pala Gaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	63
+945	4	104	Pinguli Chitrakathi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	64
+946	4	104	Sakhi Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	65
+947	4	104	Sarada kathalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	66
+948	4	104	Traditional Folk Storytelling	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	67
+949	4	104	Traditional Katha Vachan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	68
+950	4	104	Tribal Oral Narration	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	69
+951	4	104	Tribal Oral Storytelling	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	70
+952	4	104	Village Storytelling	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	71
+953	4	104	Villupattu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	72
+954	4	104	Women Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	73
+955	4	104	Playwriting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	74
+956	5	104	Creative and Experimental Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+957	6	104	Baithaki Gaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+958	6	104	Chaiti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+959	6	104	Dadra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+960	6	104	Ghazal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+961	6	104	Haveli Sangeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+962	6	104	Hori	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+963	6	104	Kajri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+964	6	104	Maand	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+965	6	104	Maithili Semi-Classical Singing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+966	6	104	Natya Sangeet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+967	6	104	Tappa	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+968	6	104	Thumri	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+969	6	104	Abhang	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+970	6	104	Arayar Sevai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+971	6	104	Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+972	6	104	Bulleh Shah Kalaam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+973	6	104	Classical Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+974	6	104	Devotional Temple Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+975	6	104	Kirtan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+976	6	104	Meera Bhajan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+977	6	104	Odissi Kirtan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+978	6	104	Qawwali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+979	6	104	Sankirtana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+980	6	104	Sufi Kalam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+981	6	104	Sufi Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+982	6	104	Sufiana Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+983	6	104	Vidyapati Geet	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+984	6	104	Creative and Experimental Music	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+985	6	104	Music for Dance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+986	7	104	Bhagavata Mela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+987	7	104	Chakyar Koothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+988	7	104	Koodiyattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+989	7	104	Krishnanattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+990	7	104	Kuchipudi dance-drama	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+991	7	104	Kuchipudi Yakshaganam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+992	7	104	Nangiar Koothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+993	7	104	Ramanattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+994	7	104	Sanskrit Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+995	7	104	Ankiya Naat / Bhaona	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+996	7	104	Arjuna Nritham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+997	7	104	Bayalata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+998	7	104	Bharat Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+999	7	104	Chindu Bhagavatam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+1000	7	104	Chindu Yakshagana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+1001	7	104	Chiratala Ramayana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+1002	7	104	Dashavatar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+1003	7	104	Dhuliya Bhaona	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+1004	7	104	Doddata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+1005	7	104	Kakkarissi Natakam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+1006	7	104	Kirtaniya Natak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+1007	7	104	Krishna Parijatha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+1008	7	104	Kuravanji	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+1009	7	104	Kushan Gaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+1010	7	104	Moodalapaya Yakshagana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+1011	7	104	Ottan Thullal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+1012	7	104	Porattu Natakam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+1013	7	104	Prahlada Nataka	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+1014	7	104	Sannata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+1015	7	104	Srikrishna Sandhana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	30
+1016	7	104	Tala Maddale	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	31
+1017	7	104	Yakshagana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	32
+1018	7	104	Ali Bakshi Khyal (Alwar)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	33
+1019	7	104	Alkap Art Forms & Sub Art Forms	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	34
+1020	7	104	Bahura Godin	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	35
+1021	7	104	Balan Folk Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	36
+1022	7	104	Banbibir Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	37
+1023	7	104	Banthra (Folk Theatre)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	38
+1024	7	104	Bhagat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	39
+1025	7	104	Bhagat and Karyala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	40
+1026	7	104	Bharigaan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	41
+1027	7	104	Bharud	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	42
+1028	7	104	Bhavad	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	43
+1029	7	104	Bhavai	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	44
+1030	7	104	Bhawai – Singing Waman Madi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	45
+1031	7	104	Bhikhari Thakur Theatre Tradition	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	46
+1032	7	104	Bhotiya Folk Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	47
+1033	7	104	Bidesia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	48
+1034	7	104	Bihula-Bishahari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	49
+1035	7	104	Bohada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	50
+1036	7	104	Bolan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	51
+1037	7	104	Chhahur	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	52
+1038	7	104	Chor Chuni Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	53
+1039	7	104	Choupahara	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	54
+1040	7	104	Dandar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	55
+1041	7	104	Dhop Jatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	56
+1042	7	104	Dhuria Swang	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	57
+1043	7	104	Domni	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	58
+1044	7	104	Fari Khela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	59
+1045	7	104	Folk Opera	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	60
+1046	7	104	Gambhira	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	61
+1047	7	104	Gammat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	62
+1048	7	104	Garba-based theatrical performances	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	63
+1049	7	104	Ghagari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	64
+1050	7	104	Giti Natya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	65
+1051	7	104	Gondhali Veedhi Bhagotham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	66
+1052	7	104	Gouda Nata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	67
+1053	7	104	Gudaliya Gani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	68
+1054	7	104	Hela Khyal (Shekhawati)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	69
+1055	7	104	Hiljatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	70
+1056	7	104	Intramenz	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	71
+1057	7	104	Jaipur Tamasha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	72
+1058	7	104	Jat-Jatin Folk Drama	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	73
+1059	7	104	Jatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	74
+1060	7	104	Kamrupi Lokageet-based theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	75
+1061	7	104	Kattaikkuttu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	76
+1062	7	104	Kervano Vesh	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	77
+1063	7	104	Khadi Gammat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	78
+1064	7	104	Khon Pala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	79
+1065	7	104	Khortha folk theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	80
+1066	7	104	Khyal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	81
+1067	7	104	Kuchamani Khyal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	82
+1068	7	104	Launda Naach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	83
+1069	7	104	Maach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	84
+1070	7	104	Madalia	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	85
+1071	7	104	Maithili Folk Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	86
+1072	7	104	Mughal Tamasha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	87
+1073	7	104	Nacha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	88
+1074	7	104	Nautanki	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	89
+1075	7	104	Raibenshe	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	90
+1076	7	104	Raja Salhes Folk Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	91
+1077	7	104	Rajasthani Folk Opera	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	92
+1078	7	104	Rammat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	93
+1079	7	104	Ranmale	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	94
+1080	7	104	Rasdhari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	95
+1081	7	104	Rawlo ki Rammat	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	96
+1082	7	104	Saharia swang	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	97
+1083	7	104	Sangeet Natak	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	98
+1084	7	104	Shumang Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	99
+1085	7	104	Surabhi Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	100
+1086	7	104	Swang	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	101
+1087	7	104	Tamasha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	102
+1088	7	104	Therukoothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	103
+1089	7	104	Tiatr	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	104
+1090	7	104	Traditional Folk Drama	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	105
+1091	7	104	Turra-Kalangi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	106
+1092	7	104	Veedhi Natakam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	107
+1093	7	104	Ao Naga ritual performances	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	108
+1094	7	104	Bhagoria Dramatic Performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	109
+1095	7	104	Braj Raas	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	110
+1096	7	104	Dev Jatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	111
+1097	7	104	Dhanu Yatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	112
+1098	7	104	Gavari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	113
+1099	7	104	Jagar Performance	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	114
+1100	7	104	Kaniyan Attam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	115
+1101	7	104	Krishna Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	116
+1102	7	104	Krushna Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	117
+1103	7	104	Lai Lung Kham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	118
+1104	7	104	Mukhota Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	119
+1105	7	104	Narsingh Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	120
+1106	7	104	Pandav Lila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	121
+1107	7	104	Radha Prema Leela	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	122
+1108	7	104	Ramlila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	123
+1109	7	104	Raslila	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	124
+1110	7	104	Ritual Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	125
+1111	7	104	Sahi Jatra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	126
+1112	7	104	Tribal ritual performances	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	127
+1113	7	104	Tribal Ritual Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	128
+1114	7	104	Bahurupiya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	130
+1115	7	104	Bahurupiye	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	131
+1116	7	104	Bahurupulu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	132
+1117	7	104	Bhand	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	133
+1118	7	104	Bhand Pather	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	134
+1119	7	104	Naqal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	135
+1120	7	104	Pagati Veshalu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	136
+1121	7	104	Pulivesham	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	137
+1122	7	104	Tappeta Gullu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	138
+1123	7	104	Alternative Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	139
+1124	7	104	Applied Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	140
+1125	7	104	Children's Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	141
+1126	7	104	Community Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	142
+1127	7	104	Dalit Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	143
+1128	7	104	Devised Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	144
+1129	7	104	Documentary Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	145
+1130	7	104	Educational Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	146
+1131	7	104	Experimental Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	147
+1132	7	104	Feminist Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	148
+1133	7	104	Forum Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	149
+1134	7	104	Interactive Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	150
+1135	7	104	Major Traditions of Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	151
+1136	7	104	People's Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	152
+1137	7	104	Physical Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	153
+1138	7	104	Political Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	154
+1139	7	104	Proscenium Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	155
+1140	7	104	Site-Specific Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	156
+1141	7	104	Street Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	157
+1142	7	104	Third Theatre Page 9	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	158
+1143	7	104	Tribal Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	159
+1144	7	104	Acting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	160
+1145	7	104	Allied Theatre Arts	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	161
+1146	7	104	Costumes/Make-up	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	162
+1147	7	104	Direction	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	163
+1148	7	104	Lighting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	164
+1149	7	104	Music for Theatre	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	165
+1150	7	104	Scenic Design	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	166
+1151	7	104	Bommalattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	167
+1152	7	104	Gombeyata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	168
+1153	7	104	Kathputli	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	169
+1154	7	104	Sutrachalita Kandhei (String Puppetry)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	170
+1155	7	104	Kandhei Nacha (Puppetry)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	171
+1156	7	104	Kathi Kandhei (Rod Puppetry)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	172
+1157	7	104	Putola Nach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	173
+1158	7	104	Putul Nach	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	174
+1159	7	104	Gulabo-Sitabo Puppetry	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	175
+1160	7	104	Pavai Koothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	176
+1161	7	104	Pavakathakali	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	177
+1162	7	104	Chekka Bommalata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	178
+1163	7	104	Ravana Chhaya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	179
+1164	7	104	Thol Bommalattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	180
+1165	7	104	Tholpavakoothu	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	181
+1166	7	104	Tholu Bommalata	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	182
+1167	7	104	Togalu Gombeyata (Leather Puppetry)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	183
+1168	7	104	Gudiya Nritya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	184
+1169	7	104	Puppetry	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	185
+1170	8	104	Gatka	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+1171	8	104	Musal Khel	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+1172	8	104	Stick Dance (Martial arts)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+1173	8	104	Thoda (Himachal)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+1174	8	104	Paika Akhada	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+1175	8	104	Shabda Vadh (Martial Art Form)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+1176	8	104	Silambattam	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+1177	8	104	Thang-Ta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+1178	8	104	Bazigar	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+1179	8	104	Traditional Kushti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+1180	9	104	Puppetry/Mime/Allied Arts of traditional forms, e.g. Instrument making and Mask making	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	1
+1181	9	104	Tribal Mask Making	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	2
+1182	9	104	Bhil Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	3
+1183	9	104	Bithi Kala	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	4
+1184	9	104	Bitti Chitra Painting (Mural)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	5
+1185	9	104	Bundeli Wall Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	6
+1186	9	104	Ganjapa Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	7
+1187	9	104	Garhwal Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	8
+1188	9	104	Gond Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	9
+1189	9	104	Kalighat Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	10
+1190	9	104	Kumaon Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	11
+1191	9	104	Madhubani Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	12
+1192	9	104	Malwa Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	13
+1193	9	104	Mithila Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	14
+1194	9	104	Nirmal Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	15
+1195	9	104	Paitkar Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	16
+1196	9	104	Pithora Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	17
+1197	9	104	Saura painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	18
+1198	9	104	Traditional Wall Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	19
+1199	9	104	Warli Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	20
+1200	9	104	Cherial Scroll Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	21
+1201	9	104	Manjusha Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	22
+1202	9	104	Patachitra (Bengal)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	23
+1203	9	104	Pattachitra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	24
+1204	9	104	Phad Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	25
+1205	9	104	Bundi Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	26
+1206	9	104	Delhi Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	27
+1207	9	104	Kishangarh Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	28
+1208	9	104	Kota Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	29
+1209	9	104	Marwar Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	30
+1210	9	104	Mewar Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	31
+1211	9	104	Mughal Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	32
+1212	9	104	Mysore Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	33
+1213	9	104	Pahari Miniature Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	34
+1214	9	104	Surpur Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	35
+1215	9	104	Pichwai Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	36
+1216	9	104	Sanchipat Manuscript Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	37
+1217	9	104	Shekhawati Fresco Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	38
+1218	9	104	Thangka Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	39
+1219	9	104	Usta Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	40
+1220	9	104	Aipan	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	41
+1221	9	104	Alpana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	42
+1222	9	104	Bar Boond Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	43
+1223	9	104	Chowk-Purana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	44
+1305	9	104	Ringal Basketry	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	126
+1224	9	104	Jhoti Chita (Floor Painting)	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	45
+1225	9	104	Likhai Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	46
+1226	9	104	Mandana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	47
+1227	9	104	Mandana-style Regional Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	48
+1228	9	104	Sanjha	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	49
+1229	9	104	Sanjhi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	50
+1230	9	104	Tribal Mandana	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	51
+1231	9	104	Dusadh Godna Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	52
+1232	9	104	Godna Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	53
+1233	9	104	Godna Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	54
+1234	9	104	Traditional Tattoo Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	55
+1235	9	104	Calligraphy	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	56
+1236	9	104	Drawing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	57
+1237	9	104	Other Visual Arts	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	58
+1238	9	104	Painting	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	59
+1239	9	104	Tikuli Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	60
+1240	9	104	Banarasi Brocade	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	61
+1241	9	104	Bhadohi Carpet Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	62
+1242	9	104	Bhotiya Wool Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	63
+1243	9	104	Chanderi Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	64
+1244	9	104	Dhurrie Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	65
+1245	9	104	Durrie Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	66
+1246	9	104	Handloom Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	67
+1247	9	104	Maheshwari Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	68
+1248	9	104	Sari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	69
+1249	9	104	Thulma Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	70
+1250	9	104	Woollen Weaving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	71
+1251	9	104	Appliqueart	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	72
+1252	9	104	Chikankari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	73
+1253	9	104	Embroidery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	74
+1254	9	104	Gotapatti	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	75
+1255	9	104	Khatwa Applique	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	76
+1256	9	104	Sujani Embroidery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	77
+1257	9	104	Textile Embroidery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	78
+1258	9	104	Traditional Textile Embroidery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	79
+1259	9	104	Zardozi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	80
+1260	9	104	Zari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	81
+1261	9	104	Bagh Print	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	82
+1262	9	104	Bagru Printing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	83
+1263	9	104	Bandhani	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	84
+1264	9	104	Batik	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	85
+1265	9	104	Batik Printing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	86
+1266	9	104	Block Printing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	87
+1267	9	104	Dabu Printing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	88
+1268	9	104	Kalamkari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	89
+1269	9	104	Leheriya	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	90
+1270	9	104	Sanganeri Printing	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	91
+1271	9	104	Bel Metal Fish Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	92
+1272	9	104	Bell Metal Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	93
+1273	9	104	Black Metal	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	94
+1274	9	104	Brass Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	95
+1275	9	104	Copper Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	96
+1276	9	104	Dhokra	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	97
+1277	9	104	Filigree	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	98
+1278	9	104	Gulabi Meenakari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	99
+1279	9	104	Koftgari Metal Work	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	100
+1280	9	104	Meenakari	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	101
+1281	9	104	Metal Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	102
+1282	9	104	Moradabad Brassware	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	103
+1283	9	104	Tarkashi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	104
+1284	9	104	Thewa Art	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	105
+1285	9	104	Black earthenware	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	106
+1286	9	104	Blue Pottery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	107
+1287	9	104	Gorakhpur Terracotta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	108
+1288	9	104	Khurja Pottery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	109
+1289	9	104	Molela Terracotta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	110
+1290	9	104	Nizamabad Black Pottery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	111
+1291	9	104	Pottery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	112
+1292	9	104	Terracotta	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	113
+1293	9	104	Marble Carving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	114
+1294	9	104	Pathar par Nakashi	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	115
+1295	9	104	Saharanpur Wood Carving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	116
+1296	9	104	Stone Carving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	117
+1297	9	104	Wood Carving	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	118
+1298	9	104	Wood Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	119
+1299	9	104	Bamboo Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	120
+1300	9	104	Cane Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	121
+1301	9	104	Coconut Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	122
+1302	9	104	Horn Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	123
+1303	9	104	Moonj Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	124
+1304	9	104	Ringal Bamboo Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	125
+1306	9	104	Sea Shell	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	127
+1307	9	104	Sholapith	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	128
+1308	9	104	Sikki Grass Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	129
+1309	9	104	Firozabad Glass Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	130
+1310	9	104	Kondapalli Toys	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	131
+1311	9	104	Lac Bangles	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	132
+1312	9	104	Lacquer Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	133
+1313	9	104	Nirmal Toys	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	134
+1314	9	104	Paper Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	135
+1315	9	104	Traditional Jewellery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	136
+1316	9	104	Tribal Jewellery	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	137
+1317	9	104	Varanasi Wooden Toy Craft	\N	1	2026-12-24 11:38:14	2026-12-24 11:38:14	138
 \.
 
 
@@ -4238,8 +5044,8 @@ COPY public.artist_group_details (id, registration_type, user_id, group_type_id,
 2	group	17	5	Demo gn	Craft Collective	\N	2022	reggroup-000001	10	85	\N	\N	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	\N	\N	https://bricsartist.celervsystems.in/	\N	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	2026-10-21 08:30:31	2026-10-21 08:30:31	\N	f	\N	\N
 4	group	32	1	Rigel Best	Band / Music Ensemble	\N	1998	604	27093	71,91,86	\N	13,3,1	Through a searchable digital directory, it aims to enhance visibility, foster professional connections, and promote cultural exchange and collaboration among creative communities.	kyc/artists/9ygmE0CF1JDi04DIVM5pwOmlGy4ZgJyd5RumRhBV.pdf	artists/1yuRy4CafVepfUzwEgzxdV4jPdLmGTnMF1zzAQhv.png	\N	artists/n2Zt23WzaDnWzMlIiqbsfegD2aI3KTwL4O0RRA52.pdf,artists/RuOgGV09kpkouxySwTs7alH3Y4IMluwrr6pAxa2e.pdf	\N	2026-10-26 06:15:18	2026-11-04 07:03:42	\N	f	\N	\N
 10	group	148	2	Song Dance Group 1	Dance Troupe	\N	\N	\N	100	59,70,71,76,85,86,575,620,632	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	The group's style, cultural practice and performance focus.	kyc/artists/51pbjq0vEvhmqVJmWy3T9oGPuBiheEplnQTNWicN.pdf	artists/qBIdlzB74AZPwfzllLFsTy5K5ug1Ly8XjSUdzzgV.jpg	\N	\N	\N	2026-12-14 15:51:55	2026-12-14 15:51:55	59	t	2026-12-14 15:51:55	Driving Licence
-11	group	150	6	Ajay Artist Group 1	Cultural Troupe	\N	\N	\N	100	86,59,71,85	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	The group's style, cultural practice and performance focus.	kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf	artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg	\N	\N	\N	2026-12-14 17:04:22	2026-12-18 12:58:23	86	t	2026-12-18 12:58:23	Voter ID
 3	group	20	9	Mamie Frami	Literary Group	\N	1873	243	51036	71,86	\N	13	Perspiciatis corroboro beatus thymbra. Universe testimonium adeptio suus carus aranea venio. Approbo vulnero vacuus vulgaris amicitia iure.	\N	artists/shuwsPmPljEEhJFbc4xajJ6c6AvZZaKY8htg1Ks5.png	Decens abstergo numquam.	artists/AQzzEspp6OjpcYt7fA8c2SbcUfKM3LDU1B0HLZqn.pdf	aegre patria sollicito	2026-10-21 12:24:46	2026-10-21 12:24:46	\N	f	\N	\N
+11	group	150	6	Ajay Artist Group 1	Cultural Troupe	\N	\N	\N	100	86,59,71,85	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	The group's style, cultural practice and performance focus.	kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf	artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg	\N	\N	\N	2026-12-14 17:04:22	2026-12-23 18:02:53	86	t	2026-12-23 18:02:53	Voter ID
 \.
 
 
@@ -4257,6 +5063,9 @@ COPY public.artist_group_members (id, group_id, artist_id, member_role, created_
 13	150	143	Artist Member	2026-12-16 14:46:17	2026-12-16 14:46:17
 14	150	147	Artist Member	2026-12-16 14:46:25	2026-12-16 14:46:25
 15	150	102	Dancer	2026-12-17 17:26:02	2026-12-17 17:26:02
+17	103	102	Artist Member	2026-12-23 12:31:25	2026-12-23 12:31:25
+18	103	115	Artist Member	2026-12-23 12:46:58	2026-12-23 12:46:58
+19	103	141	Artist Member	2026-12-23 12:47:05	2026-12-23 12:47:05
 \.
 
 
@@ -4472,6 +5281,7 @@ COPY public.artist_profile_revision_events (id, revision_id, user_id, actor_id, 
 23	12	103	7	approved	[{"after": "Cultural Dance Academy", "field": "institution_name", "label": "Organisation Name", "before": "Culture"}, {"after": "2021", "field": "establishment_year", "label": "Year of Establishment", "before": ""}, {"after": "https://www.youtube.com/", "field": "website", "label": "Website", "before": "https://culture.gov.in/"}, {"after": "h8YJGark4WsQIol3NXEur4VOgtyBbctGSRe4V8e0.jpg", "field": "institution_logo", "label": "Organisation Logo", "before": ""}]	Approved	::1	2026-11-25 10:06:33	2026-11-25 10:06:33
 24	13	115	\N	baseline	\N	\N	\N	2026-11-26 17:28:19	2026-11-26 17:28:19
 25	14	115	115	submitted	[{"after": "Folk Music & Dance", "field": "art_form_id", "label": "Primary Art Category", "before": ""}, {"after": "Bhangra", "field": "subgenre_id", "label": "Specific Art Form", "before": ""}, {"after": "Multiple language performer", "field": "biography", "label": "Artist Introduction", "before": ""}, {"after": "Delhi", "field": "state_id", "label": "State / UT", "before": ""}, {"after": "New Delhi", "field": "district_id", "label": "District", "before": ""}, {"after": "New Delhi", "field": "city", "label": "City / Town", "before": ""}, {"after": "110001", "field": "pincode", "label": "PIN Code", "before": ""}, {"after": "Assamese, Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, Urdu", "field": "language_ids", "label": "Languages", "before": ""}, {"after": "Yes", "field": "public_profile", "label": "Public Profile Consent", "before": "No"}, {"after": "rLGYBfdOBc7HMzdxAId6vZnM42VpBkT3wgvpybBk.png", "field": "profile_photo", "label": "Profile Photograph", "before": ""}]	\N	::1	2026-11-26 17:28:19	2026-11-26 17:28:19
+55	28	145	1	approved	[{"after": "Classical & Traditional Dance", "field": "art_form_id", "label": "Art Form", "before": "Chanchari"}, {"after": "Bharatanatyam, Bharni, Gabharu Bihu, Sulaha Bharni", "field": "subgenre_ids", "label": "Sub Art Form", "before": "Chang Dance"}, {"after": "English, Gujarati (ગુજરાતી), Hindi (हिन्दी)", "field": "spoken_language_ids", "label": "Spoken Languages", "before": ""}]	\N	192.168.56.1	2026-12-24 16:10:19	2026-12-24 16:10:19
 26	14	115	7	approved	[{"after": "Folk Music & Dance", "field": "art_form_id", "label": "Primary Art Category", "before": ""}, {"after": "Bhangra", "field": "subgenre_id", "label": "Specific Art Form", "before": ""}, {"after": "Multiple language performer", "field": "biography", "label": "Artist Introduction", "before": ""}, {"after": "Delhi", "field": "state_id", "label": "State / UT", "before": ""}, {"after": "New Delhi", "field": "district_id", "label": "District", "before": ""}, {"after": "New Delhi", "field": "city", "label": "City / Town", "before": ""}, {"after": "110001", "field": "pincode", "label": "PIN Code", "before": ""}, {"after": "Assamese, Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, Urdu", "field": "language_ids", "label": "Languages", "before": ""}, {"after": "Yes", "field": "public_profile", "label": "Public Profile Consent", "before": "No"}, {"after": "rLGYBfdOBc7HMzdxAId6vZnM42VpBkT3wgvpybBk.png", "field": "profile_photo", "label": "Profile Photograph", "before": ""}]	First Update profile, Approved	::1	2026-11-26 17:31:42	2026-11-26 17:31:42
 27	15	122	\N	baseline	\N	\N	\N	2026-11-27 10:56:00	2026-11-27 10:56:00
 28	16	122	122	submitted	[{"after": "Classical Music", "field": "art_form_id", "label": "Primary Art Category", "before": ""}, {"after": "Hindustani Classical", "field": "subgenre_id", "label": "Specific Art Form", "before": ""}, {"after": "A short public introduction for organisers browsing artist profile", "field": "biography", "label": "Artist Introduction", "before": ""}, {"after": "Delhi", "field": "state_id", "label": "State / UT", "before": ""}, {"after": "New Delhi", "field": "district_id", "label": "District", "before": ""}, {"after": "110001", "field": "pincode", "label": "PIN Code", "before": ""}, {"after": "Assamese, English, Hindi, Kannada, Malayalam", "field": "language_ids", "label": "Languages", "before": ""}, {"after": "Yes", "field": "public_profile", "label": "Public Profile Consent", "before": "No"}, {"after": "7ft6MYDP4xTeT7ncfeIzo9gREg9hDaCTW9KGUDuB.png", "field": "profile_photo", "label": "Profile Photograph", "before": ""}]	\N	::1	2026-11-27 10:56:00	2026-11-27 10:56:00
@@ -4498,6 +5308,9 @@ COPY public.artist_profile_revision_events (id, revision_id, user_id, actor_id, 
 49	25	150	128	approved	[{"after": "Classical & Traditional Dance, Classical Music, Theatre", "field": "other_art_form_ids", "label": "Other Art Forms", "before": "Classical & Traditional Dance, Classical Music, Literature & Recitation, Modern / Contemporary Dance, Semi-Classical, Light & Modern Music, Theatre, Traditional Martial & Physical Arts, Visual Arts, Crafts & Handloom"}]	\N	10.18.97.186	2026-12-18 12:58:23	2026-12-18 12:58:23
 50	26	150	150	draft_saved	[]	\N	::1	2026-12-18 13:20:31	2026-12-18 13:20:31
 51	26	150	150	submitted	[]	\N	::1	2026-12-18 13:20:37	2026-12-18 13:20:37
+52	27	103	103	submitted	[{"after": "Driving Licence", "field": "id_proof_type", "label": "Identity Proof", "before": ""}, {"after": "z8VF7UVTeiRbMME3jvPmm7zQPKa7qIwcYwgFdH37.pdf", "field": "identity_document", "label": "Identity Proof (Contact Person)", "before": ""}]	\N	10.18.97.186	2026-12-23 12:26:45	2026-12-23 12:26:45
+53	26	150	128	approved	[]	\N	10.18.97.186	2026-12-23 18:02:53	2026-12-23 18:02:53
+54	28	145	145	submitted	[{"after": "Classical & Traditional Dance", "field": "art_form_id", "label": "Art Form", "before": "Chanchari"}, {"after": "Bharatanatyam, Bharni, Gabharu Bihu, Sulaha Bharni", "field": "subgenre_ids", "label": "Sub Art Form", "before": "Chang Dance"}, {"after": "English, Gujarati (ગુજરાતી), Hindi (हिन्दी)", "field": "spoken_language_ids", "label": "Spoken Languages", "before": ""}]	\N	::1	2026-12-24 16:02:34	2026-12-24 16:02:34
 \.
 
 
@@ -4525,7 +5338,9 @@ COPY public.artist_profile_revisions (id, user_id, registration_type, revision_n
 24	150	6	1	approved	{"type": "group", "files": {"profile_photo": "artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg", "identity_document": "kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf", "supporting_documents": []}, "awards": [], "values": {"city": "Gunjarpar", "mobile": "8989898989", "zcc_id": "", "address": "Gunjarpar, Mubarakpur, Azamgarh", "pincode": "276404", "privacy": true, "state_id": "9", "full_name": "Ajay Singh", "group_name": "Ajay Artist Group 1", "declaration": true, "designation": "Manager", "district_id": "140", "language_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "social_links": [], "group_type_id": "6", "id_proof_type": "Voter ID", "total_members": "100", "public_profile": true, "portfolio_links": [], "other_group_type": "", "group_description": "The group's style, cultural practice and performance focus.", "establishment_year": "", "other_art_form_ids": [59, 70, 71, 76, 85, 575, 620, 632], "primary_art_form_id": "86", "registration_number": ""}}	\N	\N	\N	2026-12-17 10:59:44	Verified profile (starting point for updates).	\N	2026-12-17 10:59:44	2026-12-17 10:59:44
 23	145	5	2	approved	{"type": "individual", "files": {"profile_photo": "artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg", "identity_document": "kyc/artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf"}, "awards": [], "values": {"dob": "", "city": "Gunjarpar", "gender": "", "mobile": "8989898989", "zcc_id": "", "gharana": "", "pincode": "276404", "privacy": false, "state_id": "9", "biography": "A short public introduction for organisers browsing artist profiles.", "full_name": "Ajay Singh", "stage_name": "Ajay", "art_form_id": "59", "declaration": true, "district_id": "140", "subgenre_id": "60", "language_ids": [], "social_links": [{"value": "https://developers.facebook.com/docs/graph-api", "platform": "facebook"}], "teacher_guru": "", "art_tradition": "", "authorisation": false, "id_proof_type": "Voter ID", "other_subgenre": "", "public_profile": true, "portfolio_links": [], "years_of_practice": "5", "spoken_language_ids": [], "institutional_affiliation": ""}}	145	2026-12-16 16:07:56	128	2026-12-16 16:32:00	\N	::1	2026-12-16 16:07:56	2026-12-16 16:32:00
 25	150	6	2	approved	{"type": "group", "files": {"profile_photo": "artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg", "identity_document": "kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf", "supporting_documents": []}, "awards": [], "values": {"city": "Gunjarpar", "mobile": "8989898989", "zcc_id": "", "address": "Gunjarpar, Mubarakpur, Azamgarh", "pincode": "276404", "privacy": true, "state_id": "9", "full_name": "Ajay Singh", "group_name": "Ajay Artist Group 1", "declaration": true, "designation": "Manager", "district_id": "140", "language_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "social_links": [], "authorisation": false, "group_type_id": "6", "id_proof_type": "Voter ID", "total_members": "100", "other_subgenre": "", "public_profile": true, "portfolio_links": [], "other_group_type": "", "group_description": "The group's style, cultural practice and performance focus.", "establishment_year": "", "other_art_form_ids": [59, 71, 85], "primary_art_form_id": "86", "registration_number": ""}}	150	2026-12-17 10:59:44	128	2026-12-18 12:58:23	\N	::1	2026-12-17 10:59:44	2026-12-18 12:58:23
-26	150	6	3	submitted	{"type": "group", "files": {"profile_photo": "artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg", "identity_document": "kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf", "supporting_documents": []}, "awards": [], "values": {"city": "Gunjarpar", "mobile": "8989898989", "zcc_id": "", "address": "Gunjarpar, Mubarakpur, Azamgarh", "pincode": "276404", "privacy": true, "state_id": "9", "full_name": "Ajay Singh", "group_name": "Ajay Artist Group 1", "declaration": true, "designation": "Manager", "district_id": "140", "language_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "social_links": [], "authorisation": false, "group_type_id": "6", "id_proof_type": "Voter ID", "total_members": "100", "other_subgenre": "", "public_profile": true, "portfolio_links": [], "other_group_type": "", "group_description": "The group's style, cultural practice and performance focus.", "establishment_year": "", "other_art_form_ids": [59, 71, 85], "primary_art_form_id": "86", "registration_number": ""}}	150	2026-12-18 13:20:37	\N	\N	\N	::1	2026-12-18 13:20:31	2026-12-18 13:20:37
+27	103	7	6	submitted	{"type": "organisation", "files": {"brochure": null, "institution_logo": "artists/h8YJGark4WsQIol3NXEur4VOgtyBbctGSRe4V8e0.jpg", "identity_document": "kyc/identity/z8VF7UVTeiRbMME3jvPmm7zQPKa7qIwcYwgFdH37.pdf", "supporting_documents": []}, "awards": [], "values": {"city": "New Delhi", "mobile": "9315172298", "zcc_id": "", "address": "Kartavy Bhawan", "pincode": "110045", "privacy": true, "website": "https://www.youtube.com/", "category": "Cultural Institution", "state_id": "7", "full_name": "Amit Kumar Singh", "declaration": true, "designation": "Cultural Dance Coordinator", "district_id": "91", "venue_types": [], "art_form_ids": [], "language_ids": [1, 2], "major_events": "", "social_links": [], "sub_category": "Akademi", "audience_size": "", "authorisation": true, "id_proof_type": "Driving Licence", "collaborations": "", "other_subgenre": "", "public_profile": false, "portfolio_links": [], "programme_types": ["Cultural festivals", "School / college events", "Government programmes"], "venue_locations": "", "hosts_programmes": "yes", "institution_name": "Cultural Dance Academy", "venue_facilities": [], "establishment_year": "2021", "venue_availability": "", "registration_number": "", "institution_description": "Testing About the Organisation Testing About the Organisation Testing About the Organisation Testing About the Organisation Testing About the Organisation"}}	103	2026-12-23 12:26:45	\N	\N	\N	10.18.97.186	2026-12-23 12:26:45	2026-12-23 12:26:45
+26	150	6	3	approved	{"type": "group", "files": {"profile_photo": "artists/7G6sP4F8tqSsihqK2NZod6muLuxMeU3M1BcVR3aj.jpg", "identity_document": "kyc/artists/8r3yqhibKYWPZl6Y49Dh7E9RMyPmrMEgETlET5Fv.pdf", "supporting_documents": []}, "awards": [], "values": {"city": "Gunjarpar", "mobile": "8989898989", "zcc_id": "", "address": "Gunjarpar, Mubarakpur, Azamgarh", "pincode": "276404", "privacy": true, "state_id": "9", "full_name": "Ajay Singh", "group_name": "Ajay Artist Group 1", "declaration": true, "designation": "Manager", "district_id": "140", "language_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "social_links": [], "authorisation": false, "group_type_id": "6", "id_proof_type": "Voter ID", "total_members": "100", "other_subgenre": "", "public_profile": true, "portfolio_links": [], "other_group_type": "", "group_description": "The group's style, cultural practice and performance focus.", "establishment_year": "", "other_art_form_ids": [59, 71, 85], "primary_art_form_id": "86", "registration_number": ""}}	150	2026-12-18 13:20:37	128	2026-12-23 18:02:53	\N	::1	2026-12-18 13:20:31	2026-12-23 18:02:53
+28	145	5	3	approved	{"type": "individual", "files": {"profile_photo": "artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg", "identity_document": "kyc/artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf"}, "awards": [], "values": {"dob": "", "city": "Gunjarpar", "gender": "", "mobile": "8989898989", "zcc_id": "", "gharana": "", "pincode": "276404", "privacy": true, "state_id": "9", "biography": "A short public introduction for organisers browsing artist profiles.", "full_name": "Ajay Singh", "stage_name": "Ajay", "art_form_id": "1", "declaration": true, "district_id": "140", "social_links": [{"value": "https://developers.facebook.com/docs/graph-api", "platform": "facebook"}], "subgenre_ids": ["11", "48", "110", "268"], "teacher_guru": "", "art_tradition": "", "authorisation": false, "id_proof_type": "Voter ID", "other_subgenre": "", "public_profile": true, "portfolio_links": [], "years_of_practice": "5", "spoken_language_ids": [1, 2, 7], "institutional_affiliation": ""}}	145	2026-12-24 16:02:34	1	2026-12-24 16:10:19	\N	::1	2026-12-24 16:02:34	2026-12-24 16:10:19
 \.
 
 
@@ -4533,64 +5348,64 @@ COPY public.artist_profile_revisions (id, user_id, registration_type, revision_n
 -- Data for Name: artist_registrations; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subgenre_id, other_subgenre, years_of_practice, teacher_guru, language_id, biography, institutional_affiliation, profile_photo, portfolio_link, identity_document, awards, consent, public_profile, status, created_at, updated_at, stage_name, art_tradition, declaration_accepted_at, id_proof_type, spoken_language_id, gharana) FROM stdin;
-1	18	59	\N	62	\N	11	Teacher	1,2	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	Institutional Affiliation	artist-registrations/1YsmyMjFzT6QqMnYU5pH08xh8uGeG6WiRdWbpPtE.png	https://bricsartist.celervsystems.in/	artist-registrations/17lHwvyy1yVlTOX96alNZLWYKGjb0NsTu7DyjFoc.pdf	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.\r\nThe BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	1	1	pending	2026-10-21 08:46:07	2026-10-21 08:46:07	\N	\N	\N	\N	\N	\N
-6	26	59	\N	\N	\N	\N	\N	\N	Artist Statement Artist Statement Artist Statement Artist Statement	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:02:24	2026-10-25 18:02:24	\N	\N	\N	\N	\N	\N
-19	57	86	\N	89	\N	10	Teacher Guru	3,8	Biography	Institutional Affiliation	\N	\N	\N	\N	0	0	pending	2026-10-27 18:05:06	2026-10-27 18:05:06	\N	\N	\N	\N	\N	\N
-21	61	59	\N	62	\N	\N	\N	\N	Senior Fellowship of MoC & B grade Artist of; Delhi Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:22	2026-10-29 13:35:22	\N	\N	\N	\N	\N	\N
-22	62	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:24	2026-10-29 13:35:24	\N	\N	\N	\N	\N	\N
-23	63	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:26	2026-10-29 13:35:26	\N	\N	\N	\N	\N	\N
-24	64	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:28	2026-10-29 13:35:28	\N	\N	\N	\N	\N	\N
-25	65	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:30	2026-10-29 13:35:30	\N	\N	\N	\N	\N	\N
-26	66	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:32	2026-10-29 13:35:32	\N	\N	\N	\N	\N	\N
-27	67	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:34	2026-10-29 13:35:34	\N	\N	\N	\N	\N	\N
-28	68	59	\N	62	\N	\N	\N	\N	Classical Dance Bharatanatyam; Padma Shri (2002); Padma Bhushan (2013)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:36	2026-10-29 13:35:36	\N	\N	\N	\N	\N	\N
-29	69	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:38	2026-10-29 13:35:38	\N	\N	\N	\N	\N	\N
-30	70	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:39	2026-10-29 13:35:39	\N	\N	\N	\N	\N	\N
-31	71	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:41	2026-10-29 13:35:41	\N	\N	\N	\N	\N	\N
-32	72	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:43	2026-10-29 13:35:43	\N	\N	\N	\N	\N	\N
-33	73	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:45	2026-10-29 13:35:45	\N	\N	\N	\N	\N	\N
-34	74	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:47	2026-10-29 13:35:47	\N	\N	\N	\N	\N	\N
-35	75	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:49	2026-10-29 13:35:49	\N	\N	\N	\N	\N	\N
-36	76	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:51	2026-10-29 13:35:51	\N	\N	\N	\N	\N	\N
-37	77	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:53	2026-10-29 13:35:53	\N	\N	\N	\N	\N	\N
-38	78	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:55	2026-10-29 13:35:55	\N	\N	\N	\N	\N	\N
-39	79	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:57	2026-10-29 13:35:57	\N	\N	\N	\N	\N	\N
-40	80	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:59	2026-10-29 13:35:59	\N	\N	\N	\N	\N	\N
-41	81	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:01	2026-10-29 13:36:01	\N	\N	\N	\N	\N	\N
-42	82	59	\N	62	\N	\N	\N	\N	Padma shri  Awardee (2006)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:03	2026-10-29 13:36:03	\N	\N	\N	\N	\N	\N
-43	83	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:05	2026-10-29 13:36:05	\N	\N	\N	\N	\N	\N
-44	84	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:07	2026-10-29 13:36:07	\N	\N	\N	\N	\N	\N
-45	85	59	\N	62	\N	\N	\N	\N	(Bharathanatyam dancing couple)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:09	2026-10-29 13:36:09	\N	\N	\N	\N	\N	\N
-46	86	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:11	2026-10-29 13:36:11	\N	\N	\N	\N	\N	\N
-47	87	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:13	2026-10-29 13:36:13	\N	\N	\N	\N	\N	\N
-3	23	59	\N	62	\N	49	Spoliatio decimus volva nihil attero denuo audio cohors.	3	Missouri	Conspergo vulgivagus combibo asporto caveo deinde apto reiciendis eum.	\N	https://moc.tagbin.in/	\N	velociter deprecator demum	1	1	pending	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	\N	\N	\N	\N	\N
-4	24	59	\N	60	\N	61	Alienus aegrotatio viscus tristis angustus sonitus.	3,1,7,2,6,12,8	Artist Statement	Somniculosus carbo bellum calcar ter explicabo crastinus derelinquo.	artists/n6h8bmO6hTivFMIu9cSegX6mzaYNC1vxlm97q4ca.png	\N	\N	denego complectus atque	1	1	pending	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	\N	\N	\N	\N	\N
-7	27	71	\N	74	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	\N	\N	\N	\N	\N
-10	30	71	\N	72	\N	98	Admitto deficio apostolus pel amor magnam.	3,7,2,10,11,6,14,8,15,4,9	Florida	Confero admoveo ultio villa verumtamen.	\N	\N	\N	\N	1	1	approved	2026-10-25 18:47:19	2026-10-27 05:12:21	\N	\N	\N	\N	\N	\N
-12	35	91	Ulciscor tergum tendo derelinquo aegre cognomen.	\N	Balbus advoco corporis decerno crapula cernuus celo.	59	Advenio antea tyrannus suffoco.	\N	Caelum beatus cado decretum. Tardus virga acceptus terreo adfectus fugit cuppedia demonstro vicinus basium. Comedo qui suppono curiositas.	Bellum attonbitus reprehenderit demum stipes sol uter verus coadunatio.	\N	\N	\N	\N	0	1	pending	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	\N	\N	\N	\N	\N
-48	88	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:14	2026-10-29 13:36:14	\N	\N	\N	\N	\N	\N
-49	89	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:16	2026-10-29 13:36:16	\N	\N	\N	\N	\N	\N
-50	90	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:18	2026-10-29 13:36:18	\N	\N	\N	\N	\N	\N
-51	91	59	\N	62	\N	\N	\N	\N	â€˜Aâ€™ Grade artist in Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:20	2026-10-29 13:36:20	\N	\N	\N	\N	\N	\N
-53	93	71	\N	72	\N	10	Abduco defluo canto verto crur.	\N	Rhode Island	Tracto ars cruentus audax constans curiositas amicitia ait desparatus bis.	\N	\N	\N	\N	1	1	pending	2026-11-06 06:46:13	2026-11-06 06:46:13	\N	\N	\N	\N	\N	\N
-55	95	59	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-11-09 17:55:40	2026-11-09 17:55:40	\N	\N	\N	\N	\N	\N
-57	102	59	\N	62	\N	6	\N	1,2,3,4,5,7,9,10,13	Multi language singer	\N	\N	\N	\N	\N	1	0	pending	2026-11-13 14:53:43	2026-11-23 15:52:49	\N	\N	2026-11-23 15:52:49	\N	\N	\N
-58	115	86	\N	88	\N	\N	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	Multiple language performer	\N	artist-registrations/rLGYBfdOBc7HMzdxAId6vZnM42VpBkT3wgvpybBk.png	\N	\N	\N	1	1	pending	2026-11-26 17:31:42	2026-11-26 17:31:42	\N	\N	2026-11-26 17:31:42	\N	\N	\N
-59	122	71	\N	72	\N	\N	\N	1,2,10,11,13	A short public introduction for organisers browsing artist profile	\N	artist-registrations/7ft6MYDP4xTeT7ncfeIzo9gREg9hDaCTW9KGUDuB.png	\N	\N	\N	1	1	pending	2026-11-27 10:57:57	2026-11-27 10:57:57	\N	\N	2026-11-27 10:57:57	\N	\N	\N
-60	140	71	\N	72	\N	\N	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-28 21:18:41	2026-11-28 21:18:41	\N	\N	2026-11-28 21:18:41	\N	\N	\N
-62	142	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-30 17:47:23	2026-11-30 17:47:50	\N	\N	2026-11-30 17:47:50	\N	\N	\N
-61	141	71	\N	73	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/usqaAbCz38zgbDwpQqfVeBkbCScxY8TC89R048fL.jpg	\N	\N	\N	1	1	pending	2026-11-29 18:49:14	2026-12-02 17:43:34	Harish Sharma	\N	2026-12-02 17:43:34	\N	\N	\N
-5	25	86	\N	89	\N	44	Curis voro vapulus amo turba ea solium.	1,2,10,6,8,15,4,5,9	rtist Statement	Coruscus crastinus cursim tandem quaerat vindico utilis templum.	artists/goAbD1EEK5LbeDEprecs03MvJkiCqP6M2C4Ke4jG.png	\N	kyc/artists/iJSXoWFvB18AYIhhYweDnR020Rkl94eZST1wY3RW.pdf	colo coepi nulla	1	1	pending	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	\N	\N	\N	\N	\N
-11	31	71	\N	72	\N	14	Dolorum amet molest	2	Perferendis aut adipisci labore eveniet aut facilis sunt officiis perferendis deleniti eius nulla voluptates magna velit aliqua	Mollitia et vel corr	artists/Nv3LkXpJCP3AcrsFX7K85cTKcJur5FNV5y8Xwp4t.png	\N	kyc/artists/Q0I1RT4X8K4BSNGMO5BNSTHXRlbiUJe9XM6sJ38q.pdf	\N	1	1	rejected	2026-10-26 06:12:29	2026-11-04 06:32:35	\N	\N	\N	\N	\N	\N
-20	58	71	\N	72	\N	5	Dummy teacher	1,2	Connecting cultural leaders and creative communities under India's BRICS Chairship 2026.	\N	artists/Wg7yj3Wl3D7RUPAcbJ4SlbumXbDVhtxjToqLTQCa.png	\N	kyc/artists/IlnmtHmgccAqXkgakQzrqdEt8mdxnNPSuokDwONw.pdf	\N	1	1	pending	2026-10-28 06:37:49	2026-10-28 08:26:12	\N	\N	\N	\N	\N	\N
-64	146	59	\N	65	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/FVLivQDaOsARLRhva3zDJcpOR4pqQEFQLqKazwJh.jpg	\N	kyc/artist-registrations/j3Z2z21UAbX6td1AhlfBpvgnU2ffTTGdCJpEPew4.pdf	\N	1	1	pending	2026-12-08 11:28:45	2026-12-08 11:56:22	Sunil	\N	2026-12-08 11:56:22	Voter ID	\N	\N
-65	147	59	\N	62	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/7atKnFJJm1CcidClE7G0YWNfcaAoOD8ETO5TgnJV.jpg	\N	kyc/artist-registrations/7iteZSfcCmi2Au3jTff5yobb5I7ugiYS0YwEevnU.pdf	\N	1	1	pending	2026-12-14 15:36:06	2026-12-14 15:36:06	Krishna	\N	2026-12-14 15:36:06	Voter ID	1,2,3,4,5,6,7,8,9,10,11,12,13	\N
-63	145	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg	\N	kyc/artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf	\N	1	1	pending	2026-12-04 15:30:03	2026-12-16 16:32:00	Ajay	\N	2026-12-16 16:32:00	Voter ID	\N	\N
-13	36	71	\N	\N	\N	41	Adimpleo sit cado aegre.	\N	Coniuratio ab calamitas turbo quisquam. Confero audio eligendi blanditiis aestivus amita depraedor. Benigne civitas provident sub sursum deleniti dens triumphus.	Barba consectetur suscipio clementia velit arma confero cibus validus volva.	\N	\N	\N	\N	0	1	pending	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	\N	\N	\N	\N	\N
-52	92	59	\N	\N	\N	93	Patria cena defluo.	10,12,8,9	Mississippi	Subvenio fuga callide totidem.	\N	\N	\N	\N	1	1	pending	2026-11-05 12:48:18	2026-11-05 12:48:18	\N	\N	\N	\N	\N	\N
-54	94	71	\N	72	\N	11	Utilis versus voluntarius termes amplexus paulatim cinis abbas.	7,10,15,4	Virginia	Tabernus tener trepide carpo argumentum quae.	\N	\N	\N	\N	1	1	pending	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	\N	\N	\N	\N	\N
-2	19	91	\N	\N	\N	13	Consequatur coadunatio reprehenderit tumultus volva impedit.	\N	Ohio	Teres spectaculum denuncio acies ex tempore.	artists/yXHnCdiFzt1DoPtUiShFQIRlKq968826CefeSKo1.png	https://moc.tagbin.in/	kyc/artists/ho6UhiGbhqbvmZqyCBXhZ5lpt9bFiGD7K7qc2ttk.pdf	delego minima color	1	1	pending	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	\N	\N	\N	\N	\N
+COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subgenre_id, other_subgenre, years_of_practice, teacher_guru, language_id, biography, institutional_affiliation, profile_photo, portfolio_link, identity_document, awards, consent, public_profile, status, created_at, updated_at, stage_name, art_tradition, declaration_accepted_at, id_proof_type, spoken_language_id, gharana, subgenre_ids) FROM stdin;
+6	26	59	\N	\N	\N	\N	\N	\N	Artist Statement Artist Statement Artist Statement Artist Statement	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:02:24	2026-10-25 18:02:24	\N	\N	\N	\N	\N	\N	\N
+12	35	91	Ulciscor tergum tendo derelinquo aegre cognomen.	\N	Balbus advoco corporis decerno crapula cernuus celo.	59	Advenio antea tyrannus suffoco.	\N	Caelum beatus cado decretum. Tardus virga acceptus terreo adfectus fugit cuppedia demonstro vicinus basium. Comedo qui suppono curiositas.	Bellum attonbitus reprehenderit demum stipes sol uter verus coadunatio.	\N	\N	\N	\N	0	1	pending	2026-10-27 08:43:12	2026-10-27 08:43:12	\N	\N	\N	\N	\N	\N	\N
+1	18	59	\N	62	\N	11	Teacher	1,2	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\n\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	Institutional Affiliation	artist-registrations/1YsmyMjFzT6QqMnYU5pH08xh8uGeG6WiRdWbpPtE.png	https://bricsartist.celervsystems.in/	artist-registrations/17lHwvyy1yVlTOX96alNZLWYKGjb0NsTu7DyjFoc.pdf	The BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.\r\nThe BRICS Artist Registry is intended to provide a platform for registration and listing of eligible artists, performers, practitioners and recognised arts and cultural organisations/institutions.\r\nRegistration and listing are subject to the applicable eligibility requirements and verification/authentication by the designated Nodal Agency of the respective country.	1	1	pending	2026-10-21 08:46:07	2026-10-21 08:46:07	\N	\N	\N	\N	\N	\N	62
+19	57	86	\N	89	\N	10	Teacher Guru	3,8	Biography	Institutional Affiliation	\N	\N	\N	\N	0	0	pending	2026-10-27 18:05:06	2026-10-27 18:05:06	\N	\N	\N	\N	\N	\N	89
+21	61	59	\N	62	\N	\N	\N	\N	Senior Fellowship of MoC & B grade Artist of; Delhi Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:22	2026-10-29 13:35:22	\N	\N	\N	\N	\N	\N	62
+22	62	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:24	2026-10-29 13:35:24	\N	\N	\N	\N	\N	\N	62
+23	63	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:26	2026-10-29 13:35:26	\N	\N	\N	\N	\N	\N	62
+24	64	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:28	2026-10-29 13:35:28	\N	\N	\N	\N	\N	\N	62
+55	95	59	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-11-09 17:55:40	2026-11-09 17:55:40	\N	\N	\N	\N	\N	\N	\N
+25	65	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:30	2026-10-29 13:35:30	\N	\N	\N	\N	\N	\N	62
+13	36	71	\N	\N	\N	41	Adimpleo sit cado aegre.	\N	Coniuratio ab calamitas turbo quisquam. Confero audio eligendi blanditiis aestivus amita depraedor. Benigne civitas provident sub sursum deleniti dens triumphus.	Barba consectetur suscipio clementia velit arma confero cibus validus volva.	\N	\N	\N	\N	0	1	pending	2026-10-27 10:10:29	2026-10-27 10:11:24	\N	\N	\N	\N	\N	\N	\N
+52	92	59	\N	\N	\N	93	Patria cena defluo.	10,12,8,9	Mississippi	Subvenio fuga callide totidem.	\N	\N	\N	\N	1	1	pending	2026-11-05 12:48:18	2026-11-05 12:48:18	\N	\N	\N	\N	\N	\N	\N
+26	66	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:32	2026-10-29 13:35:32	\N	\N	\N	\N	\N	\N	62
+2	19	91	\N	\N	\N	13	Consequatur coadunatio reprehenderit tumultus volva impedit.	\N	Ohio	Teres spectaculum denuncio acies ex tempore.	artists/yXHnCdiFzt1DoPtUiShFQIRlKq968826CefeSKo1.png	https://moc.tagbin.in/	kyc/artists/ho6UhiGbhqbvmZqyCBXhZ5lpt9bFiGD7K7qc2ttk.pdf	delego minima color	1	1	pending	2026-10-21 12:01:36	2026-10-21 12:01:36	\N	\N	\N	\N	\N	\N	\N
+27	67	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:34	2026-10-29 13:35:34	\N	\N	\N	\N	\N	\N	62
+28	68	59	\N	62	\N	\N	\N	\N	Classical Dance Bharatanatyam; Padma Shri (2002); Padma Bhushan (2013)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:36	2026-10-29 13:35:36	\N	\N	\N	\N	\N	\N	62
+29	69	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:38	2026-10-29 13:35:38	\N	\N	\N	\N	\N	\N	62
+30	70	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:39	2026-10-29 13:35:39	\N	\N	\N	\N	\N	\N	62
+31	71	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:41	2026-10-29 13:35:41	\N	\N	\N	\N	\N	\N	62
+32	72	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:43	2026-10-29 13:35:43	\N	\N	\N	\N	\N	\N	62
+33	73	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:45	2026-10-29 13:35:45	\N	\N	\N	\N	\N	\N	62
+34	74	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:47	2026-10-29 13:35:47	\N	\N	\N	\N	\N	\N	62
+35	75	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:49	2026-10-29 13:35:49	\N	\N	\N	\N	\N	\N	62
+36	76	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:51	2026-10-29 13:35:51	\N	\N	\N	\N	\N	\N	62
+37	77	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:53	2026-10-29 13:35:53	\N	\N	\N	\N	\N	\N	62
+38	78	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:55	2026-10-29 13:35:55	\N	\N	\N	\N	\N	\N	62
+39	79	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:57	2026-10-29 13:35:57	\N	\N	\N	\N	\N	\N	62
+40	80	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:35:59	2026-10-29 13:35:59	\N	\N	\N	\N	\N	\N	62
+41	81	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:01	2026-10-29 13:36:01	\N	\N	\N	\N	\N	\N	62
+42	82	59	\N	62	\N	\N	\N	\N	Padma shri  Awardee (2006)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:03	2026-10-29 13:36:03	\N	\N	\N	\N	\N	\N	62
+43	83	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:05	2026-10-29 13:36:05	\N	\N	\N	\N	\N	\N	62
+44	84	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:07	2026-10-29 13:36:07	\N	\N	\N	\N	\N	\N	62
+45	85	59	\N	62	\N	\N	\N	\N	(Bharathanatyam dancing couple)	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:09	2026-10-29 13:36:09	\N	\N	\N	\N	\N	\N	62
+46	86	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:11	2026-10-29 13:36:11	\N	\N	\N	\N	\N	\N	62
+47	87	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:13	2026-10-29 13:36:13	\N	\N	\N	\N	\N	\N	62
+3	23	59	\N	62	\N	49	Spoliatio decimus volva nihil attero denuo audio cohors.	3	Missouri	Conspergo vulgivagus combibo asporto caveo deinde apto reiciendis eum.	\N	https://moc.tagbin.in/	\N	velociter deprecator demum	1	1	pending	2026-10-21 12:44:49	2026-10-21 12:44:49	\N	\N	\N	\N	\N	\N	62
+4	24	59	\N	60	\N	61	Alienus aegrotatio viscus tristis angustus sonitus.	3,1,7,2,6,12,8	Artist Statement	Somniculosus carbo bellum calcar ter explicabo crastinus derelinquo.	artists/n6h8bmO6hTivFMIu9cSegX6mzaYNC1vxlm97q4ca.png	\N	\N	denego complectus atque	1	1	pending	2026-10-25 15:22:19	2026-10-25 15:22:19	\N	\N	\N	\N	\N	\N	60
+7	27	71	\N	74	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	1	1	pending	2026-10-25 18:04:26	2026-10-25 18:04:26	\N	\N	\N	\N	\N	\N	74
+10	30	71	\N	72	\N	98	Admitto deficio apostolus pel amor magnam.	3,7,2,10,11,6,14,8,15,4,9	Florida	Confero admoveo ultio villa verumtamen.	\N	\N	\N	\N	1	1	approved	2026-10-25 18:47:19	2026-10-27 05:12:21	\N	\N	\N	\N	\N	\N	72
+48	88	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:14	2026-10-29 13:36:14	\N	\N	\N	\N	\N	\N	62
+49	89	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:16	2026-10-29 13:36:16	\N	\N	\N	\N	\N	\N	62
+50	90	59	\N	62	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:18	2026-10-29 13:36:18	\N	\N	\N	\N	\N	\N	62
+51	91	59	\N	62	\N	\N	\N	\N	â€˜Aâ€™ Grade artist in Doordarshan	\N	\N	\N	\N	\N	0	0	pending	2026-10-29 13:36:20	2026-10-29 13:36:20	\N	\N	\N	\N	\N	\N	62
+53	93	71	\N	72	\N	10	Abduco defluo canto verto crur.	\N	Rhode Island	Tracto ars cruentus audax constans curiositas amicitia ait desparatus bis.	\N	\N	\N	\N	1	1	pending	2026-11-06 06:46:13	2026-11-06 06:46:13	\N	\N	\N	\N	\N	\N	72
+57	102	59	\N	62	\N	6	\N	1,2,3,4,5,7,9,10,13	Multi language singer	\N	\N	\N	\N	\N	1	0	pending	2026-11-13 14:53:43	2026-11-23 15:52:49	\N	\N	2026-11-23 15:52:49	\N	\N	\N	62
+58	115	86	\N	88	\N	\N	\N	1,2,3,4,5,6,7,8,9,10,11,12,13	Multiple language performer	\N	artist-registrations/rLGYBfdOBc7HMzdxAId6vZnM42VpBkT3wgvpybBk.png	\N	\N	\N	1	1	pending	2026-11-26 17:31:42	2026-11-26 17:31:42	\N	\N	2026-11-26 17:31:42	\N	\N	\N	88
+59	122	71	\N	72	\N	\N	\N	1,2,10,11,13	A short public introduction for organisers browsing artist profile	\N	artist-registrations/7ft6MYDP4xTeT7ncfeIzo9gREg9hDaCTW9KGUDuB.png	\N	\N	\N	1	1	pending	2026-11-27 10:57:57	2026-11-27 10:57:57	\N	\N	2026-11-27 10:57:57	\N	\N	\N	72
+60	140	71	\N	72	\N	\N	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-28 21:18:41	2026-11-28 21:18:41	\N	\N	2026-11-28 21:18:41	\N	\N	\N	72
+62	142	59	\N	60	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles. A short public introduction for organisers browsing artist profiles.	\N	\N	\N	\N	\N	1	1	pending	2026-11-30 17:47:23	2026-11-30 17:47:50	\N	\N	2026-11-30 17:47:50	\N	\N	\N	60
+61	141	71	\N	73	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/usqaAbCz38zgbDwpQqfVeBkbCScxY8TC89R048fL.jpg	\N	\N	\N	1	1	pending	2026-11-29 18:49:14	2026-12-02 17:43:34	Harish Sharma	\N	2026-12-02 17:43:34	\N	\N	\N	73
+5	25	86	\N	89	\N	44	Curis voro vapulus amo turba ea solium.	1,2,10,6,8,15,4,5,9	rtist Statement	Coruscus crastinus cursim tandem quaerat vindico utilis templum.	artists/goAbD1EEK5LbeDEprecs03MvJkiCqP6M2C4Ke4jG.png	\N	kyc/artists/iJSXoWFvB18AYIhhYweDnR020Rkl94eZST1wY3RW.pdf	colo coepi nulla	1	1	pending	2026-10-25 15:26:10	2026-10-25 15:26:10	\N	\N	\N	\N	\N	\N	89
+11	31	71	\N	72	\N	14	Dolorum amet molest	2	Perferendis aut adipisci labore eveniet aut facilis sunt officiis perferendis deleniti eius nulla voluptates magna velit aliqua	Mollitia et vel corr	artists/Nv3LkXpJCP3AcrsFX7K85cTKcJur5FNV5y8Xwp4t.png	\N	kyc/artists/Q0I1RT4X8K4BSNGMO5BNSTHXRlbiUJe9XM6sJ38q.pdf	\N	1	1	rejected	2026-10-26 06:12:29	2026-11-04 06:32:35	\N	\N	\N	\N	\N	\N	72
+20	58	71	\N	72	\N	5	Dummy teacher	1,2	Connecting cultural leaders and creative communities under India's BRICS Chairship 2026.	\N	artists/Wg7yj3Wl3D7RUPAcbJ4SlbumXbDVhtxjToqLTQCa.png	\N	kyc/artists/IlnmtHmgccAqXkgakQzrqdEt8mdxnNPSuokDwONw.pdf	\N	1	1	pending	2026-10-28 06:37:49	2026-10-28 08:26:12	\N	\N	\N	\N	\N	\N	72
+64	146	59	\N	65	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/FVLivQDaOsARLRhva3zDJcpOR4pqQEFQLqKazwJh.jpg	\N	kyc/artist-registrations/j3Z2z21UAbX6td1AhlfBpvgnU2ffTTGdCJpEPew4.pdf	\N	1	1	pending	2026-12-08 11:28:45	2026-12-08 11:56:22	Sunil	\N	2026-12-08 11:56:22	Voter ID	\N	\N	65
+65	147	59	\N	62	\N	10	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/7atKnFJJm1CcidClE7G0YWNfcaAoOD8ETO5TgnJV.jpg	\N	kyc/artist-registrations/7iteZSfcCmi2Au3jTff5yobb5I7ugiYS0YwEevnU.pdf	\N	1	1	pending	2026-12-14 15:36:06	2026-12-14 15:36:06	Krishna	\N	2026-12-14 15:36:06	Voter ID	1,2,3,4,5,6,7,8,9,10,11,12,13	\N	62
+54	94	71	\N	72	\N	11	Utilis versus voluntarius termes amplexus paulatim cinis abbas.	7,10,15,4	Virginia	Tabernus tener trepide carpo argumentum quae.	\N	\N	\N	\N	1	1	pending	2026-11-06 08:19:48	2026-11-06 08:19:48	\N	\N	\N	\N	\N	\N	72
+63	145	1	\N	11	\N	5	\N	\N	A short public introduction for organisers browsing artist profiles.	\N	artist-registrations/8x6yw401yFlsZWSxmLwIOCMMKNL7E07IawaMb4ka.jpg	\N	kyc/artist-registrations/MSHnxEU59uwmwjdXYrYjXqZsbBubyZpO6K2HRy1V.pdf	\N	1	1	pending	2026-12-04 15:30:03	2026-12-24 16:10:19	Ajay	\N	2026-12-24 16:10:19	Voter ID	1,2,7	\N	11,48,110,268
 \.
 
 
@@ -4599,7 +5414,7 @@ COPY public.artist_registrations (id, user_id, art_form_id, other_art_form, subg
 --
 
 COPY public.artist_social_links (id, registration_type, registration_id, social_link, created_at, updated_at, platform) FROM stdin;
-8	5	63	https://developers.facebook.com/docs/graph-api	2026-12-16 16:32:00	2026-12-16 16:32:00	facebook
+9	5	63	https://developers.facebook.com/docs/graph-api	2026-12-24 16:10:19	2026-12-24 16:10:19	facebook
 \.
 
 
@@ -4705,8 +5520,8 @@ COPY public.booking_matches (id, requirement_id, artist_id, email_status, notifi
 44	25	140	failed	\N	Email could not be sent.	pending	\N	\N	\N	\N	\N	\N	\N	\N	\N	2026-12-10 14:56:29	2026-12-10 14:56:29	invited	2026-12-10 14:56:29	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 45	25	122	failed	\N	Email could not be sent.	pending	\N	\N	\N	\N	\N	\N	\N	\N	\N	2026-12-10 14:56:29	2026-12-10 14:56:29	invited	2026-12-10 14:56:29	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 9	3	102	failed	\N	Email could not be sent.	pending	\N	\N	completed	call	2026-11-23	\N	\N	103	2026-11-23 16:21:25	2026-11-23 15:55:46	2026-12-10 14:57:08	matched	\N	\N	2026-11-26 16:09:40	\N	\N	\N	\N	\N	\N	\N	\N	auto	2026-12-10 14:57:08
-54	25	145	failed	\N	Email could not be sent.	interested	\N	2026-12-16 14:08:18	confirmed	call	2026-12-16	\N	\N	114	2026-12-16 14:08:41	2026-12-16 14:07:52	2026-12-16 14:08:41	invited	2026-12-16 14:07:52	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 43	25	141	failed	\N	Email could not be sent.	interested	I will be available there	2026-12-10 15:00:20	completed	email	2026-12-10	\N	\N	114	2026-12-10 15:01:43	2026-12-10 14:56:29	2026-12-16 17:24:57	invited	2026-12-10 14:56:29	\N	\N	5	Nice performance by artist	2026-12-16 17:24:57	t	\N	\N	\N	\N	partner	2026-12-16 17:23:08
+54	25	145	failed	\N	Email could not be sent.	interested	\N	2026-12-16 14:08:18	completed	call	2026-12-16	\N	\N	114	2026-12-16 14:08:41	2026-12-16 14:07:52	2026-12-23 12:53:00	invited	2026-12-16 14:07:52	\N	\N	\N	\N	\N	\N	t	4	\N	2026-12-23 12:53:00	auto	2026-12-23 12:24:05
 \.
 
 
@@ -4766,11 +5581,11 @@ COPY public.contents (id, menu_id, slug, title, content, is_active, created_by, 
 2	34	privacy-policy	Privacy Policy	<p><strong>Opportunity Hub – For Indian Artists</strong><br>Ministry of Culture, Government of India</p><p>Opportunity Hub values user privacy and aims to protect personal information provided through the portal.</p><ol><li data-list-item-id="eb5ff83f8b432fd3e1503725835761e45"><strong>Information Collection:</strong> The portal may collect users' names, email addresses, mobile numbers, locations, artist details, photographs and registration information.</li><li data-list-item-id="efdf5f0adcbe67079eb869f0b72df18b3"><strong>Use of Information:</strong> Collected information is used for registration, profile management, verification, artist discovery and booking-related services.</li><li data-list-item-id="eb7c1979be79f6324ced693aec895ffa9"><strong>Data Sharing:</strong> Relevant profile information may be accessible to authorised administrators, verification officials and organisations as required for portal services.</li><li data-list-item-id="ea4c12cd42d3c3631e15126810356a88c"><strong>Data Security:</strong> Appropriate security measures should be used to protect personal information from unauthorised access.</li><li data-list-item-id="e78de4b534194c168944ba5ac1a6576a8"><strong>User Information:</strong> Registered users can view and update their profile information through the portal, subject to applicable verification rules.</li><li data-list-item-id="e59c154a9f43421f30b3842124cc68366"><strong>Cookies:</strong> The portal may use essential cookies for login sessions and website functionality.</li><li data-list-item-id="eef78f52e48e2a29bc25c9cb0c5bdde33"><strong>External Links:</strong> The portal may contain links to other websites with their own privacy policies.</li><li data-list-item-id="e6f96a83ed024dab7b198879d3f91d2ea"><strong>Policy Updates:</strong> This Privacy Policy may be updated when required.</li></ol><p>For privacy-related questions, users may contact the designated Opportunity Hub helpdesk.</p><p><i>Disclaimer: This Privacy Policy is for demonstration purposes only and does not represent an officially approved government policy.</i></p>	1	56	2026-10-26 06:03:00	2026-12-10 16:57:53
 3	35	terms-conditions	Terms & Conditions	<p><strong>Opportunity Hub – For Indian Artists</strong><br>Ministry of Culture, Government of India</p><p>Welcome to Opportunity Hub, a digital platform designed to connect Indian artists, artist groups and organisations.</p><ol><li data-list-item-id="e33ed4486b6047c95c1e1ea24c3650d70"><strong>Registration:</strong> Users must provide correct and complete information during registration.</li><li data-list-item-id="e57b7eae8060e4da61feb52a0621b1cf2"><strong>Account Security:</strong> Users are responsible for keeping their login credentials confidential.</li><li data-list-item-id="e8d5985ba1efebe3acd7bedd5610d0c8e"><strong>Artist Profiles:</strong> Artists can create and manage their profiles, upload photographs and provide details of their artistic experience.</li><li data-list-item-id="ec2be6be928d1815a7b91f6caf97a9929"><strong>Verification:</strong> Artist profiles may be verified by authorised officials. Registration does not guarantee approval or accreditation.</li><li data-list-item-id="e972d2c902aaf08a5c54b1b4a40919f5d"><strong>Opportunities &amp; Bookings:</strong> Organisations can post cultural opportunities and send booking requests. Artists can accept, reject or request changes to bookings.</li><li data-list-item-id="eaa6aa192991db781a985816b0cdfb8e4"><strong>User Responsibilities:</strong> Users must not upload false information, inappropriate content or misuse the portal.</li><li data-list-item-id="e6fa023bbaf7196e8e65d3e8b4b9c818a"><strong>Portal Services:</strong> Opportunity Hub provides a platform for connecting artists and organisers but does not guarantee bookings or employment.</li><li data-list-item-id="ead28c345be1d0cc9bbdc2e37135e63a8"><strong>Changes:</strong> Portal services and these Terms &amp; Conditions may be updated when required.</li></ol><p>By using Opportunity Hub, users agree to follow the applicable rules and guidelines of the portal.</p><p><i>Disclaimer: This content is for demonstration purposes only and is not an officially approved government policy.</i></p>	1	56	2026-09-09 06:42:32	2026-12-10 16:59:58
 43	51	zonal-cultural-centres-zcc	About Zonal Cultural Centres (ZCCs)	<p>The <strong>Zonal Cultural Centres (ZCCs)</strong> were established in the mid-1980s as autonomous organisations with the objective of preserving, promoting and developing India's rich and diverse cultural heritage. These centres play a significant role in safeguarding traditional art forms, including folk arts, tribal arts, traditional dance, music, theatre, handicrafts and other regional cultural expressions.</p><p>India has <strong>seven Zonal Cultural Centres</strong>, each dedicated to promoting cultural activities and strengthening the cultural identity of different regions. Through various cultural programmes, festivals, exhibitions and artist development initiatives, ZCCs encourage cultural exchange and foster a spirit of national integration and unity in diversity.</p><h2>Objectives of Zonal Cultural Centres</h2><p>The major objectives of the Zonal Cultural Centres are as follows:</p><ul><li data-list-item-id="e4a6283af06123fb4fedc4654ed5d3b79">To preserve, promote and protect India's rich and diverse cultural heritage.</li><li data-list-item-id="e151732688531ed8fbb8f798b819263bd">To encourage and promote regional, folk, tribal and traditional art forms.</li><li data-list-item-id="eded8f50f27e68cff30f5f1eeb602672a">To identify, support and encourage young and talented artists.</li><li data-list-item-id="ed3eeac227f1706347f451af8a1295ab7">To safeguard rare, endangered and disappearing traditional art forms.</li><li data-list-item-id="e66d10255c6d94431ed8b30b196454e76">To facilitate cultural exchange and interaction among different regions of India.</li><li data-list-item-id="e44926f78c0ffbaa94c9b51b94b6af6ff">To promote awareness and appreciation of India's cultural diversity among future generations.</li></ul><h2>Zonal Cultural Centres in India</h2><p>India has seven Zonal Cultural Centres operating across different geographical regions of the country. Their names and respective headquarters are listed below:</p><figure class="table"><table><thead><tr><th>S. No.</th><th>Zonal Cultural Centre</th><th>Headquarters</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>North Zone Cultural Centre (NZCC)</td><td>Patiala</td></tr><tr><td><strong>2</strong></td><td>Eastern Zonal Cultural Centre (EZCC)</td><td>Kolkata</td></tr><tr><td><strong>3</strong></td><td>South Zone Cultural Centre (SZCC)</td><td>Thanjavur</td></tr><tr><td><strong>4</strong></td><td>West Zone Cultural Centre (WZCC)</td><td>Udaipur</td></tr><tr><td><strong>5</strong></td><td>South Central Zone Cultural Centre (SCZCC)</td><td>Nagpur</td></tr><tr><td><strong>6</strong></td><td>North Central Zone Cultural Centre (NCZCC)</td><td>Prayagraj</td></tr><tr><td><strong>7</strong></td><td>North East Zone Cultural Centre (NEZCC)</td><td>Dimapur</td></tr></tbody></table></figure><h2>Major Schemes and Programmes</h2><p>To achieve their objectives, Zonal Cultural Centres implement various schemes and programmes aimed at supporting artists, preserving traditional knowledge and promoting India's cultural heritage.</p><figure class="table"><table><thead><tr><th>Scheme / Programme</th><th>Purpose and Key Activities</th></tr></thead><tbody><tr><td><strong>Award to Young Talented Artistes</strong></td><td>Recognises and encourages promising young artists for their contribution to traditional and contemporary art forms.</td></tr><tr><td><strong>Guru Shishya Parampara</strong></td><td>Preserves traditional art forms by facilitating training and knowledge transfer from experienced Gurus to deserving disciples.</td></tr><tr><td><strong>Theatre Rejuvenation</strong></td><td>Encourages theatre activities through performances, training programmes, workshops and other theatrical initiatives.</td></tr><tr><td><strong>Research and Documentation</strong></td><td>Supports research, documentation and preservation of rare, traditional and disappearing art forms.</td></tr><tr><td><strong>Shilpgram</strong></td><td>Provides a platform for promoting folk arts, traditional handicrafts, rural artisans and indigenous craftsmanship.</td></tr><tr><td><strong>Octave</strong></td><td>Showcases and promotes the rich cultural heritage, traditions, music and dance of North-Eastern India.</td></tr><tr><td><strong>National Cultural Exchange Programme</strong></td><td>Promotes interaction and cultural exchange among different regions through festivals, exhibitions and artistic performances.</td></tr></tbody></table></figure><h2>Role and Contributions of Zonal Cultural Centres</h2><p>Zonal Cultural Centres provide valuable opportunities for artists, folk performers, traditional artisans and cultural organisations to showcase their talent and creativity at regional, national and international platforms.</p><p>Through cultural festivals, exhibitions, workshops, seminars, training programmes and live performances, these centres help preserve India's traditional knowledge and artistic practices. They also encourage the participation of younger generations in cultural activities and create opportunities for the sustainable development of traditional art forms.</p><p>By bringing together diverse cultural traditions from different parts of the country, ZCCs strengthen mutual understanding, promote national integration and contribute significantly to preserving India's identity as a nation of rich cultural diversity.</p>	1	1	2026-11-27 17:49:49	2026-12-14 17:58:56
-44	56	centre-for-cultural-resources-and-training-ccrt	Centre for Cultural Resources and Training (CCRT)	<p>Comming Soon</p>	1	1	2026-12-14 18:02:57	2026-12-14 18:02:57
-47	59	sangeet-natak-akademi-sna	Sangeet Natak Akademi (SNA)	<p>Comming Soon</p>	1	1	2026-12-14 18:09:22	2026-12-14 18:09:22
 42	27	faq	Frequently Asked Questions	<h3>What is Opportunity Hub?</h3><p>Opportunity Hub is a platform of the Ministry of Culture, Government of India, that connects Indian artists, artist groups and cultural institutions with performance opportunities at events, festivals, hotels and government programmes.</p><h3>Who can register?</h3><p>Individual artists, artist groups and organisations / institutes can register. Choose the matching account type on the Register page.</p><h3>Is registration free?</h3><p>Yes. Registering and maintaining a profile on Opportunity Hub is free of charge.</p><h3>How do I complete my profile?</h3><p>After you sign in, open <strong>My Profile</strong> from the top-right menu, fill in your details, art forms, location and work samples, and save.</p><h3>How long does verification take?</h3><p>Your registration is reviewed by the department. You can see the current status (Under review, Verified or Rejected) on your My Profile page.</p><h3>I forgot my password. What should I do?</h3><p>Use the <strong>Forgot Password</strong> link on the login page to reset it with your registered email address.</p><h3>Who do I contact for help?</h3><p>Please see the <a href="/help-centre">Help Centre</a> or the <a href="/contact-us">Contact Us</a> page.</p>	1	\N	2026-11-20 15:16:34	2026-11-20 15:16:34
-45	57	kalakshetra-foundation	Kalakshetra Foundation	<p>Comming Soon</p>	1	1	2026-12-14 18:07:49	2026-12-17 13:18:29
+47	59	sangeet-natak-akademi-sna	Sangeet Natak Akademi (SNA)	<p>Sangeet Natak Akademi, the apex body in the field of performing arts in the country, was set up in 1953 for the preservation and promotion of the vast intangible heritage of India’s diverse culture expressed in forms of music, dance and drama. The management of the Akademi vests in its General Council. The Chairman of the Akademi is appointed by the President of India for a term of five years. The functions of the Akademi are set down in the Akademi’s Memorandum of Association, adopted at its registration as a society on 11 September 1961. The registered office of the Akademi is at Rabindra Bhavan, 35 Feroze Shah Road, New Delhi. Sangeet Natak Akademi is an autonomous body of the Ministry of Culture, Government of India.&nbsp;</p><p>Sangeet Natak Akademi now has three constituent units, two of these being dance-teaching institutions: the Jawaharlal Nehru Manipur Dance Academy (JNMDA) at Imphal, and Kathak Kendra in Delhi. JNMDA has its origin in the Manipur Dance College established by the Government of India in April 1954. Funded by the Akademi since its inception, it became a constituent unit of the Akademi in 1957. Similarly Kathak Kendra is one of the leading teaching institutions in Kathak dance. &nbsp;Located in Delhi, it offers courses at various levels in Kathak dance and in vocal music and Pakhawaj.&nbsp;</p><p>Besides the constituent units, the Akademi presently has five centres:</p><ol><li data-list-item-id="ef2262d18c6175d67ec6b33138a8da26b">Kutiyattam Kendra, Thiruvananthapuram for preserving and promoting the age-old Sanskrit theatre of Kerala, Kutiyattam.</li><li data-list-item-id="e30d0f5804525d7ebf9af0376a3cf3d5f">Sattriya Kendra, Guwahati for promoting the Sattriya traditions of Assam.</li><li data-list-item-id="e10c9b9baf7b9d7d8b539f8c2508bb0e6">North-East Centre, Guwahati for preserving the traditional and folk performing art traditions of north-eastern India.</li><li data-list-item-id="e936f46fa26c898de48e26db7860716a2">North-East Documentation Centre, Agartala for festival and field documentation in the North-east.</li><li data-list-item-id="e65ba19d74b3717252712aa70557099b1">Chhau Kendra, Chandankiyari for promoting the Chhau Dances of eastern India</li></ol><p>The Sangeet Natak Akademi Awards are the highest national recognition conferred on practising artists. The Akademi also confers Fellowships on eminent artists and scholars of music, dance and drama; and has in 2006 instituted annual awards to young artists – the Ustad Bismillah Khan Yuva Puraskar. The Akademi’s archive, comprising audio and video tapes, photographs, and films is one of the largest in the country and is extensively drawn upon for research in the performing arts.</p>	1	1	2026-12-14 18:09:22	2026-12-24 13:03:14
 46	58	national-school-of-drama-nsd	National School of Drama (NSD)	<p>The National School of Drama is one of the foremost theatre training institutions in the world and the only one of its kind in India. It was set up by the Sangeet Natak Akademi as one of its constituent units in 1959. In 1975, it became an independent entity and was registered as an autonomous organization under the Societies Registration Act XXI of 1860, fully financed by the Ministry of Culture, Government of India.</p><p>Training in the School is highly intensive and is based on a thorough, comprehensive, carefully planned syllabus which covers every aspect of theatre and in which theory is related to practice. As a part of their training, students are required to produce plays which are then performed before the public.</p>	1	1	2026-12-14 18:08:58	2026-12-22 12:52:01
+44	56	centre-for-cultural-resources-and-training-ccrt	Centre for Cultural Resources and Training (CCRT)	<p>Centre for Cultural Resources and Training (CCRT) is a Government of India autonomous organization under the Ministry of Culture, established in 1979. The institution was conceptualized by Smt. Kamaladevi Chattopadhyay and Dr. Kapila Vatsyayan, with the core objective of integrating culture with education and strengthening the cultural fabric of the nation.</p><p>The Centre for Cultural Resources and Training (CCRT) is one of the premier institutions working in the field of linking education with culture. Established in 1979, pioneered by Smt. Kamaladevi Chattopadhyay and Dr. Kapila Vatsyayan, it functions as an autonomous organization under the aegis of Ministry of Culture, Government of India. At the philosophical core of the CCRT lies a commitment to holistic education, encompassing the cognitive, emotional and spiritual development of children. To this end the CCRT conducts education grounded in cultural knowledge and understanding as conducive to clarity, creativity, independence of thought, tolerance and compassion.</p><p>CCRT has been contributing to the strengthening of the foundation of the nation by making education culture based and meaningful. The CCRT has its headquarters in New Delhi and Four Regional Centres at Udaipur in the west, Hyderabad in the south, Guwahati in the north-east and Damoh in Central India to facilitate the widespread dissemination of Indian art and culture. The CCRT revitalizes the education system by creating an understanding and awareness among teachers, students and educational administrators about the plurality of the regional cultures of India and integrating this knowledge with education.</p>	1	1	2026-12-14 18:02:57	2026-12-24 13:00:41
+45	57	kalakshetra-foundation	Kalakshetra Foundation	<p>Kalakshetra, as the name suggests, is a centre for artistic endeavour. Founded in 1936 by the vibrant visionary Rukmini Devi Arundale, the Institution stands testimony to her dream of creating a space where the essence of Indian thought would find expression through artistic education. An institution she established with the vision “of imparting to the young the true spirit of Art, devoid of vulgarity and commercialism.” Spread over almost 100 acres by the seashore in Chennai, the Kalakshetra Foundation, as it is known today, is a vital centre for the study and performance of fine arts.</p><p>What dance is in movement, music is in sound, painting is in colour, sculpture and architecture are in form. They are essentially one… the influence of spirit upon matter. The Kalakshetra educational experience is a hallmark of excellence, marked by simplicity, elegance, and formal rigour. Known for its adherence to classicism, students of the Institution learn the nuances of Bharatanatyam, Carnatic music (both vocal and instrumental) and Visual arts with exacting standards in theoretical study and practise. Kalakshetra offers a range of options for the needs of every individual interested in learning music, dance or art, from its schools to its college, to the flexible evening course options.</p>	1	1	2026-12-14 18:07:49	2026-12-24 13:08:31
 \.
 
 
@@ -5036,6 +5851,7 @@ COPY public.countries (id, country_code, phone_code, name, alpha_2, alpha_3, iso
 --
 
 COPY public.data_requests (id, user_id, role, type, fields, details, status, resolution, resolved_by, resolved_at, ip_address, user_agent, created_at, updated_at) FROM stdin;
+10	145	5	erasure	\N	\N	withdrawn	\N	\N	2026-12-23 13:01:22	::1	node	2026-12-23 12:55:32	2026-12-23 13:01:22
 \.
 
 
@@ -6430,6 +7246,19 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 476	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 15:00:28	2026-12-18 17:16:20	2026-12-18 15:00:28	2026-12-18 17:16:20
 479	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-21 14:54:48	\N	2026-12-21 14:54:48	2026-12-21 14:54:48
 480	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-22 10:56:05	\N	2026-12-22 10:56:05	2026-12-22 10:56:05
+482	128	OH-ZCC-00128	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 10:30:15	2026-12-23 12:38:53	2026-12-23 10:30:15	2026-12-23 12:38:53
+487	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:44:14	2026-12-23 12:48:59	2026-12-23 12:44:14	2026-12-23 12:48:59
+493	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 14:52:08	2026-12-23 15:01:23	2026-12-23 14:52:08	2026-12-23 15:01:23
+494	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 15:01:23	2026-12-23 15:26:06	2026-12-23 15:01:23	2026-12-23 15:26:06
+496	151	OH-AG-00080	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 15:27:59	2026-12-23 18:02:00	2026-12-23 15:27:59	2026-12-23 18:02:00
+499	151	OH-AG-00080	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:17:04	2026-12-23 18:17:10	2026-12-23 18:17:04	2026-12-23 18:17:10
+500	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:17:10	2026-12-23 18:17:14	2026-12-23 18:17:10	2026-12-23 18:17:14
+501	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:17:14	2026-12-23 18:17:34	2026-12-23 18:17:14	2026-12-23 18:17:34
+505	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:18:56	2026-12-23 18:19:01	2026-12-23 18:18:56	2026-12-23 18:19:01
+506	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:19:01	2026-12-23 18:24:39	2026-12-23 18:19:01	2026-12-23 18:24:39
+508	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:27:18	2026-12-23 18:30:42	2026-12-23 18:27:18	2026-12-23 18:30:42
+509	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:30:42	2026-12-23 18:31:06	2026-12-23 18:30:42	2026-12-23 18:31:06
+511	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:33:28	2026-12-23 18:33:42	2026-12-23 18:33:28	2026-12-23 18:33:42
 412	147	OH-AI-00076	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:32:23	2026-12-14 15:36:32	2026-12-14 15:32:23	2026-12-14 15:36:32
 420	150	OH-AG-00079	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:00:42	2026-12-14 17:08:50	2026-12-14 17:00:42	2026-12-14 17:08:50
 427	145	OH-AI-00074	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 18:30:32	2026-12-14 18:30:46	2026-12-14 18:30:32	2026-12-14 18:30:46
@@ -6447,6 +7276,11 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 470	114	OH-EP-00058	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 11:12:49	2026-12-18 12:36:31	2026-12-18 11:12:49	2026-12-18 12:36:31
 471	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 11:32:00	2026-12-18 12:57:08	2026-12-18 11:32:00	2026-12-18 12:57:08
 481	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-22 11:01:06	\N	2026-12-22 11:01:06	2026-12-22 11:01:06
+483	103	OH-AO-00057	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:20:48	2026-12-23 18:02:05	2026-12-23 12:20:48	2026-12-23 18:02:05
+512	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:33:42	2026-12-23 18:34:19	2026-12-23 18:33:42	2026-12-23 18:34:19
+513	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:34:19	2026-12-23 18:34:54	2026-12-23 18:34:19	2026-12-23 18:34:54
+516	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:36:17	\N	2026-12-23 18:36:17	2026-12-23 18:36:17
+525	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 16:13:40	\N	2026-12-24 16:13:40	2026-12-24 16:13:40
 413	148	OH-AG-00077	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:39:52	\N	2026-12-14 15:39:52	2026-12-14 15:39:52
 421	145	OH-AI-00074	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:08:50	2026-12-14 17:09:03	2026-12-14 17:08:50	2026-12-14 17:09:03
 422	150	OH-AG-00079	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:09:03	2026-12-14 17:09:31	2026-12-14 17:09:03	2026-12-14 17:09:31
@@ -6459,12 +7293,25 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 464	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-17 10:57:59	\N	2026-12-17 10:57:59	2026-12-17 10:57:59
 466	114	OH-EP-00058	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-17 12:34:30	2026-12-17 13:03:09	2026-12-17 12:34:30	2026-12-17 13:03:09
 472	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 12:37:26	\N	2026-12-18 12:37:26	2026-12-18 12:37:26
+484	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:30:07	2026-12-23 12:30:18	2026-12-23 12:30:07	2026-12-23 12:30:18
+485	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:30:18	2026-12-23 12:44:14	2026-12-23 12:30:18	2026-12-23 12:44:14
+488	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:48:59	2026-12-23 12:49:06	2026-12-23 12:48:59	2026-12-23 12:49:06
+486	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:43:16	2026-12-23 12:57:52	2026-12-23 12:43:16	2026-12-23 12:57:52
+489	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:49:06	2026-12-23 13:06:22	2026-12-23 12:49:06	2026-12-23 13:06:22
+492	151	OH-AG-00080	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 13:06:22	2026-12-23 14:52:08	2026-12-23 13:06:22	2026-12-23 14:52:08
+495	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 15:26:06	2026-12-23 15:27:59	2026-12-23 15:26:06	2026-12-23 15:27:59
+517	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 10:24:17	2026-12-24 11:11:38	2026-12-24 10:24:17	2026-12-24 11:11:38
+520	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:12:28	2026-12-24 11:12:44	2026-12-24 11:12:28	2026-12-24 11:12:44
 414	103	OH-AO-00057	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:53:50	2026-12-14 15:54:34	2026-12-14 15:53:50	2026-12-14 15:54:34
 426	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 17:37:56	2026-12-14 18:28:54	2026-12-14 17:37:56	2026-12-14 18:28:54
 442	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 11:25:27	2026-12-16 11:25:35	2026-12-16 11:25:27	2026-12-16 11:25:35
 444	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 11:26:08	2026-12-16 11:31:26	2026-12-16 11:26:08	2026-12-16 11:31:26
 461	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 17:31:51	\N	2026-12-16 17:31:51	2026-12-16 17:31:51
 473	128	OH-ZCC-00128	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 12:44:56	2026-12-18 16:07:24	2026-12-18 12:44:56	2026-12-18 16:07:24
+490	128	OH-ZCC-00128	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 12:58:35	2026-12-23 13:00:44	2026-12-23 12:58:35	2026-12-23 13:00:44
+491	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 13:01:06	\N	2026-12-23 13:01:06	2026-12-23 13:01:06
+518	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:11:38	2026-12-24 11:12:01	2026-12-24 11:11:38	2026-12-24 11:12:01
+519	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:12:01	2026-12-24 11:12:28	2026-12-24 11:12:01	2026-12-24 11:12:28
 415	141	OH-AI-00071	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 15:57:00	2026-12-14 16:08:47	2026-12-14 15:57:00	2026-12-14 16:08:47
 443	151	OH-AG-00080	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 11:25:35	2026-12-16 11:26:08	2026-12-16 11:25:35	2026-12-16 11:26:08
 448	151	OH-AG-00080	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 11:46:16	2026-12-16 11:46:24	2026-12-16 11:46:16	2026-12-16 11:46:24
@@ -6473,6 +7320,11 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 456	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 15:59:42	2026-12-16 16:00:08	2026-12-16 15:59:42	2026-12-16 16:00:08
 474	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 12:57:08	2026-12-18 14:13:57	2026-12-18 12:57:08	2026-12-18 14:13:57
 478	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 17:17:10	\N	2026-12-18 17:17:10	2026-12-18 17:17:10
+497	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:02:00	2026-12-23 18:17:04	2026-12-23 18:02:00	2026-12-23 18:17:04
+502	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:17:34	2026-12-23 18:17:38	2026-12-23 18:17:34	2026-12-23 18:17:38
+503	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:17:38	2026-12-23 18:18:15	2026-12-23 18:17:38	2026-12-23 18:18:15
+521	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:12:44	2026-12-24 11:30:52	2026-12-24 11:12:44	2026-12-24 11:30:52
+522	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:30:52	2026-12-24 11:31:35	2026-12-24 11:30:52	2026-12-24 11:31:35
 397	141	OH-AI-00071	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-10 12:48:36	2026-12-14 16:29:34	2026-12-10 12:48:36	2026-12-14 16:29:34
 417	141	OH-AI-00071	127.0.0.1	curl/8.23.0	0	0	0	1	2026-12-14 16:29:45	\N	2026-12-14 16:29:45	2026-12-14 16:29:45
 429	145	OH-AI-00074	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-14 18:30:57	2026-12-14 18:31:27	2026-12-14 18:30:57	2026-12-14 18:31:27
@@ -6481,6 +7333,14 @@ COPY public.login_histories (id, user_id, regno, ip_address, user_agent, device,
 457	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 16:00:09	2026-12-16 16:03:33	2026-12-16 16:00:09	2026-12-16 16:03:33
 458	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-16 16:03:33	2026-12-16 16:08:07	2026-12-16 16:03:33	2026-12-16 16:08:07
 475	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-18 14:27:55	\N	2026-12-18 14:27:55	2026-12-18 14:27:55
+498	128	OH-ZCC-00128	10.18.97.186	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:02:23	\N	2026-12-23 18:02:23	2026-12-23 18:02:23
+504	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:18:15	2026-12-23 18:18:56	2026-12-23 18:18:15	2026-12-23 18:18:56
+507	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:24:39	2026-12-23 18:27:18	2026-12-23 18:24:39	2026-12-23 18:27:18
+510	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:31:06	2026-12-23 18:33:28	2026-12-23 18:31:06	2026-12-23 18:33:28
+514	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:34:54	2026-12-23 18:35:47	2026-12-23 18:34:54	2026-12-23 18:35:47
+515	150	OH-AG-00079	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-23 18:35:47	2026-12-23 18:36:17	2026-12-23 18:35:47	2026-12-23 18:36:17
+524	1	IND-S-00001	192.168.56.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 12:58:02	\N	2026-12-24 12:58:02	2026-12-24 12:58:02
+523	145	OH-AI-00074	::1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36	WebKit	Chrome	Windows	1	2026-12-24 11:31:35	2026-12-24 16:13:40	2026-12-24 11:31:35	2026-12-24 16:13:40
 \.
 
 
@@ -6658,6 +7518,10 @@ COPY public.migrations (id, migration, batch) FROM stdin;
 92	2026_12_22_000001_bhashini_languages_only	76
 93	2026_12_22_000002_art_languages_sort_order	77
 94	2026_12_22_000003_art_languages_native_names	78
+95	2026_12_23_000001_organisation_members	79
+97	2026_12_23_000002_group_sidebar_menus	80
+98	2026_12_23_000003_multiple_sub_art_forms	81
+99	2026_12_24_000001_import_art_forms_from_pdf	82
 \.
 
 
@@ -6694,11 +7558,8 @@ COPY public.mobile_otps (id, mobile, purpose, otp_hash, attempts, expires_at, la
 
 COPY public.modules (id, module_id, parent_id, module_name, page_url, "position", icon_name, active, created_by, created_at, updated_at) FROM stdin;
 1	1	\N	Dashboard	/dashboard	1	bi bi-speedometer2	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
-2	2	\N	Data Management	#	4	bi bi-database-gear	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
 3	3	\N	Audit Trail & Logs	#	7	bi-bar-chart-line	0	1	2021-05-23 12:24:58	2026-10-08 22:14:30
 7	4	2	Art Forms	/art-forms	1	bi bi-palette	1	1	2021-05-23 12:24:58	2026-11-01 03:15:46
-8	5	\N	User Management	#	6	bi bi-people	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
-9	6	\N	CMS Management	#	5	bi bi-gear-wide-connected	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
 10	7	20	Menus	/menus	1	bi-card-checklist	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
 11	8	6	Banner	/banners	1	bi-images	1	1	2021-05-23 12:24:58	2026-10-26 17:41:05
 12	9	6	Ministers	/ministers	7	bi-receipt-cutoff	0	1	2021-05-23 12:24:58	2026-10-08 22:15:25
@@ -6712,55 +7573,64 @@ COPY public.modules (id, module_id, parent_id, module_name, page_url, "position"
 54	17	2	Artist Institution	/artist-institution	4	bi bi-building	1	1	2026-02-02 18:00:16	2026-11-01 03:27:42
 55	18	2	Artist Languages	/artist-languages	5	bi bi-translate	1	1	2026-02-02 18:01:57	2026-11-01 03:05:36
 56	19	2	Regions	/regions	6	bi bi-geo-alt	1	1	2026-03-27 16:59:30	2026-10-26 17:41:05
-57	20	\N	Administration	#	7	bi bi-shield-lock	1	1	2026-08-06 15:28:38	2026-10-26 17:41:05
 58	21	\N	FAQs Management	#	6	bi bi-question-circle	0	1	2026-08-25 17:47:47	2026-10-10 17:11:27
 59	22	6	Gallery	/gallery	5	bi bi-images	1	1	2026-08-28 17:07:19	2026-10-26 17:41:05
 60	23	6	Video	/video	6	bi bi-camera-video	1	1	2026-08-28 17:07:52	2026-10-26 17:41:05
 61	24	6	Content	/content	2	bi bi-file-earmark-text	1	1	2026-08-28 17:09:03	2026-10-26 17:41:05
 62	25	6	Testimonial	/testimonial	4	bi bi-chat-quote	1	1	2026-08-28 17:10:55	2026-10-26 17:41:05
-63	26	\N	Event Management	#	3	bi bi-calendar2-week	1	1	2026-08-28 17:24:00	2026-10-26 17:41:05
-64	27	26	Event	/event	1	bi bi-calendar-event	1	1	2026-08-28 17:24:50	2026-10-26 17:41:05
 65	28	21	FAQs	/faqs	1	bi bi-question-circle	0	1	2026-08-28 17:28:39	2026-10-10 17:11:20
 66	29	33	Pending Registrations	/artist/pending-registrations	2	bi bi-hourglass-split	0	1	2026-10-10 16:56:20	2026-10-27 11:06:41
 67	30	33	Approved Artists	/artist/approved-artists	3	bi bi-patch-check	0	1	2026-10-10 16:58:11	2026-10-27 11:06:37
 68	31	33	Rejected Applications	/artist/rejected-applications	4	bi bi-x-circle	0	1	2026-10-10 16:59:49	2026-10-27 11:06:34
-69	32	26	Test	/event	13	bi bi-calendar-event	0	1	2026-10-16 10:35:59	2026-10-16 10:37:27
-70	33	\N	Artist Management	#	2	bi bi-palette	1	1	2026-10-23 20:54:47	2026-10-26 17:41:05
 72	35	2	Artist Awards	/artist-awards	2	bi bi-award	1	1	2026-10-26 12:02:24	2026-10-26 17:41:05
 71	34	2	Countries	/countries	7	bi bi-globe-americas	0	1	2026-10-23 23:14:32	2026-11-13 17:45:47
-74	37	\N	My Application	/application	2	bi bi-journal-richtext	1	1	2026-11-23 11:54:07	2026-11-23 11:54:07
 75	38	33	Update Requests	/profile-updates	5	bi bi-patch-check	1	1	2026-11-23 11:54:07	2026-11-23 11:54:07
 76	39	6	Newsletter	/newsletter	8	bi bi-envelope-paper	1	1	2026-11-23 11:54:07	2026-11-23 11:54:07
-79	42	\N	Booking Management	/bookings	3	bi bi-calendar2-check	1	1	2026-11-23 14:48:44	2026-11-23 14:48:44
-77	40	\N	My Opportunities	/requirements	3	bi bi-megaphone	1	1	2026-11-23 14:48:44	2026-11-24 19:35:39
-78	41	\N	Find Opportunities	/opportunities	3	bi bi-search	1	1	2026-11-23 14:48:44	2026-11-24 19:35:39
-80	43	\N	Booking Requests	/booking-requests	4	bi bi-envelope-open	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-81	44	\N	Confirmed Performances	/performances	5	bi bi-calendar2-check	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-82	45	\N	Saved Opportunities	/saved-opportunities	6	bi bi-bookmark-heart	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-83	46	\N	Engagement History	/engagement-history	7	bi bi-clock-history	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-84	47	\N	Registration Card	/registration-card	8	bi bi-person-vcard	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
 86	49	\N	Notifications	/notifications	9	bi bi-bell	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-89	52	\N	Shortlisted Artists	/shortlist	5	bi bi-star	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-90	53	\N	Engagement Requests	/engagements	6	bi bi-send-check	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-91	54	\N	Bookings & History	/partner-bookings	7	bi bi-calendar2-check	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-93	56	\N	Engagement Partners	/engagement-partners	3	bi bi-buildings	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
-94	57	\N	Reports & MIS	/reports	8	bi bi-graph-up-arrow	1	1	2026-11-24 19:35:39	2026-11-24 19:35:39
 73	36	33	Registered Artist	/artist	1	bi-palette-fill	1	1	2026-10-26 17:38:34	2026-11-30 16:27:33
-95	58	\N	My Calendar	/calendar	5	bi bi-calendar3	1	1	2026-12-01 18:00:50	2026-12-01 18:00:50
 97	60	2	Zonal Cultural Centres	/zcc-master	8	bi bi-bank	1	1	2026-12-03 15:10:57	2026-12-03 15:10:57
-96	59	\N	Announcements	/announcements	9	bi bi-megaphone	1	1	2026-12-03 15:10:57	2026-12-03 16:05:28
-85	48	\N	Group Members	/group-members	2	bi bi-people	1	1	2026-11-24 19:35:39	2026-12-14 16:02:51
-103	66	\N	My Artist Groups	/my-groups	2	bi bi-people	1	1	2026-12-14 16:25:55	2026-12-14 16:25:55
-104	67	\N	Search Artists	/find-artists	4	bi bi-search	1	1	2026-12-16 11:08:45	2026-12-16 11:08:45
 102	65	33	Transfer of Profile	/zcc-transfers	6	bi bi-arrow-left-right	1	1	2026-12-08 11:48:26	2026-12-16 16:57:00
 105	68	\N	Privacy & Data Settings	/privacy-settings	98	bi bi-shield-lock	1	1	2026-12-18 11:45:13	2026-12-18 11:45:13
 106	69	33	Data Requests (DPDP)	/data-requests	7	bi bi-shield-exclamation	1	1	2026-12-18 12:26:42	2026-12-18 12:26:42
 107	70	3	Activity Log	/activity-logs	2	bi bi-journal-text	1	1	2026-12-18 13:03:36	2026-12-18 13:03:36
-100	63	\N	Manage Workshops	/workshops	11	bi bi-easel	1	1	2026-12-04 16:01:48	2026-12-18 16:04:23
+74	37	72	My Application	/application	1	bi bi-journal-richtext	1	1	2026-11-23 11:54:07	2026-12-23 15:00:40
+84	47	72	Registration Card	/registration-card	2	bi bi-person-vcard	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+85	48	72	Members	/group-members	3	bi bi-people	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+103	66	72	My Artist Groups	/my-groups	4	bi bi-people	1	1	2026-12-14 16:25:55	2026-12-23 15:00:40
 101	64	\N	Upcoming Workshops	/upcoming-workshops	11	bi bi-easel	1	1	2026-12-04 16:01:48	2026-12-18 16:04:23
 98	61	2	Manage Performance Centres	/art-centres	9	bi bi-building	1	1	2026-12-04 15:56:28	2026-12-18 16:04:23
 99	62	\N	Browse Performance Centres	/performance-centres	10	bi bi-building	1	1	2026-12-04 15:56:28	2026-12-18 16:04:23
 108	71	20	Email & SMS Templates	/message-templates	5	bi bi-envelope-paper	1	1	2026-12-21 15:26:15	2026-12-21 15:26:15
+78	41	73	Find Opportunities	/opportunities	1	bi bi-search	1	1	2026-11-23 14:48:44	2026-12-23 15:00:40
+82	45	73	Saved Opportunities	/saved-opportunities	2	bi bi-bookmark-heart	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+80	43	73	Booking Requests	/booking-requests	3	bi bi-envelope-open	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+95	58	74	My Calendar	/calendar	1	bi bi-calendar3	1	1	2026-12-01 18:00:50	2026-12-23 15:00:40
+81	44	74	Confirmed Performances	/performances	2	bi bi-calendar2-check	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+83	46	74	Engagement History	/engagement-history	3	bi bi-clock-history	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+104	67	75	Search Artists	/find-artists	1	bi bi-search	1	1	2026-12-16 11:08:45	2026-12-23 15:00:40
+89	52	75	Shortlisted Artists	/shortlist	2	bi bi-star	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+77	40	76	My Opportunities	/requirements	1	bi bi-megaphone	1	1	2026-11-23 14:48:44	2026-12-23 15:00:40
+90	53	76	Engagement Requests	/engagements	2	bi bi-send-check	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+91	54	76	Bookings & History	/partner-bookings	3	bi bi-calendar2-check	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+79	42	77	Booking Management	/bookings	1	bi bi-calendar2-check	1	1	2026-11-23 14:48:44	2026-12-23 15:00:40
+93	56	77	Engagement Partners	/engagement-partners	2	bi bi-buildings	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+64	27	26	Event	/event	1	bi bi-calendar-event	1	1	2026-08-28 17:24:50	2026-12-23 15:00:40
+69	32	26	Test	/event	1	bi bi-calendar-event	0	1	2026-10-16 10:35:59	2026-12-23 15:00:40
+100	63	26	Manage Workshops	/workshops	2	bi bi-easel	1	1	2026-12-04 16:01:48	2026-12-23 15:00:40
+96	59	26	Announcements	/announcements	3	bi bi-megaphone	1	1	2026-12-03 15:10:57	2026-12-23 15:00:40
+94	57	\N	Reports & MIS	/reports	5	bi bi-graph-up-arrow	1	1	2026-11-24 19:35:39	2026-12-23 15:00:40
+115	72	\N	My Profile	#	2	bi bi-person-badge	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+116	73	\N	Opportunities	#	3	bi bi-briefcase	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+117	74	\N	My Performances	#	4	bi bi-calendar2-check	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+118	75	\N	Find Artists	#	2	bi bi-search	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+119	76	\N	Engagements	#	3	bi bi-send-check	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+120	77	\N	Bookings & Partners	#	3	bi bi-calendar2-check	1	1	2026-12-23 15:00:40	2026-12-23 15:00:40
+70	33	\N	Artist Management	#	2	bi bi-palette	1	1	2026-10-23 20:54:47	2026-12-23 15:00:40
+63	26	\N	Events & Workshops	#	4	bi bi-calendar2-week	1	1	2026-08-28 17:24:00	2026-12-23 15:00:40
+2	2	\N	Data Management	#	6	bi bi-database-gear	1	1	2021-05-23 12:24:58	2026-12-23 15:00:40
+9	6	\N	CMS Management	#	7	bi bi-gear-wide-connected	1	1	2021-05-23 12:24:58	2026-12-23 15:00:40
+8	5	\N	User Management	#	8	bi bi-people	1	1	2021-05-23 12:24:58	2026-12-23 15:00:40
+57	20	\N	Administration	#	9	bi bi-shield-lock	1	1	2026-08-06 15:28:38	2026-12-23 15:00:40
 \.
 
 
@@ -7008,27 +7878,26 @@ COPY public.permissions (id, role_id, module_id, can_view, can_create, can_edit,
 213	1	68	1	1	1	0	0	2026-12-18 11:45:13	2026-12-18 11:45:13
 214	2	68	1	1	1	0	0	2026-12-18 11:45:13	2026-12-18 11:45:13
 215	3	68	1	1	1	0	0	2026-12-18 11:45:13	2026-12-18 11:45:13
-219	8	68	1	1	1	0	0	2026-12-18 11:45:13	2026-12-18 11:45:13
 221	1	69	1	0	1	0	0	2026-12-18 12:26:42	2026-12-18 12:26:42
 222	2	69	1	0	1	0	0	2026-12-18 12:26:42	2026-12-18 12:26:42
 223	8	69	1	0	1	0	0	2026-12-18 12:26:42	2026-12-18 12:26:42
 224	1	70	1	0	0	0	0	2026-12-18 13:03:36	2026-12-18 13:03:36
 225	2	70	1	0	0	0	0	2026-12-18 13:03:36	2026-12-18 13:03:36
 234	12	2	1	1	1	1	0	2026-12-18 16:45:34	2026-12-18 16:45:34
-218	7	68	0	0	0	0	0	2026-12-18 11:45:13	2026-12-18 14:25:46
+167	7	49	1	0	1	0	0	2026-11-24 19:35:39	2026-12-23 15:10:05
 206	7	64	0	0	0	0	0	2026-12-04 16:01:48	2026-12-18 14:25:58
 198	7	62	0	0	0	0	0	2026-12-04 15:56:28	2026-12-18 14:26:27
-167	7	49	0	0	1	0	0	2026-11-24 19:35:39	2026-12-18 14:26:53
-165	5	49	0	0	1	0	0	2026-11-24 19:35:39	2026-12-18 14:33:33
-166	6	49	0	0	1	0	0	2026-11-24 19:35:39	2026-12-18 14:33:33
-168	11	49	0	0	1	0	0	2026-11-24 19:35:39	2026-12-18 14:33:33
+219	8	68	0	0	0	0	0	2026-12-18 11:45:13	2026-12-23 15:11:08
+166	6	49	1	0	1	0	0	2026-11-24 19:35:39	2026-12-23 15:09:28
+220	11	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-24 16:12:26
+217	6	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-24 16:11:44
 196	5	62	0	0	0	0	0	2026-12-04 15:56:28	2026-12-18 14:33:33
 197	6	62	0	0	0	0	0	2026-12-04 15:56:28	2026-12-18 14:33:33
 204	5	64	0	0	0	0	0	2026-12-04 16:01:48	2026-12-18 14:33:33
 205	6	64	0	0	0	0	0	2026-12-04 16:01:48	2026-12-18 14:33:33
-216	5	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-18 14:33:33
-217	6	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-18 14:33:33
-220	11	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-18 14:33:33
+218	7	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-24 16:11:56
+165	5	49	1	0	1	0	0	2026-11-24 19:35:39	2026-12-23 15:00:52
+168	11	49	1	0	1	0	0	2026-11-24 19:35:39	2026-12-23 15:12:17
 226	5	63	0	0	0	0	0	2026-12-18 14:35:45	2026-12-18 14:36:05
 227	12	1	1	1	1	1	0	2026-12-18 16:45:34	2026-12-18 16:45:34
 228	12	29	0	0	0	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
@@ -7054,9 +7923,28 @@ COPY public.permissions (id, role_id, module_id, can_view, can_create, can_edit,
 249	12	19	0	0	0	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
 250	12	18	0	0	0	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
 251	12	60	0	0	0	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
-252	12	68	1	1	1	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
 253	12	69	1	0	1	0	0	2026-12-18 16:45:34	2026-12-18 16:45:34
 254	1	71	1	0	1	0	0	2026-12-21 15:26:15	2026-12-21 15:26:15
+255	7	48	1	1	1	1	0	2026-12-23 12:25:39	2026-12-23 12:25:39
+271	5	72	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+272	6	72	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+273	7	72	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+274	5	73	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+275	6	73	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+276	7	73	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+277	5	74	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+278	6	74	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+279	7	74	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+280	11	75	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+281	11	76	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+282	1	77	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+283	2	77	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+284	8	77	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+285	12	77	1	0	0	0	0	2026-12-23 15:00:40	2026-12-23 15:00:40
+286	8	49	1	0	1	0	0	2026-12-23 15:11:18	2026-12-23 15:11:51
+252	12	68	0	0	0	0	0	2026-12-18 16:45:34	2026-12-23 15:12:36
+287	12	49	1	0	1	0	0	2026-12-23 15:12:52	2026-12-23 15:12:55
+216	5	68	0	1	1	0	0	2026-12-18 11:45:13	2026-12-24 16:11:30
 \.
 
 
@@ -7142,7 +8030,6 @@ COPY public.roles (id, role_id, name, active, created_at, updated_at, deleted_at
 4	4	Department	1	2026-08-17 08:58:12	2026-08-17 08:58:12	2026-10-20 11:24:12	t
 5	5	Artist	1	2026-10-20 11:24:12	2026-10-20 11:24:12	\N	t
 6	6	Artist Group	1	2026-10-20 11:24:12	2026-10-20 11:24:12	\N	t
-7	7	Artist Institution	1	2026-10-20 11:24:12	2026-10-20 11:24:12	\N	t
 9	9	PMU	0	2026-10-20 11:24:12	2026-10-20 11:24:12	2026-10-20 11:24:12	t
 10	10	NIC	0	2026-10-20 11:24:12	2026-10-20 11:24:12	2026-10-20 11:24:12	t
 11	11	Engagement Partner	1	2026-11-24 19:35:39	2026-11-24 19:35:39	\N	t
@@ -7151,6 +8038,7 @@ COPY public.roles (id, role_id, name, active, created_at, updated_at, deleted_at
 3	3	Ministry	1	2026-01-22 09:15:14	2026-12-07 17:13:25	\N	f
 8	8	Zonal Cultural Center	1	2026-10-20 11:24:12	2026-12-16 10:50:35	\N	f
 12	12	Cultural Centre	1	2026-12-18 16:45:34	2026-12-18 16:45:34	\N	f
+7	7	Artist Organisation	1	2026-10-20 11:24:12	2026-10-20 11:24:12	\N	t
 \.
 
 
@@ -7181,6 +8069,8 @@ COPY public.site_visits (id, visited_on, hits, created_at, updated_at) FROM stdi
 80	2026-12-18	6	2026-12-18 10:51:53	2026-12-18 14:13:37
 86	2026-12-21	5	2026-12-21 10:22:26	2026-12-21 12:17:17
 91	2026-12-22	4	2026-12-22 10:35:59	2026-12-22 11:17:17
+95	2026-12-23	4	2026-12-23 10:24:58	2026-12-23 12:33:50
+99	2026-12-24	3	2026-12-24 10:22:09	2026-12-24 10:23:31
 \.
 
 
@@ -8260,6 +9150,16 @@ COPY public.user_consents (id, user_id, role, purpose_code, notice_version, is_g
 12	160	5	privacy_notice	1.0	t	registration	::1	node	2026-12-21 12:35:18	2026-12-21 12:35:18
 13	160	5	accuracy	1.0	t	registration	::1	node	2026-12-21 12:35:18	2026-12-21 12:35:18
 14	160	5	public_directory	1.0	f	registration	::1	node	2026-12-21 12:35:18	2026-12-21 12:35:18
+15	103	7	accuracy	1.0	t	profile_update	10.18.97.186	node	2026-12-23 12:26:45	2026-12-23 12:26:45
+16	103	7	privacy_notice	1.0	t	profile_update	10.18.97.186	node	2026-12-23 12:26:45	2026-12-23 12:26:45
+17	103	7	authorisation	1.0	t	profile_update	10.18.97.186	node	2026-12-23 12:26:45	2026-12-23 12:26:45
+18	103	7	public_directory	1.0	f	profile_update	10.18.97.186	node	2026-12-23 12:26:45	2026-12-23 12:26:45
+19	145	5	public_directory	1.0	f	privacy_settings	::1	node	2026-12-23 12:49:28	2026-12-23 12:49:28
+20	145	5	public_directory	1.0	t	privacy_settings	::1	node	2026-12-23 12:49:37	2026-12-23 12:49:37
+22	145	5	public_directory	1.0	f	privacy_settings	::1	node	2026-12-23 18:20:50	2026-12-23 18:20:50
+23	145	5	public_directory	1.0	t	privacy_settings	::1	node	2026-12-23 18:20:53	2026-12-23 18:20:53
+24	145	5	accuracy	1.0	t	profile_update	::1	node	2026-12-24 16:02:35	2026-12-24 16:02:35
+25	145	5	privacy_notice	1.0	t	profile_update	::1	node	2026-12-24 16:02:35	2026-12-24 16:02:35
 \.
 
 
@@ -8320,6 +9220,22 @@ COPY public.user_notifications (id, user_id, title, body, url, read_at, created_
 243	141	Your account has been restored	Your account has been restored. You can use your account again.	/dashboard	\N	2026-12-18 15:02:44	2026-12-18 15:02:44
 254	114	Your account has been suspended	Your account has been suspended. Reason: Testing	/dashboard	\N	2026-12-18 16:56:53	2026-12-18 16:56:53
 255	114	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-18 16:57:14	2026-12-18 16:57:14
+260	145	Performance completed: Dwarka Event Nights 2	No feedback was given within 3 days of the event, so the performance was marked completed.	/engagement-history	\N	2026-12-23 12:24:05	2026-12-23 12:24:05
+261	114	Artist feedback: Dwarka Event Nights 2	Ajay Singh (Ajay) confirmed the performance and rated the event 4/5.	/requirements/view?id=25	\N	2026-12-23 12:53:00	2026-12-23 12:53:00
+262	1	DPDP account deletion / erasure request #10	Ajay Singh (OH-AI-00074) has requested account deletion / erasure. Please process it within the statutory time limit.	/data-requests?id=10	\N	2026-12-23 12:55:32	2026-12-23 12:55:32
+263	2	DPDP account deletion / erasure request #10	Ajay Singh (OH-AI-00074) has requested account deletion / erasure. Please process it within the statutory time limit.	/data-requests?id=10	\N	2026-12-23 12:55:32	2026-12-23 12:55:32
+264	128	DPDP account deletion / erasure request #10	Ajay Singh (OH-AI-00074) has requested account deletion / erasure. Please process it within the statutory time limit.	/data-requests?id=10	\N	2026-12-23 12:55:32	2026-12-23 12:55:32
+265	145	Your account deletion / erasure request was received	Request #10 has been sent to the officer responsible for your account. You will be informed of the outcome.	/privacy-settings	\N	2026-12-23 12:55:32	2026-12-23 12:55:32
+266	150	Your account has been suspended	Your account has been suspended. Reason: Testing	/dashboard	\N	2026-12-23 18:04:02	2026-12-23 18:04:02
+267	150	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-23 18:08:51	2026-12-23 18:08:51
+268	150	Your account has been suspended	Your account has been suspended. Reason: adsds	/dashboard	\N	2026-12-23 18:09:07	2026-12-23 18:09:07
+269	150	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-23 18:11:18	2026-12-23 18:11:18
+270	150	Your account has been suspended	Your account has been suspended. Reason: sdfsd	/dashboard	\N	2026-12-23 18:11:45	2026-12-23 18:11:45
+271	150	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-23 18:11:52	2026-12-23 18:11:52
+272	150	Your account has been suspended	Your account has been suspended. Reason: gh	/dashboard	\N	2026-12-23 18:16:50	2026-12-23 18:16:50
+273	150	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-23 18:17:27	2026-12-23 18:17:27
+274	145	Your account has been suspended	Your account has been suspended. Reason: Suspend Testing	/dashboard	\N	2026-12-23 18:18:32	2026-12-23 18:18:32
+275	145	Your account has been reinstated	Your suspension has been lifted. You can use your account again.	/dashboard	\N	2026-12-24 16:02:15	2026-12-24 16:02:15
 \.
 
 
@@ -8329,7 +9245,7 @@ COPY public.user_notifications (id, user_id, title, body, url, read_at, created_
 
 COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, email, mobile, gender, dob, designation, address, pincode, password, email_verified_at, mobile_verified_at, active, verified_status, last_login_at, created_by, updated_by, created_at, updated_at, father_name, firstname, lastname, state, district, account_name, organisation_type, terms_accepted_at, privacy_accepted_at, policy_version, profile_completed, zcc_id, registration_rejections, resubmit_after, registration_blocked_at, preferred_zcc_id, assigned_zcc_id, owner_user_id, email_hash, phone_hash, account_status, account_status_reason, account_status_until, account_status_at, account_status_by) FROM stdin;
 114	OH-EP-00058	11	\N	7	Dwarka	Rajesh Kumar	eyJpdiI6InFHMmdhM2IwMHVNTnlTeUJXaXRsQ0E9PSIsInZhbHVlIjoiOG9KdkRqV3VrMmk3Vkk3cXFRSnR5VkI0TlB1VTFHL0xIRmZtMUdTNkkyND0iLCJtYWMiOiIxMzBlNmFjZjlkZDllMDcxYzVkOTQ0ODIzOGNmY2ZmM2QwOWIyZDc1NzkyMzUyMWQ1YzU5NmQyMGY2YzkwZmZkIiwidGFnIjoiIn0=	eyJpdiI6ImZkZjJ5V0dyRlRhVEJkWVJYMnBhbGc9PSIsInZhbHVlIjoiYXZ2WkV5dVlCT1ZTMVMwblZkSnVYUT09IiwibWFjIjoiYzdmZWM1NDc1Zjc2MGVhYjAyYTE0Mjg0YzliMmM2NThmNTA2MWYxYjU3Mjg0YjFhYzEyY2NhZWY1NDkwNWU0MiIsInRhZyI6IiJ9	\N	\N	Event Manager	eyJpdiI6IkJQUEowaU1oZmd4MUtlZm9NTFdKTWc9PSIsInZhbHVlIjoiVFBDMzVScXJHZkZWbi9NZ3lrcW9KYjRCWkZqTmJ1ZTN3dEk5bHZ6cmZrND0iLCJtYWMiOiJmMmM5ZTAyMjliNmZkYzE1YjlhNGMyYjQ5ZmYyNWZjMjQxN2UwZDcxNWVmYTg4NzNiNTYwODIyOTU3MTcyNDJiIiwidGFnIjoiIn0=	110045	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-25 10:33:36	2026-11-25 10:33:36	1	1	2026-12-18 11:12:49	\N	155	2026-11-25 10:33:36	2026-12-18 16:57:14	\N	Rajesh	Kumar	7	98	APR Grand Hotel	Event Organiser	2026-11-25 10:33:36	2026-11-25 10:33:36	1.0	t	\N	0	\N	\N	\N	\N	\N	714d6554689d9a2254543683360beb532d42c99708eab7d39cbb756db8d76f47	d4a6c9f84613c1915f69f7d4700b22a9ad1a13d2182e93ef6a13443b421d1d34	\N	\N	\N	\N	\N
-150	OH-AG-00079	6	104	9	Gunjarpar	Ajay Singh	\N	eyJpdiI6ImRLdE90bTVEUjBOY1VPR1RhWDVmK1E9PSIsInZhbHVlIjoiM1UybmY5NC85dVQzcFhjbXFTNnU0QT09IiwibWFjIjoiMmQ0YmVmODQxY2Q4NjgwYzUxZjRmN2ViNzU4ZmYwM2Y2YzQzZjlhZjc1ZTZkYThjNWFmZDEzYmM5YzZmZWVlMyIsInRhZyI6IiJ9	\N	\N	Manager	eyJpdiI6IjNLT1piMHVrYXlUYTVOSzFQbkxzRGc9PSIsInZhbHVlIjoiKzM2SzkxVTJ6UC9SSzdodHY3dEtrenh4SGY1dFNtdWFncGQ2OVljdThjcz0iLCJtYWMiOiJkMzI1ZDdhNzA4OGQ3Y2UzZjU0ZDdhYjQ2MmQ4MTlkMmVkMGEwNWVhMzExYjExMWI1ZTZjMTE0M2ZmNGJjYWIwIiwidGFnIjoiIn0=	276404	$2y$12$zT8pCe4aElVKLUUfEen/9O5etv/VawFkXW.fXpiHxayv.q3z0rwq.	\N	2026-12-04 15:08:48	1	1	2026-12-18 12:57:08	145	128	2026-12-14 17:00:39	2026-12-18 12:58:23	\N	Ajay	Singh	9	140	Ajay Artist Group 1	\N	2026-12-14 17:00:39	2026-12-14 17:00:39	1.0	t	\N	0	\N	\N	\N	\N	145	\N	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
+150	OH-AG-00079	6	104	9	Gunjarpar	Ajay Singh	\N	eyJpdiI6InhCWWhnWWtCMVVLUGxTbXlPR1EvaUE9PSIsInZhbHVlIjoiRXZiWXA1VlkrQ2ZwMlZKWXlHa0hzUT09IiwibWFjIjoiMzU4MTE0NmQzYjA0NzMyZWI5NTdlOTU0OGQxNWNjNWZhMmUzMTM2OTEyMWVkZWMwYzgwZTg4M2ZjNDI3N2U5ZCIsInRhZyI6IiJ9	\N	\N	Manager	eyJpdiI6IjkvYWNXVjNxbzRtdUJ1QmVBTjFIZHc9PSIsInZhbHVlIjoiTHpxYWJ5clhTdjFqT0pMaVVlTmVPT1FrQ21FQ3dQY1plYmNRNjE0a2Npaz0iLCJtYWMiOiJlNDFkNzcxNjM4NzY2YjEwYzlhMDE3M2VkYTYzYjNlYTcyZGUzMmZlOTMzNmVkZDE4OTJiYzk4MjFjMDZmNWU0IiwidGFnIjoiIn0=	276404	$2y$12$zT8pCe4aElVKLUUfEen/9O5etv/VawFkXW.fXpiHxayv.q3z0rwq.	\N	2026-12-04 15:08:48	1	1	2026-12-24 16:13:40	145	128	2026-12-14 17:00:39	2026-12-24 16:13:40	\N	Ajay	Singh	9	140	Ajay Artist Group 1	\N	2026-12-14 17:00:39	2026-12-14 17:00:39	1.0	t	\N	0	\N	\N	\N	\N	145	\N	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
 154	OH-CC-00154	12	104	\N	New Delhi	NSD Approver	eyJpdiI6IktKK0kxNTVYOThYSUdLS2JscDkwUFE9PSIsInZhbHVlIjoiR3pzVHlIa0dBSURHRGROSDdWNFZmUTJqeHdyemFTWFhleE1qcHBFMGsxMD0iLCJtYWMiOiIyOTBlNmE1ZjIyNmQwYWI4OWEyYjMyNjgyODhlNmM1MDViNDk1NGRlNWY4M2QzOWU1ODJlMjVkNjQwM2RmMmExIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$/hN78riJNh5JRN6n4F3TEeCsuBYwGZz/0B9Ax/Ctu6kIFeIEAx7wa	2026-12-14 18:49:53	\N	1	1	\N	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	NSD	Approver	\N	\N	National School of Drama (NSD)	\N	\N	\N	\N	f	10	0	\N	\N	\N	\N	\N	81df82db40e58729e165274bf0bd6c6b491d9aff2717138a6e1e9775e1b01a17	\N	\N	\N	\N	\N	\N
 155	OH-CC-00155	12	104	\N	New Delhi	SNA Approver	eyJpdiI6IjNYMk9SQmo2cHVmT3lkTllUeEk3R3c9PSIsInZhbHVlIjoiSkNlQ0JVWkZaZ2Ivem5ZYW83bjVFcXlaZlhMbWcxcjcvcnJncFg1ZVhpWT0iLCJtYWMiOiJmYTM3ZjNhMjI0ZTJjNWQ1MWNlYzgyYTNhOWU3ZjIwMTA5MzEyOWE4NmNlMzUzMjcyNWNmNDA5MWFkZGNkNTRmIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$LE2n4PBpyRUQU2.M2AybEemxF4aXukgaH8NToNEWz383Wfud.8M2y	2026-12-14 18:49:53	\N	1	1	2026-12-18 16:09:15	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	SNA	Approver	\N	\N	Sangeet Natak Akademi (SNA)	\N	\N	\N	\N	f	11	0	\N	\N	\N	\N	\N	aa07c80205c3bef148edad2f1f297d3b881b482ccd2afc3b663d5244d606a309	\N	\N	\N	\N	\N	\N
 160	OH-AI-00081	5	104	25	dfgdfg	sdfdg dfgfdgd	eyJpdiI6IkNIalJxMDlxVjh4V3pNRVMrUUNER0E9PSIsInZhbHVlIjoibjlVM1J4UEd2eXVZT2xEMGI1T1F4ZmwwWEp5QTBDaUM3VisxNXY0WHpMbz0iLCJtYWMiOiI5ZTc1YWFkZGI4OGQzOGUzMDM5YjYxZmM0NGMxMjk5MDEzZTcwNWNiZGE3MGVkZDA0MDZjMDEzZmJhNjg1ZjdkIiwidGFnIjoiIn0=	eyJpdiI6IjlxVXBZbHFJWlZXUWQxR3RJS01JNkE9PSIsInZhbHVlIjoieWNmUHltL08wYkJSRzZJTDBxQU5LQT09IiwibWFjIjoiYWRjMDVjMzM0OWU0MjZkMTg1MjY0NjlkOTgzOTU1Y2FjMWJhYTI5MTQ2YWRkZjJjNGI4M2EyZjAxYTZkMGQzNCIsInRhZyI6IiJ9	\N	\N	\N	\N	456456	$2y$12$qlP3.LlL6LpP8HEndtqOVu.7LRhZCUJZ3oQDyKPc.alyQqaGvey2S	2026-12-21 12:35:18	2026-12-21 12:35:18	1	0	\N	\N	\N	2026-12-21 12:35:18	2026-12-21 12:35:18	\N	sdfdg	dfgfdgd	26	741	\N	\N	2026-12-21 12:35:18	2026-12-21 12:35:18	1.0	f	\N	0	\N	\N	\N	\N	\N	1bb8133d6c76b3a9be4b01f24a589cae87804d8f4bc6e39c02661675088aeb1e	d08242d17321cf1540cd90d398095ae27fd6b8b3e13c18fc8931464de9dafe03	\N	\N	\N	\N	\N
@@ -8397,24 +9313,24 @@ COPY public.users (id, regno, role_id, country_id, region_id, city, full_name, e
 94	OH-AI-00054	5	104	2	Reston	Coby Thiel	eyJpdiI6ImxMVXBrZEdHOStBd2IvRU5lTWYzK3c9PSIsInZhbHVlIjoiSXcyRW9ua0xLeXRxb1I4eDhJNmg5RFJFem9ncFp1c01kaWc0cnBTK3Frbz0iLCJtYWMiOiIzMTUyNDJkNmNmYmNhYzUyN2JhZDQ4NDZlOTlhZGQyNjQ0OTgyYTgyOTE5ZmJiMTk2YTVkMjg1N2VhYjI0NDMwIiwidGFnIjoiIn0=	eyJpdiI6IlROS0FSNGdoSkVvZEk0RFUwVlZyK0E9PSIsInZhbHVlIjoiazlmSEkvbklIOVJuSzZVUnl6ckJ5UT09IiwibWFjIjoiNDQ0ZjJjNzQwYTg5M2MxYzAyMTQxMmM4ZTVkNTMwZDEyYzg4OGQxZmI5OTA1ZWVlYjMyZTY3YjZlMmRhMzkwZiIsInRhZyI6IiJ9	eyJpdiI6InNIT01LY3pjWXkzNWNpT1JjeVpWSEE9PSIsInZhbHVlIjoiQzN6N1AzdXNnTDVSN1Q0RDNyRG15Zz09IiwibWFjIjoiMDFjMDEzZGRkZDk0YzBmN2EyYzU5YWRmMmQzYTg2M2JlM2NlMjI4ZGIwYmFjZjRhYzJhYzRhODM0ZDgwYzQ2MiIsInRhZyI6IiJ9	eyJpdiI6ImtOVk45Q0FndTFsanVMdW1VU1BocEE9PSIsInZhbHVlIjoiYzJiWlV2a293ZDd3SlBZUjhsaEV5UT09IiwibWFjIjoiMGMyYzc3ODU2OGIxMmIzOWU1ZjI1NjZiOTJjZDI3NzI4MmIwNzgxYzliMGNmNjhiNmI5YTA5NDRiOWZlZWVkNSIsInRhZyI6IiJ9	\N	eyJpdiI6IlprOFYvcG1vR3FkOHU3QWhoUDRZM1E9PSIsInZhbHVlIjoiZjBYVVk1U2RZN1M1a3BqaFE4OHNYcEpzYmdUb3VGZlFxZkNHcUN3R0lKQT0iLCJtYWMiOiI0MDhmZjkyYjk4YmVkY2NmMzM4NTA5ODkxOTRhM2I0NGQyOGVjOWIzNTNkODkzYzRkNmRhODU2NzAwZGIzNGVkIiwidGFnIjoiIn0=	89943-9682	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	0	0	\N	\N	\N	2026-11-06 08:19:48	2026-12-14 15:08:06	\N	Coby	Thiel	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	1c27546cf3b62b4c801d47e39e4225ea9f6b8746015986bc4037e353c6b4ea76	2056793065b56b44381bbbe03436972575e7af9ffed4f74658684b4cd0e1e552	\N	\N	\N	\N	\N
 95	OH-AI-00055	5	104	19	town	Full Name	eyJpdiI6Im9FRlRHSUxBeXJMUHloNU13bElYSHc9PSIsInZhbHVlIjoiNXZ2ak8vV3M5UWpNYTZmT1FBaGhiZz09IiwibWFjIjoiNTUxNTI2OTc0OTE2NGM4ZmUwYzczNWFhODc5MDVhYmJlMGVjMDZkNjgyNjllZDczMDI5NTg0OGVjYzA3OWNlZiIsInRhZyI6IiJ9	\N	eyJpdiI6ImZCS2luVXo0S3pBb0s5by9nOGNqL3c9PSIsInZhbHVlIjoicENXNWZ0emFIRk5nM2NYYXNmUE5zZz09IiwibWFjIjoiMWU1NWNhYWM2ZDQ0YTNhN2U1YjFlODViNDc4ODk5OGFmZmJjNTkwOTk5NmZjN2YyMWUyZTIzNjdhYTY3ZDVmNiIsInRhZyI6IiJ9	eyJpdiI6InFPU0dBV0poak5ua1Nad081c282MVE9PSIsInZhbHVlIjoib1Y5eDQrcDF5VnFSQjBxYmx6dURlQT09IiwibWFjIjoiNzdhMDQ2Yzk3ODUwMTc1MDU4YTUxYWVlNWU0NGU3NTI0M2NjNWExN2Y4OTcxMmEwMjJhOTVmYzEwNmUxMWQzMyIsInRhZyI6IiJ9	\N	\N	\N	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	0	0	\N	\N	\N	2026-11-09 17:55:40	2026-12-14 15:08:06	\N	Full	Name	\N	\N	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	3f4425ad466c0b93405871810eed8029f798c8d61edfc40fbf531f4bfbf85771	\N	\N	\N	\N	\N	\N
 102	OH-AI-00056	5	104	\N	delhi	Abc Xyz	eyJpdiI6ImlWekkzTjdyamEvbklPcWhtNm9ZQVE9PSIsInZhbHVlIjoiSnM0SnErb3BrRURSLzdwL2hoK2xDL01ad2JINEVaN1VWanc0TjRKS0cwTT0iLCJtYWMiOiIzMzk0YjAyMTRmYmQzZTBmN2E0NjNiMWFiYTdjZmE2ZDhiMzBhMDRkNWJjMTAzMGMwMWUxNGY2OGY2M2ZkNDQ1IiwidGFnIjoiIn0=	eyJpdiI6IjNSZVVnR1NLYzUyQU1mcXdCSlNEOVE9PSIsInZhbHVlIjoiNDFiKzNyTm5ud1JZL1o2Rng2ejVOZz09IiwibWFjIjoiZGJhMjQ1ZGRiNGE3Mzk2YWNkZDNiYTgzOWQ3MWU5MmY4NzVhMjBmMWQwZmRjNWNmZTRkN2NhMTdlYTU0NGM5YyIsInRhZyI6IiJ9	eyJpdiI6IjBWQnhONzJJR01RYVg4QzdiSisvVXc9PSIsInZhbHVlIjoiVkFjZlcxQm1weEl1RVZQcUdQdzJPUT09IiwibWFjIjoiNTMzYzhhNmI2MTY0OGZjOTMxMDQ4ZTc2M2NhYzQ4ZTUxNWMyNGFiZDE4MWZmZWRiM2Y4YzZlMTkzMmFmOWRjNiIsInRhZyI6IiJ9	\N	\N	\N	110045	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-13 00:58:16	\N	7	2026-11-10 15:55:42	2026-12-14 15:08:06	\N	Abc	Xyz	7	95	\N	\N	\N	\N	\N	t	\N	0	\N	\N	\N	\N	\N	79b0edbcfe2223db4d2bea14e7a8f5851add40003c68fa5645ebaacb762a0a9d	64877372cf97527bc3946f8b6bb351f5962d8efe3a45cf2bc952c53419797487	\N	\N	\N	\N	\N
-103	OH-AO-00057	7	104	\N	New Delhi	Amit Kumar Singh	eyJpdiI6InBSK0ZEcEpNdUR6NTNnSDF0UjZHdEE9PSIsInZhbHVlIjoiQXlGRy8rUWpXbDZpRHVBS3A1ODVVOG16QWowb2ZHU3ZWaHdpU0ZsMmNFZz0iLCJtYWMiOiIzMjM3NjYxMGUzMzliOWNmOGI0ZDFmZmQ1Y2RmMjE3MTZhNWQ1YmNjYTQxYjIzOWUyOWM1YjM2N2JkMTRlMWVlIiwidGFnIjoiIn0=	eyJpdiI6IklqTGpYVXpuTFMyRXpGcnU0eDJLclE9PSIsInZhbHVlIjoiSUdndUd2cXFvSFVtNUxxOWdHUWxLdz09IiwibWFjIjoiNTg2MjgyNmI4NjI0Yzg0ZjE4MDAwNDUwYzJlZThjMjg3NGI2NDQ2OTQ5NzJlMWQzMmFhZTllNTU1MGRmYTA1ZiIsInRhZyI6IiJ9	\N	\N	Cultural Dance Coordinator	eyJpdiI6IjlhMVhzTHRPU2l1N1hWQlJ1TFMyd3c9PSIsInZhbHVlIjoicVU3a1RYSUpBR1BRbUR4Z1VQeVlmZz09IiwibWFjIjoiYmM3MGI0Y2YwYjA1NDhhYWIwN2NiMzc1YWI3ZDYyNTQzYWJmMGNkNTg5Y2Y5OWUyMzhiYjE2MWYwNjEzNmRhZSIsInRhZyI6IiJ9	110045	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-23 14:49:12	2026-11-23 14:49:12	1	1	2026-12-14 15:53:50	\N	7	2026-11-23 14:49:12	2026-12-14 15:53:50	\N	Amit	Kumar Singh	7	91	Cultural Dance Academy	Cultural Institution	2026-11-23 14:49:12	2026-11-23 14:49:12	1.0	t	\N	0	\N	\N	\N	\N	\N	f70146bc5eb8d55bb441e6c1dc80611d162ddc2945401dd40968a6c830e15e6e	28e6008ad17ad8d273670d62dbe121ae8c5f7655c24881bf478db7be6838a808	\N	\N	\N	\N	\N
 115	OH-AI-00059	5	104	\N	New Delhi	Hari Kumar	eyJpdiI6Ilo4Mk1oazNKZUFxcEdLbU9iS1lSMUE9PSIsInZhbHVlIjoiLzg5cVZkckNHNXhPYm4xQ3ozbThiQTlpbWlwai9ZM0taMWtZUFc1bVg0ND0iLCJtYWMiOiJmOTc4Y2E0YzdjM2M5MmY5MzQ5OTFmZjU0OGU3ZGY2MWEwYjkyMzU0M2U5ODYwMTlhYTEzZjBiNjQ2OWQ4N2MwIiwidGFnIjoiIn0=	eyJpdiI6InhPc3VaTzBLTGYyeW9zbnVvUWFZcEE9PSIsInZhbHVlIjoiOC84bi9naVJUNFl4Mk90Qk0yZnZGdz09IiwibWFjIjoiYzdkNzcwZGExZGJmOGNiY2JiZjcwZGJhNjM4YjIzNWY2ZWJhN2UxNzBmNmU5OWZlZWUxMjQzOGZmYmUyM2U0MiIsInRhZyI6IiJ9	\N	\N	\N	\N	110001	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-25 10:47:30	2026-11-25 10:47:30	1	1	2026-11-29 20:01:46	\N	7	2026-11-25 10:47:30	2026-12-14 15:08:06	\N	Hari	Kumar	7	93	\N	\N	2026-11-25 10:47:30	2026-11-25 10:47:30	1.0	t	\N	0	\N	\N	\N	\N	\N	5e75c838028009eddd93071c545654fdd6c7f7d313a246e74c555e9bb8a1ff28	aa0c6638163e558e76cf07c2c2e829bd4ce1e307ce445c3fd11f3a31068197ec	\N	\N	\N	\N	\N
+103	OH-AO-00057	7	104	\N	New Delhi	Amit Kumar Singh	eyJpdiI6InBSK0ZEcEpNdUR6NTNnSDF0UjZHdEE9PSIsInZhbHVlIjoiQXlGRy8rUWpXbDZpRHVBS3A1ODVVOG16QWowb2ZHU3ZWaHdpU0ZsMmNFZz0iLCJtYWMiOiIzMjM3NjYxMGUzMzliOWNmOGI0ZDFmZmQ1Y2RmMjE3MTZhNWQ1YmNjYTQxYjIzOWUyOWM1YjM2N2JkMTRlMWVlIiwidGFnIjoiIn0=	eyJpdiI6IklqTGpYVXpuTFMyRXpGcnU0eDJLclE9PSIsInZhbHVlIjoiSUdndUd2cXFvSFVtNUxxOWdHUWxLdz09IiwibWFjIjoiNTg2MjgyNmI4NjI0Yzg0ZjE4MDAwNDUwYzJlZThjMjg3NGI2NDQ2OTQ5NzJlMWQzMmFhZTllNTU1MGRmYTA1ZiIsInRhZyI6IiJ9	\N	\N	Cultural Dance Coordinator	eyJpdiI6IjlhMVhzTHRPU2l1N1hWQlJ1TFMyd3c9PSIsInZhbHVlIjoicVU3a1RYSUpBR1BRbUR4Z1VQeVlmZz09IiwibWFjIjoiYmM3MGI0Y2YwYjA1NDhhYWIwN2NiMzc1YWI3ZDYyNTQzYWJmMGNkNTg5Y2Y5OWUyMzhiYjE2MWYwNjEzNmRhZSIsInRhZyI6IiJ9	110045	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-23 14:49:12	2026-11-23 14:49:12	1	1	2026-12-23 12:20:48	\N	7	2026-11-23 14:49:12	2026-12-23 12:20:48	\N	Amit	Kumar Singh	7	91	Cultural Dance Academy	Cultural Institution	2026-11-23 14:49:12	2026-11-23 14:49:12	1.0	t	\N	0	\N	\N	\N	\N	\N	f70146bc5eb8d55bb441e6c1dc80611d162ddc2945401dd40968a6c830e15e6e	28e6008ad17ad8d273670d62dbe121ae8c5f7655c24881bf478db7be6838a808	\N	\N	\N	\N	\N
 126	OH-ZCC-00126	8	104	\N	Udaipur	Shri Hemant	eyJpdiI6IlNjb3BPQVRtbUVUalNCQTRRMFc1clE9PSIsInZhbHVlIjoiWlRYdG1YalBGQU1Ia3FrZ3lqaUpHMGN1amRWSzBZN0ZnOVpoZEFvZ3hQST0iLCJtYWMiOiJiMTAxN2NlMmQ3NGQ0Y2RkYzQ5ZTc1ZWM2MjM1ZDJiYzZmODQxY2Y3YmZkZGZlNDM4ODg1MDdkZDM3ZDQxN2E4IiwidGFnIjoiIn0=	eyJpdiI6InhjTlJZTFRuT0wyTHNGOXl1dWE4a1E9PSIsInZhbHVlIjoiNXcrcUpCNDRCbFd2VEtGWUtzUzlUZz09IiwibWFjIjoiMDJhODY5OWUxNmIwNjI3ZWEwNTc0MzhiYzQ5YzBhMTgxY2QzMTIzYzNhZDQ3YTI4MDM4MzM2Nzg3MTZjMWNiNyIsInRhZyI6IiJ9	\N	\N	Program Executive	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-12-14 15:08:05	\N	Hemant	\N	\N	\N	West Zone Cultural Centre (WZCC)	\N	\N	\N	\N	f	4	0	\N	\N	\N	\N	\N	86d0e0ebc2a7b04e1fe92393d5485b779a73943e022a3951d0a8a2d873ab992d	8532bddd7eb30c1b88b97381e65602ed114de59dbe72db490e0f300de70f484d	\N	\N	\N	\N	\N
 127	OH-ZCC-00127	8	104	\N	Nagpur	Smt. Nisha Pande Bhalerao	eyJpdiI6InQyanZBUkx2UllIVzhocHRYaTBUa3c9PSIsInZhbHVlIjoiL1VRNFRtOC9hN1NBeXBQWjVwanVvVS9ERG5zTVg3bnFMb255VDVHV3FtOD0iLCJtYWMiOiJmNTE4YjdkZTNiZjJjZDM4YTkzMzgyNjBlODg0Mjk4OTczNGQwM2NiODNiNzE3ZDZlN2M0ZTMxM2QxMjE2OGJiIiwidGFnIjoiIn0=	eyJpdiI6ImRUZldUMFh2RUNaaU9WR3FEYkcvRkE9PSIsInZhbHVlIjoiVE9zTTBuSE9nOVBSLzdIbkxuL1BvZz09IiwibWFjIjoiNmI2MGRiZDYyN2YzNGQyMzc3NWQ1YjY0YmI1YTIzYjk1M2U1NDZjODljYjkxNTJmYWQ1MWU2OGJiNDczM2MwMyIsInRhZyI6IiJ9	\N	\N	Jr. Assistant	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:26	2026-12-14 15:08:05	\N	Nisha	Pande Bhalerao	\N	\N	South Central Zone Cultural Centre (SCZCC)	\N	\N	\N	\N	f	5	0	\N	\N	\N	\N	\N	d7d77fb787cd25ea872e29e101c0f3dc1821103d434ee03ee6ea842949bb094f	e6bd4f51fbab9e6f4977b1b753d5f276d4324439ecb0c4a273211a94b744e627	\N	\N	\N	\N	\N
 129	OH-ZCC-00129	8	104	\N	Dimapur	Shri. S Arennungla Lomkumer	eyJpdiI6Ijd6QXNRSzJ0c1ZsUFdaWWgwM1pLQkE9PSIsInZhbHVlIjoiclowZnpmZ2xORFBkV295eEZaY3FGcllhd3BUZEYzRWRzM1VUZVhiTkxOcz0iLCJtYWMiOiIzOTUzMGFkMTdjODZkYWZiODk3YTY5NTAxMTAzMjI3OTgzN2E1OTgzODc2NzI3NGI3MjgxYjk3ODMyODE1MDE5IiwidGFnIjoiIn0=	eyJpdiI6InFNNE9RSDQzSGljd0x6eW5XcmZhRXc9PSIsInZhbHVlIjoiV3Z6UHpoWFhLZE1pNDdTM3ovUXhNZz09IiwibWFjIjoiNDE3YmVjNGRkNjNmMzhiMjgxNjRmYTU5NDM2NTlmM2Y0NTVlZDk5Y2U2NjU5MTNmZjM5MDZlOTE3ODZjZTkzZSIsInRhZyI6IiJ9	\N	\N	AAO	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	\N	\N	\N	2026-11-28 08:07:27	2026-12-14 15:08:05	\N	S	Arennungla Lomkumer	\N	\N	North East Zone Cultural Centre (NEZCC)	\N	\N	\N	\N	f	7	0	\N	\N	\N	\N	\N	aed601c9f4f4320958a93965b631cddbccafd814082fc2e67176b8965ac3ff17	1899328001432aeb649e89394ea36e4eabb81b08ebde4ce16ca5ca9a70488b9d	\N	\N	\N	\N	\N
 140	OH-AI-00070	5	104	10	Testing	Amit Kumar Singh	eyJpdiI6Ik1seW9uNkpublNqSzdrRGtHdFZpWlE9PSIsInZhbHVlIjoicVF2MlY5Sm4yTmF1dVBKejJmbkl0eEgrZkdKQ0wrRG9LcDJaaStVMllhWT0iLCJtYWMiOiJlNmRlNGFlMjM3ZjQ2YTViNzVkY2Q1ODg2OTFjOTY0YWFlMDFiOGVlZTYwZDZkN2RhODE5ODhkMWZiNmQ0NTc4IiwidGFnIjoiIn0=	eyJpdiI6IkpBQW51Z2ZXaXdvRjJibjhGN0c4UVE9PSIsInZhbHVlIjoiNUljSWFJaWxJLzhrWVlIbTJkaTdEZz09IiwibWFjIjoiYWI4MjVhOTE3MmEyZGQ3YWEwZmM3YjVkYjhkNGQ3YTdhMjI3YzM2ZjMwNjhhOWE0NTZhZDE4NDczOTcxNGM3YiIsInRhZyI6IiJ9	\N	\N	\N	\N	767666	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-28 21:16:28	2026-11-28 21:16:28	1	1	2026-11-30 12:30:13	\N	128	2026-11-28 21:16:28	2026-12-14 15:08:06	\N	Amit	Kumar Singh	10	210	\N	\N	2026-11-28 21:16:28	2026-11-28 21:16:28	1.0	t	\N	0	\N	\N	\N	\N	\N	09a85669a135a6d406d340001911be93b06c826b302e8688c8903aff50067b1e	e4644c8e7e6831c0be4998833ed1224b2df6b80ed12d6b9a89d3f55670da145a	\N	\N	\N	\N	\N
 142	OH-AI-00072	5	104	9	Aligarh	Dishank Sharma	eyJpdiI6IlJQZlFaQTRieGVLb2ptYkRKNWxRMVE9PSIsInZhbHVlIjoiTy9XYmdmTGkwL2dyUlV5VzBNL1liZzZRL1NoWUx4UWJGai9NMUNObDhWRT0iLCJtYWMiOiIwZTcyOTQ2ODAzODIzOTg0M2ZkYTI5YmY2YzI2NmM3YTg2ZWY3Nzg1NTE2ZmZjMWFjMjE4YjVkNzA2YzM2ZDVjIiwidGFnIjoiIn0=	eyJpdiI6ImdyeHdTTVBYWklmZDhYOFpvMjBkeHc9PSIsInZhbHVlIjoiZzE0d0dSWXBVWUNXd1JOcTNIWnVqZz09IiwibWFjIjoiYzRhZWIyYTZlMzE1ZGFkNWQzZDgzNmNiODQ1NzlkMjM1NjU0YTMxMTI0N2ExOGYyNWYxYWNmZmNkZGY1ZjA5OSIsInRhZyI6IiJ9	\N	\N	\N	\N	646546	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-30 17:45:25	2026-11-30 17:45:25	1	1	2026-11-30 17:45:57	\N	128	2026-11-30 17:45:25	2026-12-14 15:08:06	\N	Dishank	Sharma	9	136	\N	\N	2026-11-30 17:45:25	2026-11-30 17:45:25	1.0	t	\N	0	\N	\N	\N	\N	\N	47bc715882e66413713965d8477d8fc87b4a7241bc1b9e1f29b52b7be3be8aed	fcbd1ab4932ebdb072cecd1679b3009e7e8ab1cfb2424ffa62c4a0367f85d55d	\N	\N	\N	\N	\N
 143	OH-AI-00073	5	104	9	Gunjarpar	OP Singh	eyJpdiI6ImhGSDEybU45dWo1RStKdnhlT3NpOUE9PSIsInZhbHVlIjoiSDVMWHkwbWVobFVZeFVncVZzQXZYUFhuQUNjQndBUHl5cC9pVHNaM25Pbz0iLCJtYWMiOiJkMDQyNTEwYjliOTc5OTI0YTk2YjRiNDZmYzNlM2YzYTU5ZTAxY2NmNTVjYjQ1MmY0OWVlYjhmOGMxNjRkZTZhIiwidGFnIjoiIn0=	eyJpdiI6IjBZY09rV09hNGdqSUVjdjFFUEMwaGc9PSIsInZhbHVlIjoiZ3lZckVVWG0yTktqMnhtTWYvNkllZz09IiwibWFjIjoiMTIxZmE5ZDk3OGNhMDc1NjJhMTc3MjNhYWJkMGFjMDIzNjBhZWZiMmQ4ZDM2MzY5YWYyN2M5YTQxNTJlZDQyNCIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-01 11:10:07	2026-12-01 11:10:07	1	0	2026-12-01 11:10:29	\N	\N	2026-12-01 11:10:07	2026-12-14 15:08:06	\N	OP	Singh	9	140	\N	\N	2026-12-01 11:10:07	2026-12-01 11:10:07	1.0	f	\N	0	\N	\N	\N	\N	\N	d5c708877c63308a2956f9dae342783e929a6b043b501e1a11cf1ce79da65c25	c1f5e720c15c19d21037cbee14b9a374c9917c1631a95ec05b257b77eeab405e	\N	\N	\N	\N	\N
-145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	eyJpdiI6IjR0QUp3bTZYMDZUS0p0MFJxUzBhR3c9PSIsInZhbHVlIjoiY2pEVEt3bWtEUU5FQlFmTjc3ajVnUHpZandNMkRiV2QrdXNLeEdjVFFhcz0iLCJtYWMiOiI1YTk2YTFkNTkyYWMwMzgyZWZlMjI0NDBlYzFjNTZiYzY3MjdjOTQ0MmY1ZTA5YzY5YTVlZTNhNzJjYWVlZjI3IiwidGFnIjoiIn0=	eyJpdiI6Im1KeFpFaFdRNThKVlJGaXZKSlJwU2c9PSIsInZhbHVlIjoiSWtxS2ZPSTZiUkNCYWl3UGlFQ3kzQT09IiwibWFjIjoiNGUzMzk2NTdmNzU0MDQyMTYwNTNjYWVkMDMyOWY5N2NlNzI1MjVjY2IzZjBiZTQ5YzE5YTk2MzA0YjZhOWEyNiIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-22 10:56:05	\N	128	2026-12-04 15:08:48	2026-12-22 10:56:05	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N	\N	\N	7e00c160acde7e9dd7e577a7c96bf1b1f7de568639c211f378ba59da6adc9772	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
+145	OH-AI-00074	5	104	9	Gunjarpar	Ajay Singh	eyJpdiI6IjR0QUp3bTZYMDZUS0p0MFJxUzBhR3c9PSIsInZhbHVlIjoiY2pEVEt3bWtEUU5FQlFmTjc3ajVnUHpZandNMkRiV2QrdXNLeEdjVFFhcz0iLCJtYWMiOiI1YTk2YTFkNTkyYWMwMzgyZWZlMjI0NDBlYzFjNTZiYzY3MjdjOTQ0MmY1ZTA5YzY5YTVlZTNhNzJjYWVlZjI3IiwidGFnIjoiIn0=	eyJpdiI6IlYxN0Z0QUo0ZXltblhGVWpmSHFYM3c9PSIsInZhbHVlIjoibWhRK2doYXcyOXFEdmpubGxjRXhCdz09IiwibWFjIjoiOTNlNWU3NDZlMzk5M2ZiZGJhYTAyYzliMGRjY2I3OTM0NzE2MjVlNjNjYWVhNTMwNzdkZWM3MDY1Mzc2M2RiYSIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-04 15:08:48	2026-12-04 15:08:48	1	1	2026-12-24 11:31:35	\N	1	2026-12-04 15:08:48	2026-12-24 16:10:19	\N	Ajay	Singh	9	140	\N	\N	2026-12-04 15:08:48	2026-12-04 15:08:48	1.0	t	\N	0	\N	\N	\N	\N	\N	7e00c160acde7e9dd7e577a7c96bf1b1f7de568639c211f378ba59da6adc9772	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
 141	OH-AI-00071	5	104	10	Demo	Harish Kumar Sharma	eyJpdiI6ImZjMlJNVysyN2QrNG9ScjhaUVN2Y1E9PSIsInZhbHVlIjoiTXJ0ZmJUdGlaZ2RYdmZSRUlVeWYwcVh1Q09Bb2VOeDZVS1dQY29DdVI1bz0iLCJtYWMiOiI3M2I3N2ZmMGYxMmQyOGE4ZDczYTkyOTI2N2ZjOTI1MWFlMWM1NTY4NzAyMjM0Yjc5NjAxNzRmOTU3ZTdlNGRjIiwidGFnIjoiIn0=	eyJpdiI6Ik85b0N1SVJGb21TaUUrSnVXVlFXVEE9PSIsInZhbHVlIjoiRkNLbS90SnYra0dMSkRvRSs0VVpRQT09IiwibWFjIjoiODAwMTE1OGI3M2QzMmEyNjFiOGYyNWIxZGFjNGU3MWRhMTBmMTg4MGNmYjNhYmM1Zjg5Y2JiMzgzZmFiNDJjOSIsInRhZyI6IiJ9	\N	\N	\N	\N	575757	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-11-29 18:36:53	2026-11-29 18:36:53	1	1	2026-12-14 16:29:45	\N	1	2026-11-29 18:36:53	2026-12-18 15:02:44	\N	Harish	Kumar Sharma	10	210	\N	\N	2026-11-29 18:36:53	2026-11-29 18:36:53	1.0	t	\N	0	\N	\N	\N	\N	\N	1be16490f0c3d69042bb6ad59a9bca250d436ac964f3c9153a191cd665dcdb11	befdc0a7bfa9f71a236a1cc0a3fdfcc846bc9917a038910687bf5752398a272f	\N	\N	\N	\N	\N
 146	OH-AI-00075	5	104	9	Aligarh	Sunil Sharma	eyJpdiI6IkxlNVg2VnFhUkpxSG43NTBkTFNNanc9PSIsInZhbHVlIjoieHd5QWxaN0x0dzFrS0wyUkxBeDhNUT09IiwibWFjIjoiODdkNGU3OGZmZTY2MGM3OTU3YjRhYWMzNzNlMjgxYTE2MTJkZDViYWM3Yjc3ZWExMzIyOGIwMTM0YTE0MGY1NiIsInRhZyI6IiJ9	eyJpdiI6IkZPUjNZUnlJK1JXbGk3TVR0TW5xRkE9PSIsInZhbHVlIjoieDdOVStScldiTTlqUGtQK0V2czBrdz09IiwibWFjIjoiZjdhMWFjMDVkMTAxNTUyNmY5OGIxMTU1YjdkZmU5NjZkZjlmMWUwZmQ4ZGRkNjNiM2U2NjUzM2M3YzYyZGZiNSIsInRhZyI6IiJ9	eyJpdiI6IjI4U2lXM1ZpM3doNEExeERvSkR5ZHc9PSIsInZhbHVlIjoib1phdEpBYmdCTDl6WGZGcldHaWQ0QT09IiwibWFjIjoiZTVmZTJkYmY5ZTNkMDRhM2NhOTE0NWU4ODdjODlhOGIxMDdlNzgwZmE3M2EzNTAxNTNiYmUyYTcyMDczN2M2YiIsInRhZyI6IiJ9	\N	\N	\N	276404	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	2026-12-08 11:25:26	2026-12-08 11:25:26	1	0	2026-12-08 12:08:24	\N	146	2026-12-08 11:25:26	2026-12-14 15:08:06	\N	Sunil	Sharma	9	136	\N	\N	2026-12-08 11:25:26	2026-12-08 11:25:26	1.0	t	\N	0	\N	\N	\N	\N	\N	e7086ed8f3cfce64065bd4c32d8ee20a142def3285f9032d8a3ffd05d5cd9a09	d7a2afa294a6fc05c3fa97c58ea2ab1c434c04b48bf184fa23be75839287820d	\N	\N	\N	\N	\N
 147	OH-AI-00076	5	104	9	Mubarkpur	Krishn Kant	eyJpdiI6Ii9VU1JWbDlSOEZaYUpjV3p3bnI3NHc9PSIsInZhbHVlIjoiNXB1VjVOYlh0a045bWRQbXFZbkx3bWkrWlRicG5Da2FZeU41NzEzbDkxMD0iLCJtYWMiOiIxY2ZjYWQ0NzFlNDgyNzI5NzdlYTYxNGQyNDAxNTBkOWY0ZGJlMDkwZWNmODBkMWZkNjI1NjU4MWFhMzM5N2VmIiwidGFnIjoiIn0=	eyJpdiI6IldKUVhUT1dMMDNobFNnZkZIczJxZlE9PSIsInZhbHVlIjoiUlBJamNneTRXbG9oWTBkY25paHZWZz09IiwibWFjIjoiMjc2OGJhOTNiZDM4OTE2MmFiNTRhZGMzZWZjOTRmNzVmNjU5ZTBjOTcyNzZjNzI1MzhjNjY2ZGFiYmYyNDZiNCIsInRhZyI6IiJ9	eyJpdiI6Ik9LWTJVanNTUmkyN3crN0tWaE1kMmc9PSIsInZhbHVlIjoiMnlqSVRTRXY2K3JtSjYwWmx1Yml5QT09IiwibWFjIjoiMzUzYWEzYWRiY2U1YzEwMmFlNjE1OGE3NWYzYjQzYzhmYzM0YTgzNTMzZGRmNDk3ZDEwZWVlMzRmMzY0ZjlmNCIsInRhZyI6IiJ9	\N	\N	\N	276404	$2y$12$P6bGT7YWzcmPV/wRbpnGL.p1mQOvhXyWbINF4whDEuyd6v7JXrIGK	2026-12-14 15:31:25	2026-12-14 15:31:25	1	1	2026-12-14 15:32:23	\N	128	2026-12-14 15:31:25	2026-12-14 16:59:22	\N	Krishn	Kant	9	140	\N	\N	2026-12-14 15:31:25	2026-12-14 15:31:25	1.0	t	\N	0	\N	\N	\N	\N	\N	26f020d5cc057095ed49826550fbe59e2a6d2ae59ac1782f48878964a72c60b8	ad62ac0c3616732ef5f67a478b12684206f30b85dd85ebc5d3a41762f581d082	\N	\N	\N	\N	\N
 148	OH-AG-00077	6	104	9	Mubarakpur	Krishna Pandey	eyJpdiI6IlY1NkJ6cDc2Y2RabWFWY0J1amFRakE9PSIsInZhbHVlIjoiQVlwUXoyMXhpT3NZQ2hDZXduYU9hMXc1cjlodys1WUcvajZIY2NibkFIWT0iLCJtYWMiOiJiZjFhYThlZmZiNGI5YjE3M2U0MWY3MTRmOThmN2I4ZTNmZjVhYWZmYmQ1MDgxNzgxZGE5NTVjMWUxMWJkYWQ0IiwidGFnIjoiIn0=	eyJpdiI6ImpRLzBnblRlN1lsYXFuR2tzMGhzMkE9PSIsInZhbHVlIjoiQ1BGZEQ4Vk1PZTBYd2ZLanlTV0dyUT09IiwibWFjIjoiZmZiM2I1ZGZlMzQzYTg5ZTIzNzJjMGY3ZGVhMTY3YTk4NmZjYWI4ZDQyN2UzOTQzMjkzYWU2OTM4OTRmNDBkNiIsInRhZyI6IiJ9	\N	\N	Group Leader	eyJpdiI6IlRoUDlyWVp1MUJNWGZCRG1PM3F4T2c9PSIsInZhbHVlIjoieitIOElPTXRPVjdmQm9EVlJEd21yTG5UcDBKYVUwQWFBYTduTm94eTd2cz0iLCJtYWMiOiJjN2IwMDEyYjExMDdhNmQyY2QwNzY0M2EyZGNmZThhMTdiODU0NzFmNzhjNDhhYzYwZDdiMjM4ZmQ4NDAxNDMwIiwidGFnIjoiIn0=	276404	$2y$12$x7fmQ7UZD/0/QaBUuMd7ZuSEBaVN4lP1ZK6BZNQLOjwcJlZp706ki	2026-12-14 15:38:54	2026-12-14 15:38:54	1	1	2026-12-14 15:39:52	\N	128	2026-12-14 15:38:54	2026-12-14 16:56:35	\N	Krishna	Pandey	9	140	Song Dance Group 1	\N	2026-12-14 15:38:54	2026-12-14 15:38:54	1.0	t	\N	0	\N	\N	\N	\N	\N	16e8a45d3802449b88b283054b82b5ecc32526b892c8700211c444b68ff4fe1d	b497cb3dbd3f302593901017ca4c1484ce823b03fba4e60b52b730d84b17c623	\N	\N	\N	\N	\N
-151	OH-AG-00080	6	104	9	Gunjarpar	Ajay Singh	\N	eyJpdiI6IjR6aFJ6aDl4SE8ySjRsK2xKb3A0dlE9PSIsInZhbHVlIjoiNkpGYmE0dEJ6M3B2Zm50YXdWUk1XZz09IiwibWFjIjoiZjk2ZWM5YzUyYzg5OGI2MmExZGZmNzJkZGFjZDlmYjVmZjU4ZGM5YjhiNjRkNzQ3MTAyZDhlYmY5Y2M3ZTE0YyIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$YGWItJ8fkZ.aIgcw/Xeon.vEGwI9K76FuWeRsqnimvaFDOXVAP4G.	\N	2026-12-04 15:08:48	1	0	2026-12-16 11:46:16	145	\N	2026-12-14 18:31:15	2026-12-16 11:46:16	\N	Ajay	Singh	9	140	Ajay Artist Group 2	\N	2026-12-14 18:31:15	2026-12-14 18:31:15	1.0	f	\N	0	\N	\N	\N	\N	145	\N	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
-128	OH-ZCC-00128	8	104	\N	Prayagraj	Shri Abhinav Rai	eyJpdiI6IkFGSU5IWlg1ejhnVDJyZTNwdU1FVnc9PSIsInZhbHVlIjoiK2sxeFY1NnFWdlpFZWNRVXZvem5oUVh4WVROdkNic2lCUjdjbUwrYWY1bz0iLCJtYWMiOiI5ZWJmNTJhNTljZTE5OThjMzQ1ZTkyZDExMGQ5MjliMmY1MjUxM2NlZTNiZGRiM2UxOGMyMjA3ODU4OWQ1NTljIiwidGFnIjoiIn0=	eyJpdiI6IjBRUFdXeGMzYVB3Tk1rMVhmaWIrV1E9PSIsInZhbHVlIjoiQkZ0SHRSeDhGZER5VzJ0L0dqaEJ3QT09IiwibWFjIjoiMjA2NTBiMTg1NjJiOWFkYWFkMWJhODQ3NzdlMzBmMTViMDk5Y2Q1YzFhMGE1OGM0ZmFiNmY4MzhlMDRjOWJiMSIsInRhZyI6IiJ9	\N	\N	Assistant (Admin.)	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	2026-12-18 12:44:56	\N	\N	2026-11-28 08:07:26	2026-12-18 12:44:56	\N	Abhinav	Rai	\N	\N	North Central Zone Cultural Centre (NCZCC)	\N	\N	\N	\N	f	6	0	\N	\N	\N	\N	\N	b689a1a6240833a2f2209c6e2ddc8193e96c05b83067e575906ad4ff291cfec0	2f98e94163c187adb318b86724e3c9e3c2942ee4acea4b8073ae3b93c3b8361b	\N	\N	\N	\N	\N
 152	OH-CC-00152	12	104	\N	New Delhi	CCRT Approver	eyJpdiI6Ikg3UHhrWUREdnZENGdKSnI2aUhiNXc9PSIsInZhbHVlIjoiZW9KakEvOTlPSXFPeThIUFBLM0JhMEY1R3c2WmF1WlRmcVdNdWxXUDk3ST0iLCJtYWMiOiIwMDkxOGVkZTFiMWMzYjRiOGIwMTY0MDEyMGI3YjdhNDRjNDE1NmJiZjY4MjE2ZGMxNjRlODlmMzJjOTMwYTZmIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$KKNMK9ACZqCFTKgvXi9VTes.nXutiAl6Q34yWN44hGa1ElKir9h6i	2026-12-14 18:49:52	\N	1	1	\N	\N	\N	2026-12-14 18:49:52	2026-12-18 16:45:34	\N	CCRT	Approver	\N	\N	Centre for Cultural Resources and Training (CCRT)	\N	\N	\N	\N	f	8	0	\N	\N	\N	\N	\N	cc25ea326146e35eb6b5a82d97ec8f96ae9c8985763ca5037c7e7d3fc0e0ce94	\N	\N	\N	\N	\N	\N
 153	OH-CC-00153	12	104	\N	Chennai	KF Approver	eyJpdiI6IlcrME84dlZFcml6Unlaais0ZkVoNWc9PSIsInZhbHVlIjoidzhXZEZ1dXAzNWZrY3l2RWtJdlZtcE1wNkRQZGJ0eWd5RkN4Mnl1ZmN6RT0iLCJtYWMiOiIwOGEyZDIyNGQyZTI5NWQ1ZDdiNjAxYjdhMTc5MTlhZmYzYWNjOTgwODZmZGEwZWIwY2I3ZDg2YmJmM2Q1ZjhjIiwidGFnIjoiIn0=	\N	\N	\N	Approving Officer	\N	\N	$2y$12$1zpDQzaQJesO5FrLhAum1OF/lalhk8LlVkEEPHpMp02ju8xfEywCm	2026-12-14 18:49:52	\N	1	1	\N	\N	\N	2026-12-14 18:49:53	2026-12-18 16:45:34	\N	KF	Approver	\N	\N	Kalakshetra Foundation (KF)	\N	\N	\N	\N	f	9	0	\N	\N	\N	\N	\N	5746ab9ef241acc4eb728a8d74ff981eee7941bf4f5ca545c5b31315fe490ed3	\N	\N	\N	\N	\N	\N
-1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	eyJpdiI6IjdIbXhVY1pJSWNOdnlIeTdROUZaWnc9PSIsInZhbHVlIjoiL3gycEF4cDcxZkpvK3cvQ2swaEtsTFFzVzFTb2hpbFh0TGtoS21CMHVEcz0iLCJtYWMiOiI0MDBmMjdkZWY3NmQ2Nzk0ODk2Y2MxNDEwNjNkZjM3Y2FkZjE4MjIzYTdhZTkwYTY5ZTQzYjQ5N2MzYjk4Y2E1IiwidGFnIjoiIn0=	eyJpdiI6ImNQdkpUbmlvVHBFdmNnOUZuMVRSV2c9PSIsInZhbHVlIjoiMCtlZU1MRDIvTWYvbjkrTWh4dXhXdz09IiwibWFjIjoiN2I5OGVjOWZmMmQ2NjQzNDRhNzg1YmRhODg4NjMzYjRlZGU2MWRkYjgzZDRmY2ExYjBlYjdlYTY3ZjZkOGNhMyIsInRhZyI6IiJ9	eyJpdiI6IjVOTTArbUZBdzdSVlpoOG9FYzRJdGc9PSIsInZhbHVlIjoidWFCMVhuRy90TGxoRlhhWG1iaDl6dz09IiwibWFjIjoiMTA5Yzc5ODNhZGE5Y2ZmYmNhMTU5M2YyNDE1YTFlZDExY2VhYjBhN2JmNWFiYTE0ZjRlMjA1MDcxNjg3M2Y0MiIsInRhZyI6IiJ9	eyJpdiI6InB1TGgwc21HYUF6RmRjWGlnQ01mcEE9PSIsInZhbHVlIjoiS05KR2tUN0dzV2FlZzk4VkxmVFh5UT09IiwibWFjIjoiYjU0MzMyM2E0ZWFhNzE2MTU0ZDE5MzA3NDk1MjcwZjk2OGM5MDE5MmY2NjFhMGUyNTQzYjM3ZWY4MDIzMmJjZCIsInRhZyI6IiJ9	Designation	eyJpdiI6IlBTYW0vWWlnZTh1V1pkMUd2bW9oSkE9PSIsInZhbHVlIjoiWUZORnRHUzRxRWNjQjVuekZhWVRGam5zcGFPREF3SUg5R0NtUEpLRUcveExPeWgyaTRpY0IwN2VXRnRBVHNGVyIsIm1hYyI6ImVmMzVlYzcyMWZkMjYzYTQwNzdmZmI2OTdlZGIwZmI1MTVjMmMzZDk3NTZlMzIyNjkzMzM4N2U0MGRjYzc5MWUiLCJ0YWciOiIifQ==	110001	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-22 11:01:06	\N	1	2025-12-23 05:29:08	2026-12-22 11:01:06	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	4b5a396894c778da61f19ee6faaa53a98a4f1bc3c4d4f140ae13cd7ec7e44c68	feff8f16a021e20b35dea981f8367e3a24106ad670671cb8f5fa1ec57f22b9e3	\N	\N	\N	\N	\N
+128	OH-ZCC-00128	8	104	\N	Prayagraj	Shri Abhinav Rai	eyJpdiI6IkFGSU5IWlg1ejhnVDJyZTNwdU1FVnc9PSIsInZhbHVlIjoiK2sxeFY1NnFWdlpFZWNRVXZvem5oUVh4WVROdkNic2lCUjdjbUwrYWY1bz0iLCJtYWMiOiI5ZWJmNTJhNTljZTE5OThjMzQ1ZTkyZDExMGQ5MjliMmY1MjUxM2NlZTNiZGRiM2UxOGMyMjA3ODU4OWQ1NTljIiwidGFnIjoiIn0=	eyJpdiI6IjBRUFdXeGMzYVB3Tk1rMVhmaWIrV1E9PSIsInZhbHVlIjoiQkZ0SHRSeDhGZER5VzJ0L0dqaEJ3QT09IiwibWFjIjoiMjA2NTBiMTg1NjJiOWFkYWFkMWJhODQ3NzdlMzBmMTViMDk5Y2Q1YzFhMGE1OGM0ZmFiNmY4MzhlMDRjOWJiMSIsInRhZyI6IiJ9	\N	\N	Assistant (Admin.)	\N	\N	$2y$12$MiXnGzASu8sEMJgdc5wLJOqI2F.3Kkg3/tZ3JSQLyBzCASOpxJpY.	\N	\N	1	1	2026-12-23 18:02:23	\N	\N	2026-11-28 08:07:26	2026-12-23 18:02:23	\N	Abhinav	Rai	\N	\N	North Central Zone Cultural Centre (NCZCC)	\N	\N	\N	\N	f	6	0	\N	\N	\N	\N	\N	b689a1a6240833a2f2209c6e2ddc8193e96c05b83067e575906ad4ff291cfec0	2f98e94163c187adb318b86724e3c9e3c2942ee4acea4b8073ae3b93c3b8361b	\N	\N	\N	\N	\N
+151	OH-AG-00080	6	104	9	Gunjarpar	Ajay Singh	\N	eyJpdiI6IjR6aFJ6aDl4SE8ySjRsK2xKb3A0dlE9PSIsInZhbHVlIjoiNkpGYmE0dEJ6M3B2Zm50YXdWUk1XZz09IiwibWFjIjoiZjk2ZWM5YzUyYzg5OGI2MmExZGZmNzJkZGFjZDlmYjVmZjU4ZGM5YjhiNjRkNzQ3MTAyZDhlYmY5Y2M3ZTE0YyIsInRhZyI6IiJ9	\N	\N	\N	\N	276404	$2y$12$YGWItJ8fkZ.aIgcw/Xeon.vEGwI9K76FuWeRsqnimvaFDOXVAP4G.	\N	2026-12-04 15:08:48	1	0	2026-12-23 18:17:04	145	\N	2026-12-14 18:31:15	2026-12-23 18:17:04	\N	Ajay	Singh	9	140	Ajay Artist Group 2	\N	2026-12-14 18:31:15	2026-12-14 18:31:15	1.0	f	\N	0	\N	\N	\N	\N	145	\N	4014c3066f31db2bb616bccddce525cdec9f8fa856a84c038a1dd5d82e99ad0c	\N	\N	\N	\N	\N
+1	IND-S-00001	1	104	7	Delhi	Opportunity Hub Admin	eyJpdiI6IjdIbXhVY1pJSWNOdnlIeTdROUZaWnc9PSIsInZhbHVlIjoiL3gycEF4cDcxZkpvK3cvQ2swaEtsTFFzVzFTb2hpbFh0TGtoS21CMHVEcz0iLCJtYWMiOiI0MDBmMjdkZWY3NmQ2Nzk0ODk2Y2MxNDEwNjNkZjM3Y2FkZjE4MjIzYTdhZTkwYTY5ZTQzYjQ5N2MzYjk4Y2E1IiwidGFnIjoiIn0=	eyJpdiI6ImNQdkpUbmlvVHBFdmNnOUZuMVRSV2c9PSIsInZhbHVlIjoiMCtlZU1MRDIvTWYvbjkrTWh4dXhXdz09IiwibWFjIjoiN2I5OGVjOWZmMmQ2NjQzNDRhNzg1YmRhODg4NjMzYjRlZGU2MWRkYjgzZDRmY2ExYjBlYjdlYTY3ZjZkOGNhMyIsInRhZyI6IiJ9	eyJpdiI6IjVOTTArbUZBdzdSVlpoOG9FYzRJdGc9PSIsInZhbHVlIjoidWFCMVhuRy90TGxoRlhhWG1iaDl6dz09IiwibWFjIjoiMTA5Yzc5ODNhZGE5Y2ZmYmNhMTU5M2YyNDE1YTFlZDExY2VhYjBhN2JmNWFiYTE0ZjRlMjA1MDcxNjg3M2Y0MiIsInRhZyI6IiJ9	eyJpdiI6InB1TGgwc21HYUF6RmRjWGlnQ01mcEE9PSIsInZhbHVlIjoiS05KR2tUN0dzV2FlZzk4VkxmVFh5UT09IiwibWFjIjoiYjU0MzMyM2E0ZWFhNzE2MTU0ZDE5MzA3NDk1MjcwZjk2OGM5MDE5MmY2NjFhMGUyNTQzYjM3ZWY4MDIzMmJjZCIsInRhZyI6IiJ9	Designation	eyJpdiI6IlBTYW0vWWlnZTh1V1pkMUd2bW9oSkE9PSIsInZhbHVlIjoiWUZORnRHUzRxRWNjQjVuekZhWVRGam5zcGFPREF3SUg5R0NtUEpLRUcveExPeWgyaTRpY0IwN2VXRnRBVHNGVyIsIm1hYyI6ImVmMzVlYzcyMWZkMjYzYTQwNzdmZmI2OTdlZGIwZmI1MTVjMmMzZDk3NTZlMzIyNjkzMzM4N2U0MGRjYzc5MWUiLCJ0YWciOiIifQ==	110001	$2y$12$DmZ52uU5231pfgwW2qf/FuT8J5MKLNZ5NUoIuQvWg7g/peVqsUO9G	\N	\N	1	1	2026-12-24 12:58:02	\N	1	2025-12-23 05:29:08	2026-12-24 12:58:02	fatehr	Opportunity Hub	Admin	7	83	\N	\N	\N	\N	\N	f	\N	0	\N	\N	\N	\N	\N	4b5a396894c778da61f19ee6faaa53a98a4f1bc3c4d4f140ae13cd7ec7e44c68	feff8f16a021e20b35dea981f8367e3a24106ad670671cb8f5fa1ec57f22b9e3	\N	\N	\N	\N	\N
 \.
 
 
@@ -8551,14 +9467,14 @@ COPY public.zonal_cultural_centres (id, code, name, headquarters, contact_person
 -- Name: account_status_histories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.account_status_histories_id_seq', 30, true);
+SELECT pg_catalog.setval('public.account_status_histories_id_seq', 40, true);
 
 
 --
 -- Name: activity_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.activity_logs_id_seq', 137, true);
+SELECT pg_catalog.setval('public.activity_logs_id_seq', 221, true);
 
 
 --
@@ -8586,7 +9502,7 @@ SELECT pg_catalog.setval('public.art_centres_id_seq', 4, true);
 -- Name: art_forms_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.art_forms_id_seq', 91, true);
+SELECT pg_catalog.setval('public.art_forms_id_seq', 1317, true);
 
 
 --
@@ -8642,7 +9558,7 @@ SELECT pg_catalog.setval('public.artist_group_details_id_seq', 11, true);
 -- Name: artist_group_members_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_group_members_id_seq', 15, true);
+SELECT pg_catalog.setval('public.artist_group_members_id_seq', 19, true);
 
 
 --
@@ -8677,14 +9593,14 @@ SELECT pg_catalog.setval('public.artist_portfolio_links_id_seq', 188, true);
 -- Name: artist_profile_revision_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_profile_revision_events_id_seq', 51, true);
+SELECT pg_catalog.setval('public.artist_profile_revision_events_id_seq', 55, true);
 
 
 --
 -- Name: artist_profile_revisions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_profile_revisions_id_seq', 26, true);
+SELECT pg_catalog.setval('public.artist_profile_revisions_id_seq', 28, true);
 
 
 --
@@ -8698,7 +9614,7 @@ SELECT pg_catalog.setval('public.artist_registrations_id_seq', 66, true);
 -- Name: artist_social_links_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.artist_social_links_id_seq', 8, true);
+SELECT pg_catalog.setval('public.artist_social_links_id_seq', 9, true);
 
 
 --
@@ -8768,7 +9684,7 @@ SELECT pg_catalog.setval('public.countries_id_seq', 251, false);
 -- Name: data_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.data_requests_id_seq', 9, true);
+SELECT pg_catalog.setval('public.data_requests_id_seq', 10, true);
 
 
 --
@@ -8789,7 +9705,7 @@ SELECT pg_catalog.setval('public.documents_id_seq', 13, false);
 -- Name: email_otps_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.email_otps_id_seq', 94, true);
+SELECT pg_catalog.setval('public.email_otps_id_seq', 97, true);
 
 
 --
@@ -8845,7 +9761,7 @@ SELECT pg_catalog.setval('public.institution_types_id_seq', 7, false);
 -- Name: login_histories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.login_histories_id_seq', 481, true);
+SELECT pg_catalog.setval('public.login_histories_id_seq', 525, true);
 
 
 --
@@ -8866,7 +9782,7 @@ SELECT pg_catalog.setval('public.message_templates_id_seq', 94, true);
 -- Name: migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.migrations_id_seq', 94, true);
+SELECT pg_catalog.setval('public.migrations_id_seq', 99, true);
 
 
 --
@@ -8887,7 +9803,7 @@ SELECT pg_catalog.setval('public.mobile_otps_id_seq', 33, true);
 -- Name: modules_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.modules_id_seq', 108, true);
+SELECT pg_catalog.setval('public.modules_id_seq', 120, true);
 
 
 --
@@ -8915,7 +9831,7 @@ SELECT pg_catalog.setval('public.partner_shortlists_id_seq', 19, true);
 -- Name: permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.permissions_id_seq', 254, true);
+SELECT pg_catalog.setval('public.permissions_id_seq', 287, true);
 
 
 --
@@ -8950,7 +9866,7 @@ SELECT pg_catalog.setval('public.schemes_id_seq', 1, false);
 -- Name: site_visits_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.site_visits_id_seq', 94, true);
+SELECT pg_catalog.setval('public.site_visits_id_seq', 101, true);
 
 
 --
@@ -8971,14 +9887,14 @@ SELECT pg_catalog.setval('public.testimonials_id_seq', 2, false);
 -- Name: user_consents_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.user_consents_id_seq', 14, true);
+SELECT pg_catalog.setval('public.user_consents_id_seq', 25, true);
 
 
 --
 -- Name: user_notifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.user_notifications_id_seq', 259, true);
+SELECT pg_catalog.setval('public.user_notifications_id_seq', 275, true);
 
 
 --
@@ -10700,5 +11616,5 @@ ALTER TABLE ONLY public.zcc_transfers
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Uf0JPdGdrFvP4bztuN4zh1t1TPhFTcbHZhK2dMgTNT53toe2jcqfGxzk2TxwLXF
+\unrestrict 5X2sICGeKaobg4hZsGcpywxbDSw6fneF4KC4aUzznAyLsPqJhKopwMwidSW5yo3
 

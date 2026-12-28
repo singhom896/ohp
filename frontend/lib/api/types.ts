@@ -32,6 +32,10 @@ export type AuthUser = {
   accounts?: LinkedAccount[];
   /** An Artist Group opened from its owner's login (no password of its own). */
   linked_account?: boolean;
+  /** "suspended": signed in read-only (the server refuses changes with code account_suspended). */
+  account_status?: "active" | "suspended" | "revoked";
+  /** Notice shown while suspended; null otherwise. */
+  account_notice?: string | null;
 };
 
 export type LinkedAccount = { id: number; regno: string | null; name: string; role: string; current: boolean };

@@ -19,7 +19,7 @@ import { ErrorBox, Loader } from "../ui/PageHeader";
 import FormCard from "../ui/FormCard";
 import { confirmAction, failure, success } from "../ui/alerts";
 import Link from "next/link";
-import { FileInput, FormErrorNote, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
+import { FileInput, FormErrorNote, MultiSelect, SelectInput, TextArea, TextInput, toOptions, type Option } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import { socialErrors, socialPayload, toSocialLinks, type SocialLink } from "@/lib/social";
 import SocialLinksEditor from "@/components/common/SocialLinksEditor";
@@ -130,33 +130,13 @@ function Col({ size = "col-lg-4 col-md-6", children }: { size?: string; children
   return <div className={size}>{children}</div>;
 }
 
-/** Multi-select as checkbox chips. */
-function CheckChips({ name, label, required, options, value, onChange, error, help }: {
-  name: string; label: string; required?: boolean; options: Option[]; value: string[];
-  onChange: (v: string[]) => void; error?: string; help?: string;
+/** Multi-select: searchable dropdown, the choices show as removable chips in the box. */
+function MultiPick({ name, label, required, options, trailing, value, onChange, error, help, icon = "bi-list-check" }: {
+  name: string; label: string; required?: boolean; options: Option[]; trailing?: Option[]; value: string[];
+  onChange: (v: string[]) => void; error?: string; help?: string; icon?: string;
 }) {
-  const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
-  return (
-    <fieldset className="ap-chips-wrap" aria-invalid={!!error || undefined}>
-      <legend className="form-label fw-bold mb-2">
-        {label} {required && <sup className="text-danger" aria-hidden="true">*</sup>}
-      </legend>
-      <div className="ap-chips">
-        {options.map((o) => {
-          const v = String(o.value);
-          const on = value.includes(v);
-          return (
-            <label key={v} className={`ap-chip${on ? " on" : ""}`}>
-              <input type="checkbox" name={`${name}[]`} value={v} checked={on} onChange={() => toggle(v)} />
-              {on && <i className="bi bi-check2" aria-hidden="true" />} {o.label}
-            </label>
-          );
-        })}
-      </div>
-      {help && <small className="text-muted d-block mt-1">{help}</small>}
-      {error && <small className="text-danger d-block">{error}</small>}
-    </fieldset>
-  );
+  return <MultiSelect searchable name={name} label={label} required={required} icon={icon} options={options} trailing={trailing} value={value} onChange={onChange}
+    error={error} help={help} placeholder={`Select ${label.toLowerCase()}`} />;
 }
 
 /** Bootstrap checkbox used by the Declaration & Consent cards (artist and partner profiles). */
@@ -267,9 +247,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
   const verifier = isInstitution(text("zcc_id")) ? text("zcc_id") : "zcc";
   const byZcc = verifier === "zcc";
   const subArtForms = (o.sub_art_forms ?? []).filter((s) => String(s.parent_id) === text("art_form_id"));
-  // Performance languages are asked only for a vocal art form (same list as BookingService::VOCAL_SUB_ART_FORMS).
-  const isVocal = (id: string) => (o.sub_art_forms ?? []).some((x) => String(x.id) === id && ["hindustani vocal", "carnatic vocal"].includes(x.name.trim().toLowerCase()));
-  const vocal = isVocal(text("subgenre_id"));
   const hasSubArtForms = subArtForms.length > 0;
   const groupTypeName = o.group_types?.find((g) => String(g.id) === text("group_type_id"))?.name ?? "";
   const category = text("category");
@@ -306,8 +283,8 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
 
     if (type === "individual") {
       need("art_form_id", "Art form");
-      if (hasSubArtForms) need("subgenre_id", "Sub art form");
-      if (text("subgenre_id") === "other") need("other_subgenre", "Art form name");
+      if (hasSubArtForms && !list("subgenre_ids").length) e.subgenre_ids = ["Select at least one sub art form."];
+      if (list("subgenre_ids").includes("other")) need("other_subgenre", "Art form name");
       need("years_of_practice", "Years of practice");
       need("biography", "Artist introduction");
       if (text("biography").length > 500) e.biography = ["Keep the introduction within 500 characters."];
@@ -706,18 +683,17 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
             <Section icon="bi-palette" title="Artistic Profile">
               <Col>
                 <SelectInput searchable name="art_form_id" label="Art Form" icon="bi-grid" required value={text("art_form_id")}
-                  onChange={(val) => setV((cur) => ({ ...cur, art_form_id: val, subgenre_id: "", other_subgenre: "", language_ids: [] }))} options={artFormOptions} placeholder="Select art form" error={err("art_form_id")} />
+                  onChange={(val) => setV((cur) => ({ ...cur, art_form_id: val, subgenre_ids: [], other_subgenre: "" }))} options={artFormOptions} placeholder="Select art form" error={err("art_form_id")} />
               </Col>
-              {/* Art forms without sub art forms (Contemporary Dance, Theatre, Exhibitions) take none. */}
-              {(!text("art_form_id") || hasSubArtForms) && (
-                <Col>
-                  <SelectInput searchable name="subgenre_id" label="Sub Art Form" icon="bi-music-note-beamed" required value={text("subgenre_id")}
-                    onChange={(val) => setV((cur) => ({ ...cur, subgenre_id: val, ...(isVocal(val) ? {} : { language_ids: [] }) }))}
-                    options={toOptions(subArtForms)} trailing={text("art_form_id") ? [{ value: "other", label: "Other (please specify)" }] : []}
-                    placeholder={text("art_form_id") ? "Select sub art form" : "Select art form first"} disabled={!text("art_form_id")} error={err("subgenre_id")} />
-                </Col>
+              {/* Art forms without sub art forms (Contemporary Dance, Theatre, Exhibitions) take none. One or more otherwise. */}
+              {text("art_form_id") && hasSubArtForms && (
+                <div className="col-lg-8 col-md-6">
+                  <MultiPick name="subgenre_ids" label="Sub Art Form" icon="bi-music-note-beamed" required options={toOptions(subArtForms)} trailing={[{ value: "other", label: "Other (please specify)" }]}
+                    value={list("subgenre_ids")} onChange={set("subgenre_ids")} error={err("subgenre_ids") ?? err("subgenre_ids.0")}
+                    help="Select all that apply." />
+                </div>
               )}
-              {text("subgenre_id") === "other" && (
+              {list("subgenre_ids").includes("other") && (
                 <Col>
                   <TextInput name="other_subgenre" label="Name of Art Form" icon="bi-pencil" required value={text("other_subgenre")} onChange={set("other_subgenre")} maxLength={150} error={err("other_subgenre")} />
                 </Col>
@@ -726,11 +702,6 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <TextInput name="art_tradition" label="Art Form Details / Tradition" icon="bi-flower1" value={text("art_tradition")} onChange={set("art_tradition")} maxLength={255}
                   error={err("art_tradition")} help="e.g. regional style, gharana, folk tradition or speciality." />
               </Col>
-              {vocal && (
-                <div className="col-12">
-                  <CheckChips name="language_ids" label="Languages Used in Performance" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
-                </div>
-              )}
               <Col size="col-lg-2 col-md-6">
                 <TextInput name="years_of_practice" label="Years of Practice" required icon="bi-hourglass-split" inputMode="numeric" value={text("years_of_practice")}
                   onChange={(val) => set("years_of_practice")(val.replace(/\D/g, "").slice(0, 3))} error={err("years_of_practice")} />
@@ -743,10 +714,9 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <TextInput name="gharana" label="Gharana" icon="bi-diagram-3" value={text("gharana")} onChange={set("gharana")} maxLength={255}
                   error={err("gharana")} help="Optional. e.g. Kirana, Jaipur, Lucknow." />
               </Col>
-              <div className="col-12">
-                <CheckChips name="spoken_language_ids" label="Spoken Languages" options={languageOptions} value={list("spoken_language_ids")} onChange={set("spoken_language_ids")}
-                  error={err("spoken_language_ids")} />
-                <div className="form-text">Optional. Select all the languages you speak.</div>
+              <div className="col-md-6">
+                <MultiPick name="spoken_language_ids" label="Spoken Languages" icon="bi-translate" options={languageOptions} value={list("spoken_language_ids")} onChange={set("spoken_language_ids")}
+                  error={err("spoken_language_ids")} help="Optional. Select all the languages you speak." />
               </div>
               <div className="col-12">
                 <TextArea name="biography" label="Artist Introduction" required rows={4} maxLength={500} value={text("biography")} onChange={set("biography")}
@@ -811,12 +781,12 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                   onChange={(val) => setV((cur) => ({ ...cur, primary_art_form_id: val, other_art_form_ids: asList(cur.other_art_form_ids).filter((x) => x !== val) }))}
                   options={artFormOptions} placeholder="Select art form" error={err("primary_art_form_id")} />
               </Col>
-              <div className="col-12">
-                <CheckChips name="other_art_form_ids" label="Other Art Forms" options={artFormOptions.filter((a) => String(a.value) !== text("primary_art_form_id"))}
+              <div className="col-md-6">
+                <MultiPick name="other_art_form_ids" label="Art Forms" icon="bi-palette" options={artFormOptions.filter((a) => String(a.value) !== text("primary_art_form_id"))}
                   value={list("other_art_form_ids")} onChange={set("other_art_form_ids")} error={err("other_art_form_ids")} />
               </div>
-              <div className="col-12">
-                <CheckChips name="language_ids" label="Languages Used in Performances" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
+              <div className="col-md-6">
+                <MultiPick name="language_ids" label="Languages Used in Performances" icon="bi-translate" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
               </div>
               <div className="col-12">
                 <TextArea name="group_description" label="Group Description" required rows={5} value={text("group_description")} onChange={set("group_description")}
@@ -927,16 +897,16 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 {err("hosts_programmes") && <small className="text-danger d-block">{err("hosts_programmes")}</small>}
               </div>
               {text("hosts_programmes") && text("hosts_programmes") !== "no" && (
-                <div className="col-12">
-                  <CheckChips name="programme_types" label="Types of Programmes Hosted" required options={strings(o.programme_types)} value={list("programme_types")}
+                <div className="col-md-6">
+                  <MultiPick name="programme_types" label="Types of Programmes Hosted" icon="bi-calendar-event" required options={strings(o.programme_types)} value={list("programme_types")}
                     onChange={set("programme_types")} error={err("programme_types")} />
                 </div>
               )}
-              <div className="col-12">
-                <CheckChips name="art_form_ids" label="Preferred Art Forms" options={artFormOptions} value={list("art_form_ids")} onChange={set("art_form_ids")} error={err("art_form_ids")} />
+              <div className="col-md-6">
+                <MultiPick name="art_form_ids" label="Preferred Art Forms" icon="bi-palette" options={artFormOptions} value={list("art_form_ids")} onChange={set("art_form_ids")} error={err("art_form_ids")} />
               </div>
-              <div className="col-12">
-                <CheckChips name="language_ids" label="Languages Preferred" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
+              <div className="col-md-6">
+                <MultiPick name="language_ids" label="Languages Preferred" icon="bi-translate" options={languageOptions} value={list("language_ids")} onChange={set("language_ids")} error={err("language_ids")} />
               </div>
               <Col>
                 <SelectInput name="audience_size" label="Typical Audience Size" icon="bi-people" value={text("audience_size")} onChange={set("audience_size")}
@@ -953,11 +923,11 @@ function ProfileForm({ data, onSaved, onReset }: { data: Payload; onSaved: (p: P
                 <TextInput name="venue_locations" label="Venue City / State" icon="bi-pin-map" value={text("venue_locations")} onChange={set("venue_locations")} maxLength={500}
                   error={err("venue_locations")} help="List each venue location if you operate at more than one site." />
               </Col>
-              <div className="col-12">
-                <CheckChips name="venue_types" label="Venue Type" options={strings(o.venue_types)} value={list("venue_types")} onChange={set("venue_types")} error={err("venue_types")} />
+              <div className="col-md-6">
+                <MultiPick name="venue_types" label="Venue Type" icon="bi-building" options={strings(o.venue_types)} value={list("venue_types")} onChange={set("venue_types")} error={err("venue_types")} />
               </div>
-              <div className="col-12">
-                <CheckChips name="venue_facilities" label="Venue Facilities Available" options={strings(o.venue_facilities)} value={list("venue_facilities")}
+              <div className="col-md-6">
+                <MultiPick name="venue_facilities" label="Venue Facilities Available" icon="bi-tools" options={strings(o.venue_facilities)} value={list("venue_facilities")}
                   onChange={set("venue_facilities")} error={err("venue_facilities")} />
               </div>
             </Section>

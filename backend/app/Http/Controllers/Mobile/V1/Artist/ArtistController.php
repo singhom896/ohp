@@ -30,7 +30,7 @@ use Throwable;
  *   GET  artist/profile                edit form: values, files, awards, options
  *   POST artist/profile                save (multipart); request mode when approved
  *   GET  artist/registration-card
- *   GET  artist/group-members | lookup ; POST ; DELETE {artistId}   (role 6)
+ *   GET  artist/group-members | lookup ; POST ; DELETE {artistId}   (roles 6, 7)
  */
 class ArtistController extends MobileController
 {
@@ -75,7 +75,7 @@ class ArtistController extends MobileController
                 'completed' => (clone $m)->where('m.booking_status', 'completed')->count(),
                 'saved' => (clone $m)->whereNotNull('m.saved_at')->count(),
                 'unread_notifications' => DB::table('user_notifications')->where('user_id', $user->id)->whereNull('read_at')->count(),
-                'members' => (int) $user->role_id === 6 ? DB::table('artist_group_members')->where('group_id', $user->id)->count() : null,
+                'members' => in_array((int) $user->role_id, [6, 7], true) ? DB::table('artist_group_members')->where('group_id', $user->id)->count() : null,
                 'available_days' => DB::table('artist_availabilities')->where('user_id', $user->id)->where('status', 'available')->whereDate('day', '>=', $today)->count(),
             ],
             'upcoming' => (clone $m)->where('m.booking_status', 'confirmed')->whereDate('r.event_date', '>=', $today)
@@ -355,8 +355,12 @@ class ArtistController extends MobileController
         $rows = DB::table('artist_group_members')->where('group_id', $group->id)->orderBy('id')->get();
         $info = $this->bookings->artistInfo($rows->pluck('artist_id')->all());
 
+        $isOrg = (int) $group->role_id === 7;
+
         return $this->ok([
-            'group' => DB::table('artist_group_details')->where('user_id', $group->id)->value('group_name') ?: ($group->account_name ?: $group->full_name),
+            'group' => ($isOrg ? null : DB::table('artist_group_details')->where('user_id', $group->id)->value('group_name')) ?: ($group->account_name ?: $group->full_name),
+            'kind' => $isOrg ? 'organisation' : 'group',
+            'verified_only' => $isOrg,
             'items' => $rows->filter(fn ($m) => isset($info[$m->artist_id]))->map(fn ($m) => $this->member($info[$m->artist_id])
                 + ['member_role' => $m->member_role, 'added_at' => $this->iso($m->created_at)])->values(),
             'roles' => self::MEMBER_ROLES,
@@ -365,9 +369,9 @@ class ArtistController extends MobileController
 
     public function lookupMember(Request $request): JsonResponse
     {
-        $this->group($request);
+        $group = $this->group($request);
         $data = $request->validate(['regno' => ['required', 'string', 'max:50']]);
-        $artist = $this->findIndividual($data['regno']);
+        $artist = $this->findIndividual($data['regno'], $group);
 
         return $this->ok(['artist' => $this->member($this->bookings->artistInfo([$artist->id])[$artist->id] ?? [])]);
     }
@@ -379,17 +383,18 @@ class ArtistController extends MobileController
             'regno' => ['required', 'string', 'max:50'],
             'member_role' => ['required', Rule::in(self::MEMBER_ROLES)],
         ], [], ['regno' => 'Artist Registration ID']);
-        $artist = $this->findIndividual($data['regno']);
+        $artist = $this->findIndividual($data['regno'], $group);
+        $label = (int) $group->role_id === 7 ? 'organisation' : 'group';
 
         if (DB::table('artist_group_members')->where('group_id', $group->id)->where('artist_id', $artist->id)->exists()) {
-            return $this->fail('This artist is already a member of your group.', 422, 'validation_error', ['regno' => ['This artist is already a member of your group.']]);
+            return $this->fail("This artist is already a member of your {$label}.", 422, 'validation_error', ['regno' => ["This artist is already a member of your {$label}."]]);
         }
         DB::table('artist_group_members')->insert([
             'group_id' => $group->id, 'artist_id' => $artist->id, 'member_role' => $data['member_role'],
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return $this->ok(null, 'Artist added to your group.', 201);
+        return $this->ok(null, "Artist added to your {$label}.", 201);
     }
 
     public function removeMember(Request $request, int $artistId): JsonResponse
@@ -397,22 +402,25 @@ class ArtistController extends MobileController
         $group = $this->group($request);
         DB::table('artist_group_members')->where('group_id', $group->id)->where('artist_id', $artistId)->delete();
 
-        return $this->ok(null, 'Member removed from your group.');
+        return $this->ok(null, 'Member removed from your '.((int) $group->role_id === 7 ? 'organisation' : 'group').'.');
     }
 
     // ---------------------------------------------------------------------
 
     private function group(Request $request): User
     {
-        return $this->requireRoles($request, [6], 'Group Members are available to Artist Group accounts only.');
+        return $this->requireRoles($request, [6, 7], 'Members are available to Artist Group and Artist Organisation accounts only.');
     }
 
-    /** Active Individual Artist: verified, pending (0) or changes requested (3), not rejected (2). */
-    private function findIndividual(string $regno): User
+    /** Active Individual Artist. A Group (6) may add verified, pending (0) or changes requested (3), not rejected (2); an Organisation (7) verified only. */
+    private function findIndividual(string $regno, User $group): User
     {
-        $artist = User::query()->where('role_id', 5)->where('active', 1)->whereIn('verified_status', [0, 1, 3])
+        $isOrg = (int) $group->role_id === 7;
+        $artist = User::query()->where('role_id', 5)->where('active', 1)->whereIn('verified_status', $isOrg ? [1] : [0, 1, 3])
             ->whereRaw('UPPER(regno) = ?', [mb_strtoupper(trim($regno))])->first();
-        abort_unless($artist, 404, 'No individual artist was found with this Registration ID. Please check the ID and try again.');
+        abort_unless($artist, 404, $isOrg
+            ? 'No verified individual artist was found with this Registration ID. Only artists verified by their ZCC can be added.'
+            : 'No individual artist was found with this Registration ID. Please check the ID and try again.');
 
         return $artist;
     }

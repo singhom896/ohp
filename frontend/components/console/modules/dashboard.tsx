@@ -566,7 +566,7 @@ function UpcomingTable({ rows, previewBase }: { rows: UpcomingEvent[]; previewBa
 const MODULE_INFO: Record<string, [tone: string, text: string]> = {
   "/application": ["kpi-lilac", "Registration status and profile changes"],
   "/profile": ["kpi-lilac", "Your details, art forms and portfolio"],
-  "/group-members": ["kpi-lilac", "Add and manage the artists in your group"],
+  "/group-members": ["kpi-lilac", "Add and manage the artists in your group or organisation"],
   "/my-groups": ["kpi-lilac", "Create artist groups and open them"],
   "/registration-card": ["kpi-lilac", "View, print or save your identity card"],
   "/opportunities": ["kpi-peach", "Events that match your art form and location"],

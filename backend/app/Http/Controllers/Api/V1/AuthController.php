@@ -540,6 +540,9 @@ class AuthController extends Controller
             'accounts'          => $this->accountsPayload($user),
             // Group opened from its owner's login: no password / login of its own.
             'linked_account'    => (bool) $user->owner_user_id,
+            // Suspended: signed in read-only; the console shows this notice.
+            'account_status'    => \App\Support\AccountStatus::effective($user),
+            'account_notice'    => \App\Support\AccountStatus::suspendedNotice($user),
         ];
     }
 

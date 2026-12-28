@@ -645,7 +645,7 @@ protected function artistList(array $filters, int $perPage = 15)
         $country = DB::table('countries')->where('id', $artist->country_id)->value('name');
         $region = DB::table('art_regions')->where('id', $artist->region_id)->value('name');
         $artFormIds = match ($type) {
-            'individual' => array_filter([$individual->art_form_id ?? null, $individual->subgenre_id ?? null]),
+            'individual' => array_filter([$individual->art_form_id ?? null, ...explode(',', (string) (($individual->subgenre_ids ?? null) ?: ($individual->subgenre_id ?? '')))]),
             'group' => explode(',', (string) ($group->art_form_id ?? '')),
             default => explode(',', (string) ($institution->art_form_id ?? '')),
         };
@@ -889,6 +889,7 @@ protected function artistList(array $filters, int $perPage = 15)
                 'art_form_id' => $validated['art_form_id'],
                 'other_art_form' => $validated['custom_art_form'] ?? null,
                 'subgenre_id' => $validated['subgenre_id'] ?? null,
+                'subgenre_ids' => isset($validated['subgenre_id']) ? (string) (int) $validated['subgenre_id'] : null,
                 'other_subgenre' => $validated['custom_subgenre'] ?? null,
                 'years_of_practice' => $validated['years_of_practice'] ?? null,
                 'teacher_guru' => $validated['teacher_guru'] ?? null,

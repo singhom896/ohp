@@ -25,7 +25,7 @@ const BADGE: Record<string, [string, string]> = {
 
 const BUTTON: Record<Action, [string, string, string]> = {
   suspend: ["Suspend", "btn-outline-warning", "bi-pause-circle"],
-  reinstate: ["Lift Suspension", "btn-success", "bi-play-circle"],
+  reinstate: ["Suspension Revoke", "btn-success", "bi-play-circle"],
   revoke: ["Revoke", "btn-outline-danger", "bi-x-octagon"],
   restore: ["Restore Account", "btn-success", "bi-arrow-counterclockwise"],
 };
@@ -132,9 +132,9 @@ function ActionDialog({ userId, action, isPartner, onClose, onDone }: { userId: 
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
 
-  const title = { suspend: "Suspend Account", reinstate: "Lift Suspension", revoke: "Revoke Account", restore: "Restore Account" }[action];
+  const title = { suspend: "Suspend Account", reinstate: "Suspension Revoke", revoke: "Revoke Account", restore: "Restore Account" }[action];
   const intro = {
-    suspend: `The ${who} is signed out at once and cannot sign in until the suspension is lifted or its end date passes. The profile is hidden from the public directory, partner search and new opportunities. Nothing is deleted.`,
+    suspend: `The ${who} can still sign in and view the account, but cannot make any changes until the suspension is revoked or its end date passes. The profile is hidden from the public directory, partner search and new opportunities. Nothing is deleted.`,
     reinstate: `The ${who} can sign in again and the profile becomes visible again (subject to their own directory consent).`,
     revoke: `Revoking cancels the account: the ${who} is signed out at once and can no longer sign in, and the profile is hidden everywhere. Records are kept. Only the Super Admin can restore a revoked account.`,
     restore: `The revoked account becomes usable again and the ${who} can sign in.`,
@@ -156,7 +156,8 @@ function ActionDialog({ userId, action, isPartner, onClose, onDone }: { userId: 
         until: action === "suspend" && until ? until : null,
         ...(action === "revoke" ? { confirm: true } : {}),
       });
-      await success(res.message, title.replace("Account", "").trim() + " done", action === "suspend" || action === "revoke" ? "warning" : "success");
+      const done = { suspend: "Suspended Successfully", reinstate: "Suspension Revoked Successfully", revoke: "Revoked Successfully", restore: "Restored Successfully" }[action];
+      await success(res.message, done, action === "suspend" || action === "revoke" ? "warning" : "success");
       onDone();
     } catch (err) {
       await failure(err);

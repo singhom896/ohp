@@ -241,6 +241,9 @@ class AuthController extends MobileController
             'profile_pending' => $artist && ! $user->profile_completed
                 && ArtistProfileRevision::query()->where('user_id', $user->id)->where('status', ArtistProfileRevision::STATUS_SUBMITTED)->exists(),
             'last_login_at' => optional($user->last_login_at)->toIso8601String(),
+            // Suspended: signed in read-only; the console shows this notice.
+            'account_status'    => \App\Support\AccountStatus::effective($user),
+            'account_notice'    => \App\Support\AccountStatus::suspendedNotice($user),
         ];
     }
 

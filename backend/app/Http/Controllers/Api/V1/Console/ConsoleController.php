@@ -483,7 +483,7 @@ class ConsoleController extends Controller
             'completed' => (clone $m)->where('m.booking_status', 'completed')->count(),
             'saved' => (clone $m)->whereNotNull('m.saved_at')->count(),
             'unread_notifications' => DB::table('user_notifications')->where('user_id', $user->id)->whereNull('read_at')->count(),
-            'members' => (int) $user->role_id === 6 ? DB::table('artist_group_members')->where('group_id', $user->id)->count() : null,
+            'members' => in_array((int) $user->role_id, [6, 7], true) ? DB::table('artist_group_members')->where('group_id', $user->id)->count() : null,
             'upcoming' => (clone $m)->where('m.booking_status', 'confirmed')->whereDate('r.event_date', '>=', $today)->orderBy('r.event_date')->limit(5)
                 ->get(['r.id', 'r.title', 'r.event_date', 'r.venue', 'r.city'])
                 ->map(fn ($r) => ['id' => $r->id, 'title' => $r->title, 'event_date' => substr((string) $r->event_date, 0, 10), 'venue' => collect([$r->venue, $r->city])->filter()->implode(', ')]),

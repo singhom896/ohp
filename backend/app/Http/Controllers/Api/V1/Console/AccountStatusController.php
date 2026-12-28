@@ -49,9 +49,9 @@ class AccountStatusController extends Controller
         $actor = $request->user();
         $target = $this->service->apply($actor, $id, $data);
         $message = match ($data['action']) {
-            'suspend' => 'Account suspended. The holder has been signed out and informed.',
+            'suspend' => 'Account suspended. The holder can still sign in but cannot make any changes, and has been informed.',
             'revoke' => 'Account revoked. The holder has been signed out and informed.',
-            'reinstate' => 'Suspension lifted. The account can be used again.',
+            'reinstate' => 'Suspension revoked. The account can be used again.',
             default => 'Account restored. It can be used again.',
         };
 

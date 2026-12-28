@@ -22,9 +22,10 @@ use Illuminate\Validation\ValidationException;
  *    and every Engagement Partner (All India).
  * Restoring a revoked account is for the Super Admin only.
  *
- * Effects: sign-in refused and open sessions ended (User::accountBlockReason, checked
- * on every API request); the account leaves the public directory, partner search and
- * opportunity matching. Registration data, bookings and history are kept.
+ * Effects: suspended = signs in read-only (JwtAuthenticate refuses changes, see
+ * AccountStatus::SUSPENDED_ALLOWED); revoked = sign-in refused and open sessions ended
+ * (User::accountBlockReason, checked on every API request). Both leave the public directory,
+ * partner search and opportunity matching. Registration data, bookings and history are kept.
  */
 class AccountStatusService
 {
@@ -42,10 +43,11 @@ class AccountStatusService
             return [];
         }
 
+        // Revoking is no longer offered (suspend / lift only); accounts revoked earlier can still be restored.
         return match (AccountStatus::effective($target)) {
-            AccountStatus::SUSPENDED => ['reinstate', 'revoke'],
+            AccountStatus::SUSPENDED => ['reinstate'],
             AccountStatus::REVOKED => (int) $actor->role_id === self::SUPER_ADMIN ? ['restore'] : [],
-            default => ['suspend', 'revoke'],
+            default => ['suspend'],
         };
     }
 

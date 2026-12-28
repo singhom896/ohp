@@ -10,7 +10,7 @@ import { http, toFormData } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { ErrorBox, Loader } from "../ui/PageHeader";
 import FormCard, { FormFooter, FormSection } from "../ui/FormCard";
-import { ErrorList, FileInput, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
+import { ErrorList, FileInput, MultiSelect, SelectInput, TextArea, TextInput, type Option } from "../ui/fields";
 import { success } from "../ui/alerts";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import RichTextEditor from "../ui/RichTextEditor";
@@ -271,41 +271,13 @@ function cardCol(col?: string): string {
   return "col-md-6";
 }
 
-/** Several options as checkboxes in a scrollable box. */
+/** Several options: searchable dropdown, the choices show as removable chips in the box. */
 function CheckboxList({ name, label, required, error, help, options, value, onChange }: {
   name: string; label: string; required: boolean; error?: string; help?: React.ReactNode;
   options: Option[]; value: (string | number)[]; onChange: (v: string[]) => void;
 }) {
-  const chosen = new Set(value.map(String));
-  const toggle = (v: string) => onChange(chosen.has(v) ? [...chosen].filter((x) => x !== v) : [...chosen, v]);
-  return (
-    <fieldset id={name}>
-      <legend className="form-label fs-6 mb-1">
-        {label} {required && <sup className="text-danger" aria-hidden="true">*</sup>}
-      </legend>
-      <div className={`border rounded-2 p-2${error ? " border-danger" : ""}`} style={{ maxHeight: 220, overflowY: "auto" }}>
-        {options.length ? (
-          <div className="row g-1">
-            {options.map((o) => {
-              const v = String(o.value);
-              return (
-                <div className="col-sm-6 col-lg-4" key={v}>
-                  <div className="form-check mb-0">
-                    <input className="form-check-input" type="checkbox" id={`${name}-${v}`} checked={chosen.has(v)} onChange={() => toggle(v)} />
-                    <label className="form-check-label small" htmlFor={`${name}-${v}`}>{o.label}</label>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <small className="text-muted">Loading…</small>
-        )}
-      </div>
-      {help && <small className="text-muted d-block">{help}</small>}
-      {error && <small className="text-danger d-block">{error}</small>}
-    </fieldset>
-  );
+  return <MultiSelect searchable name={name} label={label} required={required} error={error} help={help} options={options}
+    value={value.map(String)} onChange={onChange} placeholder={options.length ? `Select ${label.toLowerCase()}` : "Loading…"} />;
 }
 
 /** Current image, or the newly chosen file before it is saved. */

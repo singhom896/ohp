@@ -1963,3 +1963,11 @@ a.opp-card:hover h3{color:#8d1d45}
   font-size:22px;line-height:1;color:#6b5f6b;cursor:pointer;
 }
 .artist-ask .success-modal{position:relative}
+
+/* Public profile opened from the QR code of the Digital Registration Card
+   (/artist-list/view?id=..&card=1): only the page title, profile card and About,
+   without the gov strip, site header and footer. */
+body:has(.op-card-only) .gov-strip,
+body:has(.op-card-only) header:not(main header),
+body:has(.op-card-only) .site-footer { display: none !important; }
+body:has(.op-card-only) .op-page { padding-bottom: 30px; }

@@ -299,7 +299,7 @@ class PartnerController extends MobileController
                 [$s2, $b2] = $csv('ai.art_form_id', (int) $id);
                 $w->where(fn ($x) => $x->where('ar.art_form_id', $id)->orWhere('ag.primary_art_form_id', $id)->orWhereRaw($s1, $b1)->orWhereRaw($s2, $b2));
             })
-            ->when($f['sub_art_form'] ?? null, fn ($w, $id) => $w->where('ar.subgenre_id', $id));
+            ->when($f['sub_art_form'] ?? null, fn ($w, $id) => $w->whereRaw("(',' || COALESCE(ar.subgenre_ids, '') || ',') LIKE ?", ['%,'.(int) $id.',%']));
 
         $page = $q->orderByDesc('u.id')->select('u.id')->paginate($this->perPage($request, 15), ['*'], 'page', (int) ($f['page'] ?? 1));
         $ids = collect($page->items())->pluck('id')->all();

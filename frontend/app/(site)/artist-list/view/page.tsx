@@ -1,5 +1,6 @@
 // /artist-list/view?id=1 - public profile of an approved artist / group /
 // organisation (no email, mobile or documents).
+// &card=1 (the QR code on the Digital Registration Card) shows only the profile card and About.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -22,7 +23,9 @@ export default function ArtistViewPage({ searchParams }: Props) {
 }
 
 async function ArtistBody({ searchParams }: Props) {
-  const id = Number(one((await searchParams).id)) || 0;
+  const params = await searchParams;
+  const id = Number(one(params.id)) || 0;
+  const cardOnly = one(params.card) === "1";
   const data = id ? await getArtist(id) : null;
 
   if (!data) {
@@ -38,7 +41,7 @@ async function ArtistBody({ searchParams }: Props) {
   return (
     <>
       <PageHero title={a.name} crumbs={[{ label: "Artists", href: "/artist-list" }]} />
-      <div className="container op-detail">
+      <div className={`container op-detail${cardOnly ? " op-card-only" : ""}`}>
         <aside className="op-detail-side op-profile-card">
           <span className="op-avatar lg">
             {/* eslint-disable-next-line @next/next/no-img-element -- served by the Laravel host */}
@@ -74,7 +77,7 @@ async function ArtistBody({ searchParams }: Props) {
             )}
           </article>
 
-          {a.awards.length > 0 && (
+          {!cardOnly && a.awards.length > 0 && (
             <section className="cms-card op-card-flat">
               <h2 className="op-h2">Awards &amp; Recognition</h2>
               <ul className="op-awards">
@@ -88,7 +91,7 @@ async function ArtistBody({ searchParams }: Props) {
             </section>
           )}
 
-          {a.links.length > 0 && (
+          {!cardOnly && a.links.length > 0 && (
             <section className="cms-card op-card-flat">
               <h2 className="op-h2">Performance Link</h2>
               <ul className="op-links">
@@ -99,7 +102,7 @@ async function ArtistBody({ searchParams }: Props) {
             </section>
           )}
 
-          {(a.social_links?.length ?? 0) > 0 && (
+          {!cardOnly && (a.social_links?.length ?? 0) > 0 && (
             <section className="cms-card op-card-flat">
               <h2 className="op-h2">Social Media Link</h2>
               <ul className="op-links">

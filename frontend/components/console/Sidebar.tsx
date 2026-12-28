@@ -44,7 +44,19 @@ function MenuItem({
     );
   }
 
-  const open = !collapsed && openId === node.id;
+  // Icons-only sidebar hides submenus: the group icon opens its first page instead.
+  if (collapsed) {
+    return (
+      <li className={`menu-item${active ? " active" : ""}`}>
+        <Link href={href(node.children[0].url)} className="menu-link" title={node.name} aria-label={node.name}>
+          <i className={`bi ${node.icon}`} />
+          <span>{node.name}</span>
+        </Link>
+      </li>
+    );
+  }
+
+  const open = openId === node.id;
   return (
     <li className={`menu-item${active ? " active" : ""}`}>
       <button
@@ -55,7 +67,6 @@ function MenuItem({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (collapsed) return;
           setOpenId(open ? null : node.id);
         }}
       >
@@ -86,6 +97,9 @@ function ChildItem({ node, pathname }: { node: MenuNode; pathname: string }) {
   );
 }
 
+/** Modules opened from the top bar (the bell), never listed in the sidebar; their permission still applies. */
+const TOPBAR_ONLY = new Set(["/notifications"]);
+
 export default function Sidebar({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const { menu, status, href } = useConsole();
@@ -115,7 +129,7 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             </span>
           </li>
         )}
-        {menu.map((node) => (
+        {menu.filter((node) => !TOPBAR_ONLY.has(node.url)).map((node) => (
           <MenuItem
             key={node.id}
             node={node}

@@ -47,8 +47,9 @@ class User extends Authenticatable implements JWTSubject
             return 'Your account is inactive. Please contact the administrator.';
         }
 
-        // Suspended / revoked by the ZCC or the Super Admin (App\Services\AccountStatusService).
-        if ($blocked = \App\Support\AccountStatus::blockReason($this)) {
+        // Revoked by the ZCC or the Super Admin (App\Services\AccountStatusService). A suspended
+        // account still signs in, read-only: JwtAuthenticate refuses its changes.
+        if ($blocked = \App\Support\AccountStatus::loginBlockReason($this)) {
             return $blocked;
         }
 

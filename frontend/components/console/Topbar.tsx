@@ -122,9 +122,9 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
           {accounts.length > 1 && (
             <>
               <div className="dropdown d-none d-sm-block">
-                <button className="oh-switch" type="button" id="ohSwitchMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Switch account" title="Switch account">
+                <button className="oh-switch" type="button" id="ohSwitchMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Switch profile" title="Switch profile">
                   <i className="bi bi-arrow-left-right" aria-hidden="true" />
-                  <span className="oh-switch-text">Switch Account</span>
+                  <span className="oh-switch-text">Switch Profile</span>
                   <i className="bi bi-chevron-down" aria-hidden="true" />
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end border mt-2 user-dropdown" aria-labelledby="ohSwitchMenu">
@@ -181,7 +181,7 @@ export default function Topbar({ onToggleMenu, menuExpanded }: { onToggleMenu: (
                     <hr className="dropdown-divider" />
                   </li>
                   <li className="d-sm-none">
-                    <h6 className="dropdown-header fs-7">Switch account</h6>
+                    <h6 className="dropdown-header fs-7">Switch profile</h6>
                   </li>
                   {accountItems("d-sm-none")}
                 </>

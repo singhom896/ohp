@@ -331,7 +331,12 @@ class BookingService
                                 foreach ($afs as $af) {
                                     $subs = array_keys(array_filter($parents, fn ($p) => $p === $af));
                                     $x->orWhere(fn ($y) => $subs
-                                        ? $y->where('ar.art_form_id', $af)->whereIn('ar.subgenre_id', $subs)
+                                        ? $y->where('ar.art_form_id', $af)->where(function ($z) use ($subs, $csvHas) {
+                                            foreach ($subs as $sub) { // any of the artist's sub art forms
+                                                [$sql, $b] = $csvHas('ar.subgenre_ids', (int) $sub);
+                                                $z->orWhereRaw($sql, $b);
+                                            }
+                                        })
                                         : $y->where('ar.art_form_id', $af));
                                 }
                             });
@@ -356,7 +361,9 @@ class BookingService
                         [$s1, $b1] = $csvHas('ar.language_id', $lang);
                         [$s2, $b2] = $csvHas('ag.language_id', $lang);
                         [$s3, $b3] = $csvHas('ai.language_id', $lang);
-                        $row->where(fn ($w) => $w->whereRaw($s1, $b1)->orWhereRaw($s2, $b2)->orWhereRaw($s3, $b3));
+                        // Individuals: performance languages (older profiles) or spoken languages.
+                        [$s4, $b4] = $csvHas('ar.spoken_language_id', $lang);
+                        $row->where(fn ($w) => $w->whereRaw($s1, $b1)->orWhereRaw($s2, $b2)->orWhereRaw($s3, $b3)->orWhereRaw($s4, $b4));
                     }
                 });
             }
@@ -970,7 +977,7 @@ class BookingService
             ->whereIn('u.id', $ids)
             ->get(['u.id', 'u.role_id', 'u.regno', 'u.email', 'u.mobile', 'u.full_name', 'u.account_name', 'u.city', 'u.verified_status',
                 'ar.stage_name', 'ag.group_name', 'ai.institution_name',
-                'ar.art_form_id as ind_art', 'ar.subgenre_id', 'ag.art_form_id as grp_art', 'ai.art_form_id as org_art',
+                'ar.art_form_id as ind_art', 'ar.subgenre_id', 'ar.subgenre_ids', 'ag.art_form_id as grp_art', 'ai.art_form_id as org_art',
                 'ar.profile_photo as ind_photo', 'ag.profile_photo as grp_photo', 'ai.institution_logo as org_photo',
                 's.StateName as state_name', 'd.DistrictName as district_name']);
         $artNames = DB::table('art_forms')->pluck('name', 'id');
@@ -981,7 +988,7 @@ class BookingService
             $artIds = match ($role) {
                 6 => $csv($a->grp_art),
                 7 => $csv($a->org_art),
-                default => array_filter([(int) $a->ind_art, (int) $a->subgenre_id]),
+                default => array_values(array_unique(array_filter([(int) $a->ind_art, ...$csv($a->subgenre_ids ?: $a->subgenre_id)]))),
             };
             $out[$a->id] = [
                 'id' => $a->id,

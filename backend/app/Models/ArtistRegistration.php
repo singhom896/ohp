@@ -24,6 +24,7 @@ class ArtistRegistration extends Model
         'art_form_id',
         'other_art_form',
         'subgenre_id',
+        'subgenre_ids',
         'other_subgenre',
         'years_of_practice',
         'teacher_guru',

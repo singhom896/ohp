@@ -33,7 +33,31 @@ class AccountStatus
         return 'active';
     }
 
-    /** Login / session block message, or null. */
+    /**
+     * Routes a suspended account may still change (path patterns of Request::is()): signing out,
+     * switching between its own accounts, its own password, notifications, and the DPDP data
+     * rights (Privacy & Data Settings), which a suspension cannot take away.
+     */
+    public const SUSPENDED_ALLOWED = [
+        '*auth/logout', '*auth/switch-account', '*auth/password', '*console/password',
+        '*notifications', '*notifications/*', '*privacy/*',
+    ];
+
+    /** Login / session block message (revoked only; a suspended account signs in read-only), or null. */
+    public static function loginBlockReason(object $user): ?string
+    {
+        return self::effective($user) === self::REVOKED ? self::blockReason($user) : null;
+    }
+
+    /** What a suspended account is told (banner, refused changes), or null when not suspended. */
+    public static function suspendedNotice(object $user): ?string
+    {
+        return self::effective($user) === self::SUSPENDED
+            ? self::blockReason($user).' You can sign in and view your account, but you cannot make any changes until the suspension ends.'
+            : null;
+    }
+
+    /** Status message (suspended or revoked), or null. */
     public static function blockReason(object $user): ?string
     {
         $reason = trim((string) ($user->account_status_reason ?? ''));

@@ -161,13 +161,15 @@ type MultiSelectProps = Base & {
   max?: number;
   /** Search box + A-Z list. */
   searchable?: boolean;
+  /** Kept after the A-Z list, unsorted (e.g. "Other (please specify)"). */
+  trailing?: Option[];
 };
 
 /** Multi-select dropdown: tick several options; the choices show as removable chips in the same box. */
-export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options: given, placeholder = "Select", max, searchable }: MultiSelectProps) {
+export function MultiSelect({ name, label, required, error, help, icon, value, onChange, options: given, placeholder = "Select", max, searchable, trailing = [] }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const options = searchable ? [...given].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base", numeric: true })) : given;
+  const options = [...(searchable ? [...given].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base", numeric: true })) : given), ...trailing];
   const q = query.trim().toLowerCase();
   const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
   const boxRef = useRef<HTMLDivElement>(null);

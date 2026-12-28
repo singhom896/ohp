@@ -126,7 +126,7 @@ class PublicController extends MobileController
         $page = $this->artistQuery()
             ->when($data['type'] ?? null, fn ($q, $t) => $q->where('u.role_id', array_search($t, self::TYPES, true)))
             ->when($data['state_id'] ?? null, fn ($q, $v) => $q->where('u.state', $v))
-            ->when($data['sub_art_form'] ?? null, fn ($q, $id) => $q->where('ar.subgenre_id', $id))
+            ->when($data['sub_art_form'] ?? null, fn ($q, $id) => $q->whereRaw("(',' || COALESCE(ar.subgenre_ids, '') || ',') LIKE ?", ['%,'.(int) $id.',%']))
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('u.full_name', 'ilike', "%{$s}%")
                 ->orWhere('ar.stage_name', 'ilike', "%{$s}%")
@@ -171,12 +171,17 @@ class PublicController extends MobileController
             ->where('user_id', $id)->first();
         $names = $this->artFormNames();
         $languageIds = array_filter(array_map('intval', explode(',', (string) ($detail->language_id ?? ''))));
+        // Individuals no longer give performance languages: their spoken languages are shown too.
+        if ($type === 'individual') {
+            $languageIds = array_values(array_unique(array_merge($languageIds, array_filter(array_map('intval', explode(',', (string) ($detail->spoken_language_id ?? '')))))));
+        }
         $links = fn (string $table, string $column) => DB::table($table)->where('registration_type', $a->role_id)->where('registration_id', $detail->id)
             ->orderBy('id')->pluck($column)->filter(fn ($u) => preg_match('#^https?://#i', (string) $u))->values();
 
         $facts = array_filter(match ($type) {
             'individual' => [
-                'Sub Art Form' => $names[$detail->subgenre_id ?? 0] ?? ($detail->other_subgenre ?? null),
+                'Sub Art Form' => collect(explode(',', (string) (($detail->subgenre_ids ?? null) ?: ($detail->subgenre_id ?? ''))))
+                    ->map(fn ($sid) => $names[(int) $sid] ?? null)->push($detail->other_subgenre ?? null)->filter()->implode(', ') ?: null,
                 'Tradition / Style' => $detail->art_tradition ?? null,
                 'Years of Practice' => isset($detail->years_of_practice) ? $detail->years_of_practice.' years' : null,
                 'Affiliation' => $detail->institutional_affiliation ?? null,

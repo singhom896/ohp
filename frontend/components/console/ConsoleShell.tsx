@@ -9,9 +9,11 @@ import Topbar from "./Topbar";
 import Sidebar from "./Sidebar";
 import ModuleGuard from "./ModuleGuard";
 import ProfileGate from "./ProfileGate";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ConsoleShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -55,6 +57,13 @@ export default function ConsoleShell({ children }: { children: React.ReactNode }
           {/* Dashboards lay their cards straight on the page; other pages keep the white box. */}
           <div className={`data-box rounded-3 shadow-sm p-3${pathname.endsWith("/dashboard") ? " oh-plain" : ""}`}>
             <main id="maincontent">
+              {/* Suspended account: signed in read-only (the API refuses every change). */}
+              {user?.account_status === "suspended" && user.account_notice && (
+                <div className="alert alert-warning d-flex gap-2 align-items-start mb-3" role="alert">
+                  <i className="bi bi-pause-circle-fill fs-5" aria-hidden="true" />
+                  <div><strong>Account suspended.</strong> {user.account_notice.replace(/^Your account has been suspended/, "Your account is suspended")}</div>
+                </div>
+              )}
               {/* Rendered at once (not after /auth/me): proxy.ts already admits
                   only signed-in users, and the page's own API calls then run in
                   parallel with the auth check and the menu. */}

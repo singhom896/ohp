@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Api\Concerns\ApiResponse;
+use App\Support\AccountStatus;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,7 @@ use Tymon\JWTAuth\Exceptions\TokenExpiredException;
  *   token_missing / token_invalid / token_revoked  -> log out
  *   token_expired                                  -> try /auth/refresh
  *   account_blocked (403)                          -> log out with message
+ *   account_suspended (403)                        -> a suspended account tried a change (read-only)
  *
  * Registered as the `jwt` alias in bootstrap/app.php.
  */
@@ -50,6 +52,11 @@ class JwtAuthenticate
         $user->loadMissing('role');
         if ($reason = $user->accountBlockReason()) {
             return ApiResponse::errorResponse($reason, 403, 'account_blocked');
+        }
+
+        // Suspended: may sign in and look, but not change anything (see AccountStatus::SUSPENDED_ALLOWED).
+        if (! $request->isMethodSafe() && ($notice = AccountStatus::suspendedNotice($user)) && ! $request->is(...AccountStatus::SUSPENDED_ALLOWED)) {
+            return ApiResponse::errorResponse($notice, 403, 'account_suspended');
         }
 
         // Make $request->user() / auth()->user() resolve through the JWT guard.

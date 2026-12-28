@@ -1068,7 +1068,7 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 .rc-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(207, 174, 99, .5); }
 .rc-logo { object-fit: contain; mix-blend-mode: multiply; clip-path: circle(23px at 50% 50%); }
 .rc-brand { display: block; line-height: 1.15; }
-.rc-head .rc-tag { display: block; font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #8a5a04; }
+.rc-head .rc-tag { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; line-height: 1.2; color: #8a5a04; }
 .rc-head b { font-family: var(--font-card, Georgia), Georgia, serif; font-size: 21px; font-weight: 700; white-space: nowrap; color: var(--oh-wine); background: linear-gradient(90deg, #7c1d3e 0%, #a8452a 50%, #b5771b 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .rc-side { display: grid; justify-items: end; gap: 5px; margin-left: auto; text-align: right; }
 .rc-side small { font-size: 11.5px; color: #4d3b42; }
@@ -1076,8 +1076,17 @@ button.ar-kpi:hover, .ar-kpi.active { border-color: var(--oh-gold); box-shadow: 
 .rc-body { position: relative; display: flex; gap: 16px; padding: 18px; min-height: 168px; }
 /* Watermark: instruments artwork behind the whole card */
 .rc-card { position: relative; }
-.rc-card::before { content: ""; position: absolute; inset: 0; background: url("/assets/site/watermark-card-tricolour.webp") center / 100% 100% no-repeat; pointer-events: none; }
-.rc-card > * { position: relative; }
+.rc-card::before { content: ""; position: absolute; inset: 0; background: url("/assets/site/watermark-card.webp") center / 100% 100% no-repeat; pointer-events: none; }
+.rc-card > * { position: relative; z-index: 1; }
+/* Tricolour front: saffron band behind the header, white behind the details, green behind
+   the footer (the artwork draws the wave edges, so the header line and footer fill go). */
+.rc-front::after { content: ""; position: absolute; inset: 0; background: url("/assets/site/card-tricolour.svg") center / 100% 100% no-repeat; pointer-events: none; z-index: 0; }
+.rc-card.rc-front .rc-head { border-bottom: 0; padding-bottom: 20px; }
+.rc-card.rc-front .rc-foot { background: transparent; padding-top: 12px; }
+.rc-card.rc-front .rc-ok { color: #0f5a2b; }
+/* Back: a straight tricolour strip along the top edge. */
+.rc-back::after { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: linear-gradient(#ff9933 0 33.3%, #fff 33.3% 66.6%, #138808 66.6%); pointer-events: none; z-index: 2; }
+.rc-back .rc-back-head { padding-top: 20px; }
 
 .rc-photo { width: 96px; height: 118px; border-radius: 10px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center; background: #fff; border: 2px solid var(--oh-gold); color: var(--oh-wine); font-size: 44px; }
 .rc-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -1233,7 +1242,7 @@ div.oh-swal button:focus-visible { outline-color: var(--swal-from, var(--oh-gold
 .rc-back-logo { display: grid; place-items: center; height: 50px; margin-bottom: 4px; }
 .rc-back-logo img { object-fit: contain; mix-blend-mode: multiply; clip-path: circle(23px at 50% 50%); }
 .rc-back-head b { font-family: var(--font-card, Georgia), Georgia, serif; font-size: 20px; line-height: 1.15; color: var(--oh-wine); background: linear-gradient(90deg, #7c1d3e 0%, #a8452a 50%, #b5771b 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.rc-back-head small { font-size: 9.5px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #8a5a04; }
+.rc-back-head small { font-size: 11px; font-weight: 700; letter-spacing: .03em; line-height: 1.2; color: #8a5a04; }
 .rc-back ul { flex: 1; margin: 0 !important; padding: 2px 22px 10px 38px !important; list-style: disc !important; font-size: 12px; line-height: 1.5; }
 .rc-back li { list-style: disc !important; }
 .rc-back li::marker { color: var(--oh-wine); }
@@ -1367,8 +1376,8 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
    The left column (Ministry of Culture block + menu) is one mehrab (onion
    arch) from the very top of the page: the pointed crown with its gold edge
    and finial sits on the Ministry of Culture block, which then runs straight
-   down into the sidebar. Both shoulders of the arch meet the column's edges
-   straight (vertical, no step / flare at the corners).
+   down into the sidebar. Both shoulders of the arch spring from the column's
+   corners in a smooth curve (no step or hook at the edges).
    Desktop only; tablets / phones keep the small block. */
 @media (min-width: 993px) {
     :root { --oh-crown-h: calc(var(--oh-header-h) * 0.42); }
@@ -1380,7 +1389,9 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         padding: var(--oh-crown-h) clamp(10px, 1vw, 18px) 4px;
         justify-content: center;
         gap: 8px;
-        --mehrab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M150 0 C146 14 132 24 106 31 C52 44 0 52 0 80 L0 100 L300 100 L300 80 C300 52 248 44 194 31 C168 24 154 14 150 0 Z'/%3E%3C/svg%3E");
+        /* Ogee (onion) outline: springs from both corners of the column in a rounded
+           shoulder, then rises to a slender pointed crown at the centre. */
+        --mehrab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100C0 74 18 54 52 46C96 36 128 26 141 12C146 7 149 3 150 0C151 3 154 7 159 12C172 26 204 36 248 46C282 54 300 74 300 100Z'/%3E%3C/svg%3E");
         -webkit-mask-image: var(--mehrab), linear-gradient(#000, #000);
         mask-image: var(--mehrab), linear-gradient(#000, #000);
         -webkit-mask-size: 100% calc(var(--oh-crown-h) * 2), 100% calc(100% - var(--oh-crown-h) * 2 + 1px);
@@ -1390,7 +1401,8 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         -webkit-mask-repeat: no-repeat;
         mask-repeat: no-repeat;
     }
-    /* Gold line along the arch (half the stroke is masked away, leaving a fine inner line). */
+    /* Gold double line along the arch: a bold edge (half of it masked away) and a fine
+       parallel inner line that fades out at the ends; a soft glow under the crown. */
     .oh-gov::before {
         content: "";
         position: absolute;
@@ -1399,20 +1411,20 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
         right: 0;
         height: calc(var(--oh-crown-h) * 2);
         pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 80 C0 52 52 44 106 31 C132 24 146 14 150 0 C154 14 168 24 194 31 C248 44 300 52 300 80' fill='none' stroke='%23ffc864' stroke-opacity='.85' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") top left / 100% 100% no-repeat;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='f' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='100'%3E%3Cstop offset='.6' stop-color='%23d4a017'/%3E%3Cstop offset='1' stop-color='%23d4a017' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 100C0 74 18 54 52 46C96 36 128 26 141 12C146 7 149 3 150 0C151 3 154 7 159 12C172 26 204 36 248 46C282 54 300 74 300 100' fill='none' stroke='%23d4a017' stroke-width='7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M9 100C9 79 25 62 56 55C100 45 131 34 144 20C147 16 149 13 150 10C151 13 153 16 156 20C169 34 200 45 244 55C275 62 291 79 291 100' fill='none' stroke='url(%23f)' stroke-opacity='.7' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") top left / 100% 100% no-repeat,
+            radial-gradient(ellipse 46% 70% at 50% 18%, rgba(255, 170, 90, .22), transparent 70%);
     }
-    /* Finial at the crown. */
+    /* Finial at the crown: a gold lotus bud on a bead. */
     .oh-gov::after {
         content: "";
         position: absolute;
-        top: calc(var(--oh-crown-h) * 0.38);
+        top: calc(var(--oh-crown-h) * 0.4);
         left: 50%;
-        width: 7px;
-        height: 7px;
-        margin-left: -3.5px;
-        border-radius: 50%;
-        background: #ffc864;
-        box-shadow: 0 0 0 3px rgba(255, 200, 100, 0.25);
+        width: 9px;
+        height: 14px;
+        margin-left: -4.5px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 19'%3E%3Cpath d='M6 0C8 3 11 6 11 9A5 5 0 0 1 1 9C1 6 4 3 6 0Z' fill='%23d4a017'/%3E%3Cpath d='M6 4C7 6 8.4 7.6 8.4 9.2A2.4 2.4 0 0 1 3.6 9.2C3.6 7.6 5 6 6 4Z' fill='%23fff1c9' fill-opacity='.55'/%3E%3Ccircle cx='6' cy='16.6' r='2.2' fill='%23d4a017'/%3E%3C/svg%3E") center / contain no-repeat;
+        filter: drop-shadow(0 0 3px rgba(212, 160, 23, .55));
         pointer-events: none;
     }
     /* Emblem and name fit under the crown. */
@@ -1421,6 +1433,19 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
     .oh-gov .oh-gov-text span { font-size: clamp(12px, 1.05vw, 17px); }
     /* Same maroon as the sidebar (the straight body of the mehrab; the sidebar art is drawn on it). */
     .oh-gov { background: var(--oh-maroon); }
+    /* Gold divider under the name, at the top of the sidebar so the name keeps its place:
+       a fine line that fades out at both ends (stays put while the menu scrolls). */
+    .side-navigation.bg-blue::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        top: 7px;
+        left: clamp(12px, 1.2vw, 20px);
+        right: clamp(12px, 1.2vw, 20px);
+        height: 1px;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent, rgba(212, 160, 23, .95) 22%, rgba(212, 160, 23, .95) 78%, transparent);
+    }
 }
 
 /* ===================================================================
@@ -1511,16 +1536,69 @@ button.cal-day:focus-visible { outline: 3px solid var(--oh-gold) !important; out
 .pv-actions-note { flex: 0 0 100%; padding-bottom: 8px; border-bottom: 1px dashed #e8dccb; font-size: 13.5px; font-weight: 600; color: #8a5a00; }
 .pv-actions .btn:disabled { cursor: not-allowed; pointer-events: auto; }
 
-/* Digital Registration Card by type: Individual green, Artist Group saffron (bhagwa), Organisation white. */
-.rc-card.rc-kind-individual { background: linear-gradient(135deg, #f4fbf6 0%, #dff3e6 70%, #c7ead3 100%); border-color: #3c9a5f; }
-.rc-card.rc-kind-individual .rc-type { background: #1f7a45; border-color: #1f7a45; color: #fff; }
-.rc-card.rc-kind-individual .rc-foot { background: rgba(199, 234, 211, .8); }
-.rc-card.rc-kind-group { background: linear-gradient(135deg, #fff8ef 0%, #ffe3c2 70%, #ffcf99 100%); border-color: #f07f13; }
-.rc-card.rc-kind-group .rc-type { background: #f07f13; border-color: #f07f13; color: #fff; }
-.rc-card.rc-kind-group .rc-foot { background: rgba(255, 207, 153, .75); }
-.rc-card.rc-kind-organisation { background: #fff; border-color: #c9c2b8; }
-.rc-card.rc-kind-organisation .rc-type { background: #fff; border-color: #6b6259; color: #3b342e; }
-.rc-card.rc-kind-organisation .rc-foot { background: #f6f4f1; }
+/* Digital Registration Card: one tricolour design for every account type (Individual, Group,
+   Organisation): saffron waves at the top, green waves at the bottom, green border, light green
+   footer band, and a QR code of the public profile on the right of the front side. */
+.rc-wrap .rc-flip { width: min(640px, 100%); }
+.rc-card.rc-card { width: min(640px, 100%); background: #fff; border: 2px solid #1f7a45; border-radius: 20px; color: #1d1a1c; box-shadow: 0 14px 34px rgba(19, 90, 40, .14); }
+
+/* Same proportions as a printed ID card, so the waves keep their shape; grows if the content needs more. */
+@media screen and (min-width: 561px) { .rc-card.rc-card { aspect-ratio: 1.72; } }
+@media print { .rc-card.rc-card { aspect-ratio: 1.72; } }
+.rc-card .rc-body { flex: 1; }
+/* Artwork painted first (::before) and the content left in the same layer, so the logo (white
+   background, mix-blend-mode: multiply) blends into the waves instead of showing a white disc. */
+.rc-front::after, .rc-back::after { display: none; }
+.rc-card.rc-card::before { display: block; content: ""; position: absolute; inset: 0; background: url("/assets/site/card-tricolour-bg.jpg") center / 100% 100% no-repeat; pointer-events: none; z-index: auto; }
+.rc-card.rc-card > * { z-index: auto; }
+/* The artwork ends where the footer band starts, so its green waves show above the band. */
+.rc-card.rc-front::before { bottom: 41px; }
+.rc-card.rc-back::before { bottom: 37px; }
+.rc-card .rc-head { gap: 12px; padding: 18px 22px 22px; border-bottom: 0; }
+.rc-card .rc-logo { width: 56px; height: 60px; clip-path: none; }
+.rc-back .rc-back-logo img { width: 52px; height: 56px; clip-path: none; }
+.rc-card .rc-head b, .rc-back .rc-back-head b { font-size: 27px; letter-spacing: .01em; background: none; color: #7a1d3b; -webkit-text-fill-color: #7a1d3b; }
+.rc-card .rc-head .rc-tag, .rc-back .rc-back-head small { margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #3a1a22; }
+.rc-card .rc-tag br, .rc-back-head small br { display: none; }
+.rc-card .rc-type { padding: 5px 14px; border: 0; border-radius: 99px; background: #1f7a45; color: #fff; font-size: 11px; letter-spacing: .08em; }
+/* Type badge colour, as before: Individual green, Artist Group saffron (bhagwa), Organisation white. */
+.rc-card.rc-kind-group .rc-type { background: #f07f13; color: #fff; }
+.rc-card.rc-kind-organisation .rc-type { background: #fff; color: #3b342e; box-shadow: inset 0 0 0 1px #6b6259; }
+.rc-card .rc-side small { font-size: 12px; color: #1d1a1c; }
+.rc-card .rc-body { align-items: center; gap: 24px; padding: 2px 24px 16px; }
+.rc-card .rc-qr { align-self: center; }
+.rc-card .rc-photo { width: 124px; height: 148px; border: 2px solid #d9a521; border-radius: 10px; background: #fff; }
+.rc-card .rc-body dl { flex: 1 1 auto; min-width: 0; gap: 6px 18px; font-size: 13.5px; }
+.rc-card .rc-body dt { color: #3b3438; font-weight: 400; }
+.rc-card .rc-body dd { font-weight: 700; overflow-wrap: anywhere; }
+.rc-card .rc-name { font-size: 21px; line-height: 1.15; }
+.rc-card .rc-id { font-family: inherit; letter-spacing: 0; color: var(--oh-wine); }
+.rc-card .rc-foot, .rc-card.rc-front .rc-foot { padding: 10px 22px; background: linear-gradient(90deg, #eef8ea, #e3f3dd); font-size: 13px; }
+.rc-card.rc-front .rc-ok { color: #17643a; }
+.rc-card .rc-ok .bi { color: #1f7a45; }
+/* QR code of the public profile */
+.rc-qr { flex: 0 0 auto; display: grid; justify-items: center; gap: 4px; margin: 0; }
+.rc-qr-code { display: block; width: 104px; height: 104px; padding: 6px; background: #fff; border: 1px solid #1f7a45; border-radius: 8px; }
+.rc-qr-code svg { display: block; width: 100%; height: 100%; }
+.rc-qr figcaption { font-size: 10px; font-weight: 600; color: #17643a; white-space: nowrap; }
+/* Back side */
+.rc-back .rc-back-head { padding: 22px 22px 12px; }
+
+.rc-back .rc-back-logo { height: 54px; }
+.rc-back ul { padding: 8px 26px 12px 44px !important; font-size: 13px; line-height: 1.65; }
+.rc-back li::marker { color: #1d1a1c; }
+.rc-back dl { margin: 0 26px; padding: 10px 0 14px; border-top: 1px solid #d9a521; font-size: 13px; }
+.rc-back dt { font-size: 12px; color: #1d1a1c; }
+.rc-back dl > div:last-child { text-align: right; }
+.rc-back footer { padding: 9px 22px; background: linear-gradient(90deg, #eef8ea, #e3f3dd); font-size: 12px; color: #1d1a1c; }
+@media screen and (max-width: 560px) {
+    .rc-card .rc-head b, .rc-back .rc-back-head b { font-size: 19px; }
+    .rc-card .rc-body { flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 6px 14px 14px; }
+    .rc-card .rc-photo { width: 80px; height: 96px; }
+    .rc-card .rc-body dl { flex-basis: calc(100% - 92px); }
+    .rc-qr { margin: 0 auto; }
+    .rc-qr-code { width: 92px; height: 92px; }
+}
 
 /* Dashboard "Registrations by" dropdown: view icon + native select + chevron. */
 .oh-view-select {

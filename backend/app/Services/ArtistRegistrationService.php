@@ -507,6 +507,7 @@ class ArtistRegistrationService
                 'art_form_id' => $v['art_form_id'],
                 'other_art_form' => $v['custom_art_form'] ?? null,
                 'subgenre_id' => $v['subgenre_id'] ?? null,
+                'subgenre_ids' => isset($v['subgenre_id']) ? (string) (int) $v['subgenre_id'] : null,
                 'other_subgenre' => $v['custom_subgenre'] ?? null,
                 'years_of_practice' => $v['years_of_practice'] ?? null,
                 'teacher_guru' => $v['teacher_guru'] ?? null,

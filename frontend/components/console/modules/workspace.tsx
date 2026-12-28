@@ -2,12 +2,12 @@
 
 // Account workspace screens:
 //   Notifications        /artist/notifications, /partner/notifications (own in-app notifications)
-//   Group Members        /artist/group-members        (Artist Group accounts)
+//   Members              /artist/group-members        (Artist Group and Artist Organisation accounts)
 //   My Artist Groups     /artist/my-groups            (Individual Artists: create groups, switch to them)
 //   Registration Card    /artist/registration-card    (Artist / Group / Organisation)
 /* eslint-disable @next/next/no-img-element -- uploads are served by the Laravel host */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { http } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/client";
 import { useConsole } from "@/context/ConsoleContext";
@@ -23,7 +23,8 @@ import { TextInput } from "../ui/fields";
 import { liveCheck, validateBeforeSubmit } from "@/lib/form-check";
 import type { Meta } from "./bookings";
 import { CONSOLE_BASE } from "@/lib/console-base";
-import { MINISTRY_NAME, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { MINISTRY_NAME, SITE_NAME, SITE_TAGLINE_LINES } from "@/lib/site";
+import QRCode from "qrcode";
 
 // ================================================================ notifications
 
@@ -99,6 +100,9 @@ export function Notifications() {
   );
 }
 
+/** Tagline in two lines ("One Portal for Artists" / "& Engagement Partners."), for the registration card. */
+const tagline = SITE_TAGLINE_LINES.map((line, i) => <Fragment key={i}>{i > 0 && <>{" "}<br /></>}{line}</Fragment>);
+
 // ================================================================ group members
 
 type Member = { id: number; name: string; regno: string | null; location: string; art_forms: string[]; photo: string | null; verified_status: number; member_role?: string; added_at?: string };
@@ -116,7 +120,7 @@ function MemberStatus({ status }: { status: number }) {
   return <span className={`badge ${cls}`}><i className={`bi ${icon} me-1`} aria-hidden="true" />{label}</span>;
 }
 
-type MemberData = { group: string; items: Member[]; roles: string[]; options?: { art_forms: { id: number; name: string }[]; states: { id: number; name: string }[] } };
+type MemberData = { group: string; kind?: "group" | "organisation"; verified_only?: boolean; items: Member[]; roles: string[]; options?: { art_forms: { id: number; name: string }[]; states: { id: number; name: string }[] } };
 
 /** Search box of Group Members: finds artists while typing, each result has its own role + Add button. */
 export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdded: () => void }) {
@@ -137,6 +141,7 @@ export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdd
   const qs = new URLSearchParams(Object.entries({ q: q.length >= 2 ? q : "", art_form: artForm, state_id: stateId, page: String(page) }).filter(([, v]) => v));
   const { data: res, error, loading, reload } = useApiData<{ items: (Member & { is_member: boolean })[]; meta: Meta }>(active ? `/artist/group-members/search?${qs}` : null);
   const memberIds = new Set(data?.items.map((m) => m.id));
+  const unit = data?.kind === "organisation" ? "organisation" : "group";
 
   function clear() {
     setText(""); setQ(""); setArtForm(""); setStateId(""); setPage(1);
@@ -164,7 +169,7 @@ export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdd
           <label className="form-label" htmlFor="gm-q">Search artist</label>
           <div className="gm-search-box">
             <i className="bi bi-search" aria-hidden="true" />
-            <input id="gm-q" type="search" className="form-control" maxLength={100} autoComplete="off" placeholder="Name, Registration ID, art form or city" value={text} onChange={(e) => setText(e.target.value)} />
+            <input id="gm-q" type="search" className="form-control" maxLength={100} autoComplete="off" placeholder="Name, email, mobile, Registration ID, art form or city" value={text} onChange={(e) => setText(e.target.value)} />
           </div>
         </div>
         <div>
@@ -185,7 +190,7 @@ export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdd
       </form>
 
       {!active ? (
-        <p className="gm-hint"><i className="bi bi-info-circle" aria-hidden="true" /> Type at least 2 letters, or choose an art form or state. Artists whose profile is not verified yet can also be added.</p>
+        <p className="gm-hint"><i className="bi bi-info-circle" aria-hidden="true" /> Type at least 2 letters, or choose an art form or state. {data?.verified_only ? "Only verified artists are shown and can be added." : "Artists whose profile is not verified yet can also be added."}</p>
       ) : error ? <ErrorBox message={error} /> : !res ? <Loader /> : (
         <div className={loading ? "gm-results is-loading" : "gm-results"} aria-busy={loading}>
           <p className="gm-count" role="status">{res.meta.total === 0 ? "No artist found" : `${res.meta.total} ${res.meta.total === 1 ? "artist" : "artists"} found`}</p>
@@ -201,12 +206,12 @@ export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdd
                     <small>{a.regno} · <i className="bi bi-geo-alt" aria-hidden="true" /> {a.location || "—"}</small>
                     {a.art_forms.length > 0 && <Chips names={a.art_forms} />}
                   </div>
-                  {a.is_member || memberIds.has(a.id) ? <span className="gm-in"><i className="bi bi-check-circle-fill" aria-hidden="true" /> Already in group</span> : (
+                  {a.is_member || memberIds.has(a.id) ? <span className="gm-in"><i className="bi bi-check-circle-fill" aria-hidden="true" /> Already in {unit}</span> : (
                     <div className="gm-add">
                       <select className="form-select" aria-label={`Role of ${a.name}`} value={roles[a.id] ?? "Artist Member"} onChange={(e) => setRoles((c) => ({ ...c, [a.id]: e.target.value }))}>
                         {(data?.roles ?? ["Artist Member"]).map((r) => <option key={r} value={r}>{r}</option>)}
                       </select>
-                      <button type="button" className="cms-btn rounded-2 py-2 px-3" aria-label={`Add ${a.name} to the group`} onClick={() => add(a)} disabled={busy !== 0}><i className="bi bi-plus-lg me-1" aria-hidden="true" />Add</button>
+                      <button type="button" className="cms-btn rounded-2 py-2 px-3" aria-label={`Add ${a.name} to the ${unit}`} onClick={() => add(a)} disabled={busy !== 0}><i className="bi bi-plus-lg me-1" aria-hidden="true" />Add</button>
                     </div>
                   )}
                 </li>
@@ -220,13 +225,16 @@ export function MemberSearch({ data, onAdded }: { data: MemberData | null; onAdd
   );
 }
 
-/** /artist/group-members (Artist Group accounts) */
+/** /artist/group-members (Artist Group and Artist Organisation accounts) */
 export function GroupMembers() {
   const { can } = useConsole();
   const { data, error, loading, reload } = useApiData<MemberData>("/artist/group-members");
+  const isOrg = data?.kind === "organisation";
+  const unit = isOrg ? "organisation" : "group";
+  const title = isOrg ? "Organisation Members" : "Group Members";
 
   async function remove(m: Member) {
-    if (!(await confirmRemove("Remove this member?", `${m.name} will be removed from your group. You can add this artist again later.`))) return;
+    if (!(await confirmRemove("Remove this member?", `${m.name} will be removed from your ${unit}. You can add this artist again later.`))) return;
     try {
       const res = await http.delete(`/artist/group-members/${m.id}`);
       await success(res.message, "Removed!");
@@ -238,12 +246,12 @@ export function GroupMembers() {
 
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
-      <PageBand title="Group Members" icon="bi-people" subtitle={data ? <>Artists who are members of <b>{data.group}</b>.</> : "Artists who are members of your group."} />
+      <PageBand title={title} icon="bi-people" subtitle={data ? <>Artists who are members of <b>{data.group}</b>.</> : "Artists who are members of your group or organisation."} />
       {can("/group-members", "create") && <MemberSearch data={data} onAdded={reload} />}
       <ErrorBox message={error} />
       {loading && !data ? <Loader /> : (
         <section className="oh-card oh-panel ar-panel">
-          <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Current Group Members</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} members</span></div>
+          <div className="oh-panel-head"><h2><i className="bi bi-people" aria-hidden="true" /> Current {title}</h2><span className="badge bg-light text-dark border">{data?.items.length ?? 0} members</span></div>
           {!data?.items.length ? <div className="ar-empty"><i className="bi bi-people" aria-hidden="true" /><p>No members added yet.</p></div> : (
           <div className="table-responsive">
             <table className="table table-bordered table-data align-middle mb-0">
@@ -321,7 +329,7 @@ export function MyGroups() {
 
   return (
     <div className="container-fluid ar-page ar-page-full pt-page">
-      <PageBand title="My Artist Groups" icon="bi-people" subtitle={<>Create an Artist Group and manage it from this same login. Use <b>Switch Account</b> at the top of the page to move between your artist account and your groups.</>} />
+      <PageBand title="My Artist Groups" icon="bi-people" subtitle={<>Create an Artist Group and manage it from this same login. Use <b>Switch Profile</b> at the top of the page to move between your artist profile and your groups.</>} />
       {canCreate && (
         <section className="oh-card oh-panel ar-panel">
           <div className="alert alert-warning py-2">
@@ -384,6 +392,24 @@ type Card = {
   status: number; status_label: string; valid: boolean; issued_on: string; member_since: string; verify_url: string | null;
 };
 
+/** QR code of the public profile link: scanning it opens the profile. */
+function ProfileQr({ url }: { url: string }) {
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    let live = true;
+    QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#1d1a1c", light: "#ffffff" } })
+      .then((out) => { if (live) setSvg(out); })
+      .catch(() => { if (live) setSvg(""); });
+    return () => { live = false; };
+  }, [url]);
+  return (
+    <figure className="rc-qr">
+      <span className="rc-qr-code" role="img" aria-label="QR code of the public profile" dangerouslySetInnerHTML={{ __html: svg }} />
+      <figcaption>Scan to view profile</figcaption>
+    </figure>
+  );
+}
+
 /** /artist/registration-card */
 export function RegistrationCard() {
   const { data, error, loading } = useApiData<Card>("/artist/registration-card");
@@ -410,7 +436,7 @@ export function RegistrationCard() {
                 <img className="rc-logo" src="/assets/console/oh-mark.png" alt="" width={46} height={50} />
                 <div>
                   <b className="rc-brand">{SITE_NAME}</b>
-                  <small className="rc-tag">{SITE_TAGLINE}</small>
+                  <small className="rc-tag">{tagline}</small>
                 </div>
                 <div className="rc-side">
                   <span className="rc-type">{data.type}</span>
@@ -428,6 +454,7 @@ export function RegistrationCard() {
                   <dt>Art Form</dt><dd>{data.art_forms.join(", ") || "—"}</dd>
                   <dt>Location</dt><dd>{data.location || "—"}</dd>
                 </dl>
+                {data.verify_url && <ProfileQr url={`${data.verify_url}${data.verify_url.includes("?") ? "&" : "?"}card=1`} />}
               </div>
               <footer className="rc-foot">
                 <span className={data.valid ? "rc-ok" : "rc-wait"}><i className={`bi ${data.valid ? "bi-patch-check-fill" : "bi-hourglass-split"}`} aria-hidden="true" /> {data.status_label}{data.valid ? `, ${MINISTRY_NAME}` : ""}</span>
@@ -437,7 +464,7 @@ export function RegistrationCard() {
               <header className="rc-back-head">
                 <span className="rc-back-logo"><img src="/assets/console/oh-mark.png" alt="" width={46} height={50} /></span>
                 <b>{SITE_NAME}</b>
-                <small>{SITE_TAGLINE}</small>
+                <small>{tagline}</small>
               </header>
               <ul>
                 <li>This card is issued digitally to <b>{data.name}</b> on registration with {SITE_NAME}.</li>
