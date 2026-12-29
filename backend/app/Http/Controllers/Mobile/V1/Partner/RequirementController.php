@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
- * Engagement Partner opportunities ("My Opportunities" / "Post Opportunity").
+ * Opportunities of Engagement Partners, Zonal Cultural Centres and Cultural Centres
+ * ("My Opportunities" / "Post Opportunity"); each account sees only its own.
  * Saving, matching, inviting and booking go through BookingService, the same
  * service the web uses, so artists are matched and notified identically.
  *
@@ -41,7 +42,7 @@ class RequirementController extends MobileController
 
     public function index(Request $request): JsonResponse
     {
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         $f = $request->validate([
             'status' => ['nullable', Rule::in(array_keys(Requirement::STATUS_LABELS))],
             'search' => ['nullable', 'string', 'max:100'],
@@ -69,19 +70,11 @@ class RequirementController extends MobileController
 
     public function options(Request $request): JsonResponse
     {
-        $partner = $this->partnerUser($request);
-        $p = $this->profileOf($partner);
+        $partner = $this->posterUser($request);
 
         return $this->ok([
             'options' => $this->bookings->options() + ['max_slots' => config('portal.booking.max_slots'), 'max_selected_artists' => config('portal.booking.max_selected_artists')],
-            'defaults' => [
-                'contact_name' => $p->contact_person ?: $partner->full_name,
-                'contact_mobile' => $p->contact_number ?: $partner->mobile,
-                'contact_email' => $p->official_email ?: $partner->email,
-                'state_id' => $p->state_id ? (string) $p->state_id : '',
-                'district_id' => $p->district_id ? (string) $p->district_id : '',
-                'city' => $p->city ?? '',
-            ],
+            'defaults' => $this->contactDefaults($partner),
             'can_post' => $this->canPost($partner),
             'otp' => ['email' => OtpService::enabled('email'), 'mobile' => OtpService::enabled('mobile')],
         ]);
@@ -89,7 +82,7 @@ class RequirementController extends MobileController
 
     public function matchCount(Request $request): JsonResponse
     {
-        $this->partnerUser($request);
+        $this->posterUser($request);
         if (is_string($request->query('slots'))) {
             $request->merge(['slots' => json_decode($request->query('slots'), true) ?: []]);
         }
@@ -129,7 +122,7 @@ class RequirementController extends MobileController
 
     public function store(Request $request): JsonResponse
     {
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         if (! $this->canPost($partner)) {
             return $this->fail('Please complete your organisation details in My Profile before posting opportunities.', 403, 'profile_incomplete');
         }
@@ -150,7 +143,7 @@ class RequirementController extends MobileController
         if (! $this->editable($r)) {
             return $this->fail('This opportunity can no longer be edited.', 422, 'not_editable');
         }
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         $publish = $request->input('action') === 'publish';
         $data = $this->bookings->validate($request, $publish, $publish && $r->status === Requirement::STATUS_DRAFT);
         if ($fail = $this->verifyContacts($request, $partner, $r, $data, $publish, $verified)) {
@@ -290,7 +283,7 @@ class RequirementController extends MobileController
 
     public function sendOtp(Request $request, string $channel): JsonResponse
     {
-        $this->partnerUser($request);
+        $this->posterUser($request);
         $value = $this->otpIdentifier($request, $channel);
 
         return $this->otpResponse($this->otp->send($channel, $value, OtpService::PURPOSE_OPPORTUNITY));
@@ -298,7 +291,7 @@ class RequirementController extends MobileController
 
     public function verifyOtp(Request $request, string $channel): JsonResponse
     {
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         $value = $this->otpIdentifier($request, $channel);
         $data = $request->validate(['otp' => ['required', 'digits:6']], ['otp.required' => 'Please enter the 6-digit OTP.', 'otp.digits' => 'The OTP must be 6 digits.']);
 

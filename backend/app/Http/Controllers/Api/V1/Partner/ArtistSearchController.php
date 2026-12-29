@@ -38,7 +38,7 @@ class ArtistSearchController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $f = $request->validate([
             'search'       => ['nullable', 'string', 'max:100'],
             'type'         => ['nullable', Rule::in(array_keys(self::TYPES))],
@@ -91,7 +91,7 @@ class ArtistSearchController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $info = $this->bookings->artistInfo([$id])[$id] ?? null;
         abort_unless($info && in_array($info['role_id'], self::TYPES, true), 404, 'Artist not found.');
         $row = DB::table('users')->where('id', $id)->first(['active', 'role_id', 'account_status', 'account_status_until']);
@@ -130,7 +130,7 @@ class ArtistSearchController extends Controller
     /** Availability calendar of an artist: dates only, no notes or booking details. */
     public function calendar(Request $request, ArtistCalendarService $calendar, int $id): JsonResponse
     {
-        $this->partner($request);
+        $this->poster($request);
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
         abort_unless(DB::table('users')->where('id', $id)->whereIn('role_id', array_values(self::TYPES))->where('active', 1)->exists(), 404, 'Artist not found.');
         [$from, $to] = $calendar->range($data['month'] ?? null);
@@ -146,7 +146,7 @@ class ArtistSearchController extends Controller
 
     public function shortlist(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $rows = DB::table('partner_shortlists')->where('partner_id', $partner->id)->orderByDesc('id')->get();
         $info = $this->bookings->artistInfo($rows->pluck('artist_id')->all());
 
@@ -159,7 +159,7 @@ class ArtistSearchController extends Controller
 
     public function addToShortlist(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $data = $request->validate(['artist_id' => ['required', 'integer'], 'note' => ['nullable', 'string', 'max:500']]);
         $ok = DB::table('users')->where('id', $data['artist_id'])->whereIn('role_id', self::TYPES)->where('active', 1)->exists();
         abort_unless($ok, 404, 'Artist not found.');
@@ -173,7 +173,7 @@ class ArtistSearchController extends Controller
 
     public function removeFromShortlist(Request $request, int $artistId): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         DB::table('partner_shortlists')->where('partner_id', $partner->id)->where('artist_id', $artistId)->delete();
 
         return $this->success(['shortlisted' => false], 'Artist removed from your shortlist.');

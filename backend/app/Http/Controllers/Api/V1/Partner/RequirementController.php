@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
- * Engagement Partner opportunities (module /requirements, "My Opportunities").
+ * Opportunities of Engagement Partners, Zonal Cultural Centres and Cultural Centres
+ * (module /requirements, "My Opportunities"); each account sees only its own.
  *
  *   GET    /partner/requirements                       mine (status, search, page) + counts
  *   GET    /partner/requirements/options               form options, contact defaults, can_post
@@ -45,7 +46,7 @@ class RequirementController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $f = $request->validate([
             'status' => ['nullable', Rule::in(array_keys(Requirement::STATUS_LABELS))],
             'search' => ['nullable', 'string', 'max:100'],
@@ -71,18 +72,12 @@ class RequirementController extends Controller
 
     public function options(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
-        $p = $this->profile($partner);
+        $partner = $this->poster($request);
 
         return $this->success([
             'options'  => $this->bookings->options(),
             'limits'   => ['slots' => config('portal.booking.max_slots'), 'selected_artists' => config('portal.booking.max_selected_artists')],
-            'defaults' => [
-                'contact_name' => $p->contact_person ?: $partner->full_name, 'contact_mobile' => $p->contact_number ?: $partner->mobile,
-                'contact_email' => $p->official_email ?: $partner->email,
-                'state_id' => $p->state_id ? (string) $p->state_id : '', 'district_id' => $p->district_id ? (string) $p->district_id : '',
-                'city' => $p->city ?? '',
-            ],
+            'defaults' => $this->contactDefaults($partner),
             'can_post' => $this->canPost($partner),
             // Contact email / mobile must be OTP-verified to publish (when the channel is on).
             'otp' => ['email' => OtpService::enabled('email'), 'mobile' => OtpService::enabled('mobile')],
@@ -92,7 +87,7 @@ class RequirementController extends Controller
     /** POST /partner/requirements/otp/{channel}/send  { email } | { mobile } */
     public function sendOtp(Request $request, string $channel): JsonResponse
     {
-        $this->partner($request);
+        $this->poster($request);
         $value = $this->otpIdentifier($request, $channel);
 
         return $this->otpResponse($this->otp->send($channel, $value, OtpService::PURPOSE_OPPORTUNITY));
@@ -101,7 +96,7 @@ class RequirementController extends Controller
     /** POST /partner/requirements/otp/{channel}/verify  { email|mobile, otp } -> { otp_token } */
     public function verifyOtp(Request $request, string $channel): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $value = $this->otpIdentifier($request, $channel);
         $data = $request->validate(['otp' => ['required', 'digits:6']], ['otp.required' => 'Please enter the 6-digit OTP.', 'otp.digits' => 'The OTP must be 6 digits.']);
 
@@ -110,7 +105,7 @@ class RequirementController extends Controller
 
     public function matchCount(Request $request): JsonResponse
     {
-        $this->partner($request);
+        $this->poster($request);
         // slots: JSON list of artist / group rows (art_form_ids[], artist_type, sub_art_form_ids[], language_id).
         if (is_string($request->query('slots'))) {
             $request->merge(['slots' => json_decode($request->query('slots'), true) ?: []]);
@@ -156,7 +151,7 @@ class RequirementController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         if (! $this->canPost($partner)) {
             return $this->error('Please complete your organisation details in Update Profile before posting opportunities.', 403, 'profile_incomplete');
         }
@@ -178,7 +173,7 @@ class RequirementController extends Controller
             return $this->error('This opportunity can no longer be edited.', 422, 'not_editable');
         }
         $publish = $request->input('action') === 'publish';
-        $partner = $this->partner($request);
+        $partner = $this->poster($request);
         $data = $this->bookings->validate($request, $publish, $publish && $r->status === Requirement::STATUS_DRAFT);
         if ($fail = $this->verifyContacts($request, $partner, $r, $data, $publish, $verified)) {
             return $fail;
@@ -356,9 +351,34 @@ class RequirementController extends Controller
         return $r['ok'] ? $this->success($r['data'], $r['message']) : $this->error($r['message'], $r['status'], $r['code'], $r['errors'] ?: null);
     }
 
+    /** Partners need a completed organisation profile; ZCC / Cultural Centre accounts only need to be active. */
     private function canPost($partner): bool
     {
-        return (int) $partner->active === 1 && $this->profile($partner)->completed_at !== null;
+        if ((int) $partner->active !== 1) {
+            return false;
+        }
+
+        return self::isCentre($partner) || $this->profile($partner)->completed_at !== null;
+    }
+
+    /** Contact details the form starts with: the partner profile, or the centre's own account. */
+    private function contactDefaults($partner): array
+    {
+        if (self::isCentre($partner)) {
+            return [
+                'contact_name' => (string) $partner->full_name, 'contact_mobile' => (string) $partner->mobile, 'contact_email' => (string) $partner->email,
+                'state_id' => $partner->state ? (string) $partner->state : '', 'district_id' => $partner->district ? (string) $partner->district : '',
+                'city' => '',
+            ];
+        }
+        $p = $this->profile($partner);
+
+        return [
+            'contact_name' => $p->contact_person ?: $partner->full_name, 'contact_mobile' => $p->contact_number ?: $partner->mobile,
+            'contact_email' => $p->official_email ?: $partner->email,
+            'state_id' => $p->state_id ? (string) $p->state_id : '', 'district_id' => $p->district_id ? (string) $p->district_id : '',
+            'city' => $p->city ?? '',
+        ];
     }
 
     private function editable(Requirement $r): bool

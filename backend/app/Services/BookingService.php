@@ -1016,6 +1016,12 @@ class BookingService
     /** Name, type and verification of the account that posted an opportunity. */
     public function partnerInfo(int $userId): array
     {
+        // Zonal Cultural Centre (8) / Cultural Centre (12): the centre itself, a government body.
+        $centre = DB::table('users')->where('id', $userId)->whereIn('role_id', [8, 12])->first(['role_id', 'account_name', 'full_name']);
+        if ($centre) {
+            return ['name' => (string) ($centre->account_name ?: $centre->full_name),
+                'type' => (int) $centre->role_id === 8 ? 'Zonal Cultural Centre' : 'Cultural Centre', 'verified' => true];
+        }
         $p = EngagementPartnerProfile::query()->where('user_id', $userId)->first(['organisation_name', 'partner_type', 'verified_at']);
         if ($p) {
             return ['name' => $p->organisation_name, 'type' => $p->partner_type, 'verified' => $p->verified_at !== null];

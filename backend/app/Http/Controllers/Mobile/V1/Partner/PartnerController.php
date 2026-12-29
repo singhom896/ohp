@@ -266,7 +266,7 @@ class PartnerController extends MobileController
 
     public function artists(Request $request): JsonResponse
     {
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         $f = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::in(array_keys(self::TYPES))],
@@ -316,7 +316,7 @@ class PartnerController extends MobileController
 
     public function artist(Request $request, int $id): JsonResponse
     {
-        $partner = $this->partnerUser($request);
+        $partner = $this->posterUser($request);
         $info = $this->bookings->artistInfo([$id])[$id] ?? null;
         abort_unless($info && in_array($info['role_id'], self::TYPES, true), 404, 'Artist not found.');
         $user = User::query()->where('id', $id)->where('active', 1)->first();
@@ -364,7 +364,7 @@ class PartnerController extends MobileController
 
     public function artistCalendar(Request $request, ArtistCalendarService $calendar, int $id): JsonResponse
     {
-        $this->partnerUser($request);
+        $this->posterUser($request);
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
         abort_unless(DB::table('users')->where('id', $id)->whereIn('role_id', array_values(self::TYPES))->where('active', 1)->exists(), 404, 'Artist not found.');
         [$from, $to] = $calendar->range($data['month'] ?? null);

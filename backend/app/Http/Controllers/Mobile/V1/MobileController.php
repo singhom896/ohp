@@ -90,6 +90,17 @@ abstract class MobileController extends Controller
         return $this->requireRoles($request, [self::PARTNER_ROLE], 'This section is available to Engagement Partner accounts only.');
     }
 
+    /**
+     * An account that may post opportunities (My Opportunities, and the artist search used to
+     * invite artists): Engagement Partner, Zonal Cultural Centre or Cultural Centre.
+     * Partner profile, shortlist, engagements, bookings and reports stay partnerUser().
+     */
+    protected function posterUser(Request $request): User
+    {
+        return $this->requireRoles($request, [self::PARTNER_ROLE, ...\App\Support\ZccScope::ROLES],
+            'This section is available to Engagement Partner, Zonal Cultural Centre and Cultural Centre accounts only.');
+    }
+
     protected function can(string $pageUrl, string $action): bool
     {
         $module = Module::query()->where('page_url', $pageUrl)->where('active', 1)->first();
