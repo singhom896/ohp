@@ -16,12 +16,11 @@ $bad = 0; foreach (DB::table("users")->get(["role_id","password"]) as $u) { if (
 echo "Verification failures: $bad", PHP_EOL;
 ' 2>&1
 
-http://localhost:3000/artist/dashboard
-http://localhost:3000/partner/dashboard
-http://localhost:3000/admin/dashboard
-Diffrent role pe after login url are different I want this base path should same http://localhost:3000/{after login base set from environment var}/dashboard for each role and other url also
-isase kuchh issue ayega ya ho jayega please btao pahle If i confirm then do this
-aur jo bhi mujhase puchhana hai aap puchh sakte ho jo jaruri ho
+git config --global user.name "singhom896"
+git config --global user.email "singhom896@gmail.com"
+
+Email: dev.itteam26@gmail.com
+Password: itteam@26
 
 
 
